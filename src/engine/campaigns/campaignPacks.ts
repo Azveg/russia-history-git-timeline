@@ -6,12 +6,12 @@ import type {
   MacroRegionId,
   SyncLinkTypeFilter,
 } from '../../types/timeline';
-import type { BranchSelection } from '../layout/branchSelection';
+import type { BranchSelection } from '../layout/branchSelection.ts';
 import {
   getEventEffectiveEndYear,
   getEventEffectiveStartYear,
   intersectsTimeWindow,
-} from '../layout/subLaneLayout';
+} from '../layout/subLaneLayout.ts';
 
 export interface CampaignReturnSnapshot {
   yearFrom: number | undefined;

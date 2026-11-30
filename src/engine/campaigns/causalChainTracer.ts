@@ -8,7 +8,7 @@ import type {
   CausalChainStepEdge,
   EnrichedEvent,
 } from '../../types/timeline';
-import { isCampaignEvent } from './campaignPacks';
+import { isCampaignEvent } from './campaignPacks.ts';
 
 const CAUSAL_LINK_TYPES = new Set(['triggers', 'enables', 'causes']);
 const CULTURAL_LINK_TYPES = new Set(['references', 'about_event', 'inspired_by']);

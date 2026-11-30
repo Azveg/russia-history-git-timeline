@@ -9,14 +9,14 @@ import {
   isBranchFile,
   isPlainRecord,
   isRulersFile,
-} from '../src/engine/timelineEngine';
+} from '../src/engine/timelineEngine.ts';
 import type {
   CampaignPackBranchSummary,
   CampaignPackRegistryEntry,
   ModulesIndexFile,
   SyncManifest,
   TimelineDataFile,
-} from '../src/types/timeline';
+} from '../src/types/timeline.ts';
 import { discoverTimelineModules } from './timelineModules.mjs';
 
 interface CampaignPackAccumulator {

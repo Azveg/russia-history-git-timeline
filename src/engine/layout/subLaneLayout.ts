@@ -11,7 +11,7 @@ import type {
   RulerSpanSegment,
   RulerSubLaneLayout,
 } from '../../types/timeline';
-import { isAtomicEventNode, isBiographyNode, parsePreciseDate } from '../calendar/jdnCalendar';
+import { isAtomicEventNode, isBiographyNode, parsePreciseDate } from '../calendar/jdnCalendar.ts';
 
 export const TIME_AXIS_BRANCH: BranchDefinition = {
   id: 'TIME_AXIS',

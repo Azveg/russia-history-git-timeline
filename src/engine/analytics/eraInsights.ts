@@ -3,8 +3,8 @@ import type {
   EnrichedEvent,
   EraEventSphereId,
 } from '../../types/timeline';
-import { isBiographyNode } from '../calendar/jdnCalendar';
-import { classifyEventToEraSphere } from './periodAnalytics';
+import { isBiographyNode } from '../calendar/jdnCalendar.ts';
+import { classifyEventToEraSphere } from './periodAnalytics.ts';
 
 export interface EraIntensityBucket {
   index: number;

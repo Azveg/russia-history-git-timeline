@@ -16,7 +16,7 @@ import type {
   TimelineDataFile,
   TimelineNode,
 } from '../../types/timeline';
-import { parseKeyFiguresList } from '../nlp/personExtractor';
+import { parseKeyFiguresList } from '../nlp/personExtractor.ts';
 
 export function getGitHash(idStr: string): string {
   let hash = 2166136261;
@@ -825,7 +825,11 @@ function buildSnapshotFromFiles(
   });
 
   const missingModulePaths = bootstrap.requiredModulePaths.filter((normPath) => !files[normPath]);
-  const allFailedModulePaths = Array.from(failedPaths).filter((normPath) => !files[normPath]);
+  const candidatePathSet = new Set(bootstrap.orderedCandidatePaths);
+  const allFailedModulePaths = [
+    ...bootstrap.orderedCandidatePaths.filter((normPath) => failedPaths.has(normPath) && !files[normPath]),
+    ...Array.from(failedPaths).filter((normPath) => !files[normPath] && !candidatePathSet.has(normPath)),
+  ];
   const loadedCampaignIds = bootstrap.campaignPacks
     .filter((pack) => pack.filePaths.length > 0 && pack.filePaths.every((p) => Boolean(files[p])))
     .map((pack) => pack.id);

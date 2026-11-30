@@ -14,7 +14,7 @@ import {
   jdnToGregorian,
   jdnToJulian,
   parsePreciseDate,
-} from '../calendar/jdnCalendar';
+} from '../calendar/jdnCalendar.ts';
 
 export type OverlapScaleMode = 'adaptive' | 'linear';
 

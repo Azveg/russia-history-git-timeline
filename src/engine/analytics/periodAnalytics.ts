@@ -42,20 +42,20 @@ import {
   isScientistBioNode,
   isWriterBioNode,
   resolveMacroEras,
-} from '../calendar/jdnCalendar';
+} from '../calendar/jdnCalendar.ts';
 import {
   getEventEffectiveEndYear,
   getEventEffectiveStartYear,
   intersectsTimeWindow,
   isEventBranchActive,
   resolveEventBranch,
-} from '../layout/subLaneLayout';
+} from '../layout/subLaneLayout.ts';
 import {
   buildPersonDossierIndex,
   cleanPersonDisplay,
   extractPreliminaryPersonKey,
   resolvePersonKey,
-} from '../nlp/personExtractor';
+} from '../nlp/personExtractor.ts';
 
 const SYNC_TAG_HUMAN_LABELS: Record<string, string> = {
   kulikovo: 'Куликовская битва (1380)',

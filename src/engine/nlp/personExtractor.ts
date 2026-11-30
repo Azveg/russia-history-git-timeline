@@ -1,5 +1,5 @@
 import type { EnrichedEvent, PersonDossier, RulerPeriod } from '../../types/timeline';
-import { isBiographyNode } from '../calendar/jdnCalendar';
+import { isBiographyNode } from '../calendar/jdnCalendar.ts';
 
 function splitOutsideParens(input: string): string[] {
   const parts: string[] = [];

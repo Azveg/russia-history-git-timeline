@@ -19,7 +19,7 @@ import {
   computeUnlinkedAuditMap,
   doesLinkMatchTypeFilter,
   resolveSyncTagHumanLabel,
-} from './analytics/periodAnalytics';
+} from './analytics/periodAnalytics.ts';
 import {
   MONTHS_SHORT_RU,
   detectAxisResolution,
@@ -34,14 +34,14 @@ import {
   parseEventYears,
   parsePreciseDate,
   resolveMacroEras,
-} from './calendar/jdnCalendar';
+} from './calendar/jdnCalendar.ts';
 import {
   doesEventMatchSubYearWindow,
   getEventJdnBounds,
   getInclusiveWindowDays,
   getRulerJdnBounds,
   isFullCalendarYearRange,
-} from './layout/adaptiveOverlapScale';
+} from './layout/adaptiveOverlapScale.ts';
 import {
   RULER_ALT_COLORS,
   computeRulerSubLaneLayout,
@@ -50,30 +50,30 @@ import {
   getEventEffectiveStartYear,
   intersectsTimeWindow,
   isEventBranchActive,
-} from './layout/subLaneLayout';
-import { doesRawMatchPersonKey, extractPreliminaryPersonKey } from './nlp/personExtractor';
-import { doesEventMatchMacroRegion } from './regionFilter';
+} from './layout/subLaneLayout.ts';
+import { doesRawMatchPersonKey, extractPreliminaryPersonKey } from './nlp/personExtractor.ts';
+import { doesEventMatchMacroRegion } from './regionFilter.ts';
 import {
   collectBranchesFromDataFile,
   isBranchFile,
   isPlainRecord,
   sanitizeTimelineNode,
-} from './repository/timelineRepository';
+} from './repository/timelineRepository.ts';
 
 // ============================================================================
 // Фасадный реэкспорт доменных модулей движка хронографа
 // ============================================================================
-export * from './calendar/jdnCalendar';
-export * from './nlp/personExtractor';
-export * from './repository/timelineRepository';
-export * from './layout/subLaneLayout';
-export * from './layout/adaptiveOverlapScale';
-export * from './analytics/periodAnalytics';
-export * from './analytics/eraInsights';
-export * from './search/commandSearch';
-export * from './regionFilter';
-export * from './campaigns/campaignPacks';
-export * from './campaigns/causalChainTracer';
+export * from './calendar/jdnCalendar.ts';
+export * from './nlp/personExtractor.ts';
+export * from './repository/timelineRepository.ts';
+export * from './layout/subLaneLayout.ts';
+export * from './layout/adaptiveOverlapScale.ts';
+export * from './analytics/periodAnalytics.ts';
+export * from './analytics/eraInsights.ts';
+export * from './search/commandSearch.ts';
+export * from './regionFilter.ts';
+export * from './campaigns/campaignPacks.ts';
+export * from './campaigns/causalChainTracer.ts';
 
 export function getEnrichedEvents(
   manifest: SyncManifest,
