@@ -169,7 +169,7 @@ export function RulerKinshipSection({
               <ArrowRight className="w-3 h-3 shrink-0" aria-hidden="true" />
             </span>
           ) : (
-            <span className={isMiniSelected ? 'text-slate-200' : 'text-slate-500'}>
+            <span className={isMiniSelected ? 'text-slate-200' : 'text-slate-400'}>
               {isMiniSelected ? 'Скрыть справку' : 'Краткая справка'}
             </span>
           )}
@@ -193,7 +193,7 @@ export function RulerKinshipSection({
         <div className="flex items-baseline justify-between gap-2">
           <h5 className="text-[11px] font-mono font-semibold text-slate-400 tracking-wide">
             {GROUP_LABELS[group]}
-            <span className="ml-1.5 text-slate-500 tabular-nums">({items.length})</span>
+            <span className="ml-1.5 text-slate-400 tabular-nums">({items.length})</span>
           </h5>
           {hasOverflow && (
             <button
@@ -243,7 +243,7 @@ export function RulerKinshipSection({
         {/* Поколение I: Родители, дяди и тёти */}
         {hasSeniorGeneration && (
           <div>
-            <div className="text-[10px] font-mono uppercase tracking-widest text-slate-500 mb-2.5">
+            <div className="text-[10px] font-mono uppercase tracking-widest text-slate-400 mb-2.5">
               Старшее поколение
             </div>
             <div
@@ -344,7 +344,7 @@ export function RulerKinshipSection({
         {/* Поколение III: Дети */}
         {hasJuniorGeneration && (
           <div className="pt-1">
-            <div className="text-[10px] font-mono uppercase tracking-widest text-slate-500 mb-2.5">
+            <div className="text-[10px] font-mono uppercase tracking-widest text-slate-400 mb-2.5">
               Младшее поколение
             </div>
             {renderGroupBlock(

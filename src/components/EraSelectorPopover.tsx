@@ -194,7 +194,7 @@ export function EraSelectorPopover({
         <span>Эпохи</span>
 
         <ChevronDown
-          className={`hidden min-[380px]:block w-3.5 h-3.5 text-slate-500 transition-transform ${
+          className={`hidden min-[380px]:block w-3.5 h-3.5 text-slate-400 transition-transform ${
             isOpen ? 'rotate-180' : ''
           }`}
         />
@@ -255,7 +255,7 @@ export function EraSelectorPopover({
 
             <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400 px-0.5">
               <span>Клик по периоду — фокус окна времени</span>
-              <span className="text-slate-500">Окно лет · Досье · Событий</span>
+              <span className="text-slate-400">Окно лет · Досье · Событий</span>
             </div>
 
             {onSelectYearRange && (

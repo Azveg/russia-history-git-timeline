@@ -43,14 +43,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   };
 
   private handleResetToTimeline = (): void => {
-    try {
-      const cleanUrl = window.location.pathname;
-      window.history.replaceState(null, '', cleanUrl);
-    } catch {
-      // Игнорируем возможный SecurityError от History API
-    }
-    this.setState({ error: null });
-    this.props.onClose?.();
+    const cleanUrl = window.location.pathname || './';
+    window.location.assign(cleanUrl);
   };
 
   override render(): ReactNode {
@@ -68,7 +62,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     const description = isModuleError
       ? 'Браузер не смог подгрузить динамический скрипт модуля — обычно это происходит после обновления версии или кратковременного разрыва соединения.'
       : 'Во время отображения раздела возникла непредвиденная ошибка. Вы можете обновить страницу или вернуться к ленте времени.';
-    const errorSummary = `${error.name || 'Error'}: ${error.message || 'Неизвестная ошибка выполнения'}`;
+    const errorSummary = import.meta.env.DEV
+      ? `${error.name || 'Error'}: ${error.message || 'Неизвестная ошибка выполнения'}`
+      : isModuleError
+        ? 'Код сбоя: ERR_MODULE_IMPORT (динамический модуль недоступен)'
+        : 'Код сбоя: ERR_UI_BOUNDARY (ошибка рендера интерфейса)';
 
     if (variant === 'modal') {
       return (

@@ -400,7 +400,7 @@ export const FilterPanel = memo(function FilterPanel({
               onChange={(e) => onChangeYearFrom(Number(e.target.value))}
               className="w-14 bg-slate-900 border border-slate-800 rounded-lg px-1.5 py-0.5 text-amber-300 font-bold text-center tabular-nums focus:outline-none focus:border-amber-500"
             />
-            <span className="text-slate-500">—</span>
+            <span className="text-slate-400">—</span>
             <input
               type="number"
               min={minYear}
@@ -496,7 +496,7 @@ export const FilterPanel = memo(function FilterPanel({
 
           <span className="w-px h-4 bg-slate-800 mx-1 shrink-0" aria-hidden="true" />
 
-          <span className="text-[11px] font-mono text-slate-500 shrink-0 whitespace-nowrap hidden md:inline">
+          <span className="text-[11px] font-mono text-slate-400 shrink-0 whitespace-nowrap hidden md:inline">
             Века:
           </span>
 
@@ -532,7 +532,7 @@ export const FilterPanel = memo(function FilterPanel({
             type="button"
             onClick={() => slicesRailRef.current?.scrollBy({ left: -240, behavior: 'smooth' })}
             aria-label="Прокрутить срезы эпох влево"
-            className="p-1 rounded-lg bg-transparent text-slate-500 hover:text-white hover:bg-slate-800/70 transition-colors cursor-pointer"
+            className="p-1 rounded-lg bg-transparent text-slate-400 hover:text-white hover:bg-slate-800/70 transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
@@ -540,7 +540,7 @@ export const FilterPanel = memo(function FilterPanel({
             type="button"
             onClick={() => slicesRailRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}
             aria-label="Прокрутить срезы эпох вправо"
-            className="p-1 rounded-lg bg-transparent text-slate-500 hover:text-white hover:bg-slate-800/70 transition-colors cursor-pointer"
+            className="p-1 rounded-lg bg-transparent text-slate-400 hover:text-white hover:bg-slate-800/70 transition-colors cursor-pointer"
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -701,7 +701,7 @@ export const FilterPanel = memo(function FilterPanel({
                 ))}
               </select>
 
-              <ArrowLeftRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <ArrowLeftRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
 
               <select
                 aria-label="Вторая ветвь пары"

@@ -1,5 +1,6 @@
 import { buildTimelineModuleIndex } from './scripts/buildTimelineModuleIndex.ts';
 import { buildPages404 } from './scripts/buildPages404.mjs';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
@@ -9,8 +10,23 @@ import {
   buildLlmsTxt,
   buildRootHtmlSnapshot,
   buildSchemaOrgJsonLd,
+  buildSitemapXml,
   collectRepositorySnapshot,
 } from './scripts/seoSnapshot.ts';
+
+function computeBuildDataHash(rootDir: string): string {
+  const publicDir = path.join(rootDir, 'public');
+  const hash = createHash('sha256');
+  const manifestPath = path.join(publicDir, 'data/sync.manifest.json');
+  if (fs.existsSync(manifestPath)) {
+    hash.update(fs.readFileSync(manifestPath, 'utf8'));
+  }
+  const index = buildTimelineModuleIndex(publicDir);
+  for (const [file, fileHash] of Object.entries(index.fileHashes ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
+    hash.update(`${file}:${fileHash}\n`);
+  }
+  return hash.digest('hex').slice(0, 12);
+}
 
 function resolveBuildSiteUrl(): string {
   const raw = (process.env.VITE_SITE_URL || process.env.SITE_URL || '')
@@ -102,18 +118,7 @@ function timelineSeoSnapshotPlugin(): Plugin {
         this.emitFile({
           type: 'asset',
           fileName: 'sitemap.xml',
-          source: [
-            '<?xml version="1.0" encoding="UTF-8"?>',
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-            '  <url>',
-            `    <loc>${siteUrl}/</loc>`,
-            `    <lastmod>${lastmod}</lastmod>`,
-            '    <changefreq>weekly</changefreq>',
-            '    <priority>1.0</priority>',
-            '  </url>',
-            '</urlset>',
-            '',
-          ].join('\n'),
+          source: buildSitemapXml(snapshot, siteUrl, lastmod),
         });
       }
     },
@@ -130,7 +135,10 @@ function timelineSeoSnapshotPlugin(): Plugin {
       );
 
       if (siteUrl) {
-        nextHtml = nextHtml.replace(/content="\.\/og-image\.png"/g, `content="${siteUrl}/og-image.png"`);
+        nextHtml = nextHtml.replace(
+          /content="\.\/og-image\.png(\?v=\d+)?"/g,
+          `content="${siteUrl}/og-image.png$1"`,
+        );
         if (!nextHtml.includes('rel="canonical"')) {
           nextHtml = nextHtml.replace(
             '</head>',
@@ -216,10 +224,15 @@ function sanitizePublicArtifactsPlugin(isDevServer: boolean): Plugin {
 
 export default defineConfig(({command}) => {
   const isDevServer = command === 'serve';
+  const buildDataHash = isDevServer ? '' : computeBuildDataHash(process.cwd());
   return {
     base: './',
+    define: {
+      __BUILD_DATA_HASH__: JSON.stringify(buildDataHash),
+    },
     build: {
       emptyOutDir: true,
+      sourcemap: false,
       rolldownOptions: {
         output: {
           codeSplitting: {

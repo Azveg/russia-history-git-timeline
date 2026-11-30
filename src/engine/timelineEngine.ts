@@ -588,32 +588,38 @@ export function getEnrichedEvents(
     }
   }
 
-  // O(N + Y) prefix-sum interval counting for exact concurrentCount on every event
+  // O(N + Y) prefix-sum interval counting for exact concurrentCount on every event,
+  // strictly isolating core atlas events from on-demand campaign detail nodes (ADR-008, ADR-018).
   const totalEvents = list.length;
+  let totalCoreEvents = 0;
   let minStartYear = Infinity;
   let maxEndYear = -Infinity;
   for (let i = 0; i < totalEvents; i++) {
     const ev = list[i];
+    if (ev.detailScope !== 'campaign') {
+      totalCoreEvents += 1;
+    }
     if (ev.startYear < minStartYear) minStartYear = ev.startYear;
     if (ev.endYear > maxEndYear) maxEndYear = ev.endYear;
   }
 
   const yearSpan = Number.isFinite(minStartYear) ? maxEndYear - minStartYear + 1 : 0;
-  const usePrefixCount = totalEvents > 0 && yearSpan > 0 && yearSpan <= 20000;
-  let startsPrefix: Int32Array | null = null;
-  let endsPrefix: Int32Array | null = null;
+  const usePrefixCount = totalCoreEvents > 0 && yearSpan > 0 && yearSpan <= 20000;
+  let coreStartsPrefix: Int32Array | null = null;
+  let coreEndsPrefix: Int32Array | null = null;
 
   if (usePrefixCount) {
-    startsPrefix = new Int32Array(yearSpan);
-    endsPrefix = new Int32Array(yearSpan);
+    coreStartsPrefix = new Int32Array(yearSpan);
+    coreEndsPrefix = new Int32Array(yearSpan);
     for (let i = 0; i < totalEvents; i++) {
       const ev = list[i];
-      startsPrefix[ev.startYear - minStartYear] += 1;
-      endsPrefix[ev.endYear - minStartYear] += 1;
+      if (ev.detailScope === 'campaign') continue;
+      coreStartsPrefix[ev.startYear - minStartYear] += 1;
+      coreEndsPrefix[ev.endYear - minStartYear] += 1;
     }
     for (let y = 1; y < yearSpan; y++) {
-      startsPrefix[y] += startsPrefix[y - 1];
-      endsPrefix[y] += endsPrefix[y - 1];
+      coreStartsPrefix[y] += coreStartsPrefix[y - 1];
+      coreEndsPrefix[y] += coreEndsPrefix[y - 1];
     }
   }
 
@@ -632,21 +638,29 @@ export function getEnrichedEvents(
     return lo;
   };
 
+  const isConcurrentPeerAllowed = (ev: EnrichedEvent, other: EnrichedEvent): boolean => {
+    if (other.id === ev.id || other.endYear < ev.startYear) return false;
+    if (ev.detailScope !== 'campaign') {
+      return other.detailScope !== 'campaign';
+    }
+    return other.detailScope !== 'campaign' || other.campaignPackId === ev.campaignPackId;
+  };
+
   for (let i = 0; i < totalEvents; i++) {
     const ev = list[i];
+    const isCampaignEvent = ev.detailScope === 'campaign';
 
-    if (usePrefixCount && startsPrefix && endsPrefix) {
+    if (!isCampaignEvent && usePrefixCount && coreStartsPrefix && coreEndsPrefix) {
       const endedBefore =
-        ev.startYear > minStartYear ? endsPrefix[ev.startYear - minStartYear - 1] : 0;
-      const startedUpToEnd = startsPrefix[ev.endYear - minStartYear];
-      const startedAfter = totalEvents - startedUpToEnd;
-      ev.concurrentCount = Math.max(0, totalEvents - 1 - endedBefore - startedAfter);
+        ev.startYear > minStartYear ? coreEndsPrefix[ev.startYear - minStartYear - 1] : 0;
+      const startedUpToEnd = coreStartsPrefix[ev.endYear - minStartYear];
+      const startedAfter = totalCoreEvents - startedUpToEnd;
+      ev.concurrentCount = Math.max(0, totalCoreEvents - 1 - endedBefore - startedAfter);
     } else {
       let count = 0;
       const upper = findStartYearUpperBound(ev.endYear);
       for (let j = 0; j < upper; j++) {
-        const other = list[j];
-        if (other.id !== ev.id && other.endYear >= ev.startYear) {
+        if (isConcurrentPeerAllowed(ev, list[j])) {
           count += 1;
         }
       }
@@ -662,7 +676,7 @@ export function getEnrichedEvents(
         const concurrent: EnrichedEvent[] = [];
         for (let j = 0; j < upper; j++) {
           const other = list[j];
-          if (other.id !== ev.id && other.endYear >= ev.startYear) {
+          if (isConcurrentPeerAllowed(ev, other)) {
             concurrent.push(other);
           }
         }

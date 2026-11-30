@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { Fragment, memo, useEffect, useMemo, useState } from 'react';
+import { useDossierTabs } from '../../hooks/useDossierTabs';
 import type {
   BranchDefinition,
   CampaignPackRegistryEntry,
@@ -91,6 +92,7 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
   variant = 'sidebar',
 }: TimelineLiveReaderProps) {
   const [activeTab, setActiveTab] = useState<ReaderTabId>('essence');
+  const { handleTabKeyDown, tabProps, panelProps } = useDossierTabs(activeTab);
   const [visibleConcurrentCount, setVisibleConcurrentCount] = useState(8);
 
   useEffect(() => {
@@ -251,13 +253,13 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
         className="px-3 pt-2 border-b border-slate-800/80 bg-slate-950/50 flex items-center gap-1"
         role="tablist"
         aria-label="Разделы живой читалки"
+        onKeyDown={handleTabKeyDown}
       >
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === 'essence'}
+          {...tabProps('essence')}
           onClick={() => setActiveTab('essence')}
-          className={`px-2.5 py-1.5 text-xs font-mono border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+          className={`px-2.5 py-1.5 text-xs font-mono border-b-2 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
             activeTab === 'essence'
               ? 'border-amber-400 text-amber-200 font-semibold'
               : 'border-transparent text-slate-400 hover:text-white'
@@ -268,10 +270,9 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
 
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === 'links'}
+          {...tabProps('links')}
           onClick={() => setActiveTab('links')}
-          className={`px-2.5 py-1.5 text-xs font-mono border-b-2 transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+          className={`px-2.5 py-1.5 text-xs font-mono border-b-2 transition-colors cursor-pointer whitespace-nowrap tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
             activeTab === 'links'
               ? 'border-amber-400 text-amber-200 font-semibold'
               : 'border-transparent text-slate-400 hover:text-white'
@@ -282,10 +283,9 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
 
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === 'concurrent'}
+          {...tabProps('concurrent')}
           onClick={() => setActiveTab('concurrent')}
-          className={`px-2.5 py-1.5 text-xs font-mono border-b-2 transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+          className={`px-2.5 py-1.5 text-xs font-mono border-b-2 transition-colors cursor-pointer whitespace-nowrap tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
             activeTab === 'concurrent'
               ? 'border-amber-400 text-amber-200 font-semibold'
               : 'border-transparent text-slate-400 hover:text-white'
@@ -298,7 +298,7 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
       {/* Прокручиваемое тело активной вкладки */}
       <div className="p-4 overflow-y-auto flex-1 space-y-3.5 max-h-[52vh]">
         {activeTab === 'essence' && (
-          <>
+          <div {...panelProps('essence')} className="space-y-3.5">
             {event.subtitle && (
               <p className="text-xs sm:text-sm font-medium text-slate-200 leading-relaxed">
                 {event.subtitle}
@@ -443,11 +443,11 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
                 </div>
               </div>
             )}
-          </>
+          </div>
         )}
 
         {activeTab === 'links' && (
-          <div className="space-y-3">
+          <div {...panelProps('links')} className="space-y-3">
             {linkItems.length === 0 ? (
               <p className="text-xs text-slate-400 leading-relaxed">
                 У этого события нет отмеченных прямых перекрёстных связей. Вы можете посмотреть
@@ -519,7 +519,7 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
         )}
 
         {activeTab === 'concurrent' && (
-          <div className="space-y-2.5">
+          <div {...panelProps('concurrent')} className="space-y-2.5">
             {concurrentList.length === 0 ? (
               <p className="text-xs text-slate-400 leading-relaxed">
                 Синхронных событий в базе для этого интервала не найдено.

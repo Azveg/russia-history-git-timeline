@@ -461,7 +461,7 @@ export const TopControlBar = memo(function TopControlBar({
                   <Compass className="w-3.5 h-3.5 text-amber-400/85 shrink-0" />
                   <span>Срез</span>
                   <ChevronDown
-                    className={`hidden min-[380px]:block w-3.5 h-3.5 text-slate-500 transition-transform ${
+                    className={`hidden min-[380px]:block w-3.5 h-3.5 text-slate-400 transition-transform ${
                       isPresetMenuOpen ? 'rotate-180' : ''
                     }`}
                   />
@@ -531,7 +531,7 @@ export const TopControlBar = memo(function TopControlBar({
                 <MapPin className="w-3.5 h-3.5 text-amber-400/85 shrink-0" />
                 <span>Регион</span>
                 <ChevronDown
-                  className={`hidden min-[380px]:block w-3.5 h-3.5 text-slate-500 transition-transform ${
+                  className={`hidden min-[380px]:block w-3.5 h-3.5 text-slate-400 transition-transform ${
                     isRegionMenuOpen ? 'rotate-180' : ''
                   }`}
                 />
@@ -579,7 +579,7 @@ export const TopControlBar = memo(function TopControlBar({
                         <div className="min-w-0 flex items-center gap-2">
                           <MapPin
                             className={`w-3.5 h-3.5 shrink-0 ${
-                              active ? 'text-amber-400' : 'text-slate-500'
+                              active ? 'text-amber-400' : 'text-slate-400'
                             }`}
                           />
                           <div className="min-w-0">
@@ -767,7 +767,7 @@ export const TopControlBar = memo(function TopControlBar({
                 onChange={(e) => onYearRangeChange(Number(e.target.value), yearTo)}
                 className="w-13 bg-slate-950 border border-slate-800 rounded px-1 py-0.5 text-amber-300 font-bold text-center tabular-nums focus:outline-none focus:border-amber-500"
               />
-              <span className="text-slate-500">—</span>
+              <span className="text-slate-400">—</span>
               <input
                 type="number"
                 min={minYear}
@@ -838,7 +838,7 @@ export const TopControlBar = memo(function TopControlBar({
                 <Eye className="w-3.5 h-3.5 text-amber-400/85 shrink-0" />
                 <span>Вид</span>
                 <ChevronDown
-                  className={`hidden min-[380px]:block w-3.5 h-3.5 text-slate-500 transition-transform ${
+                  className={`hidden min-[380px]:block w-3.5 h-3.5 text-slate-400 transition-transform ${
                     isViewMenuOpen ? 'rotate-180' : ''
                   }`}
                 />

@@ -301,7 +301,7 @@ function TargetSelector({
 function formatDelta(leftVal: number, rightVal: number): { text: string; toneClass: string } {
   const diff = rightVal - leftVal;
   if (diff === 0) {
-    return { text: '0', toneClass: 'text-slate-500' };
+    return { text: '0', toneClass: 'text-slate-400' };
   }
   return {
     text: diff > 0 ? `+${diff}` : `${diff}`,
@@ -756,7 +756,7 @@ export function ComparePeriodsModal({
                   {typeof tab.count === 'number' && (
                     <span
                       className={`tabular-nums text-[11px] ${
-                        isActive ? 'text-amber-300/90' : 'text-slate-500'
+                        isActive ? 'text-amber-300/90' : 'text-slate-400'
                       }`}
                     >
                       {tab.count}
@@ -848,7 +848,7 @@ export function ComparePeriodsModal({
                             </div>
                             <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-300 shrink-0 tabular-nums">
                               <span>{ev.explicitLinks.length} св.</span>
-                              <ArrowRight className="w-3 h-3 text-slate-500 group-hover:text-amber-300" />
+                              <ArrowRight className="w-3 h-3 text-slate-400 group-hover:text-amber-300" />
                             </span>
                           </button>
                         ))}

@@ -185,7 +185,9 @@ function appendSourcesAndCitation(
   if (citationTarget) {
     const gost = formatGostCitation(citationTarget, now);
     const bibtex = formatBibTeXCitation(citationTarget, now);
-    const deepLink = buildCanonicalDeepLink(citationTarget.kind, citationTarget.id);
+    const deepLink = buildCanonicalDeepLink(citationTarget.kind, citationTarget.id, {
+      campaignPackId: citationTarget.campaignPackId,
+    });
     lines.push(`**Ссылка (ГОСТ Р 7.0.100–2018):** ${gost}`);
     lines.push('');
     lines.push(`**Постоянный адрес:** ${deepLink}`);
@@ -445,6 +447,7 @@ export function formatCardToMarkdown({
       title: card.title,
       period: card.period,
       sectionLabel: `раздел «${fullBranchLabel}»`,
+      campaignPackId: card.campaignPackId,
     },
     now,
   );

@@ -1,7 +1,7 @@
 import type { PersonDossier, SourceEntry, SourceEntryType } from '../types/timeline';
 
 export type CitationFormat = 'gost' | 'bibtex';
-export type DeepLinkKind = 'card' | 'ruler' | 'person' | 'era' | 'window';
+export type DeepLinkKind = 'card' | 'ruler' | 'person' | 'era' | 'window' | 'campaign';
 
 export interface CitationTarget {
   kind: DeepLinkKind;
@@ -9,6 +9,7 @@ export interface CitationTarget {
   title: string;
   period?: string;
   sectionLabel: string;
+  campaignPackId?: string;
 }
 
 export interface AggregatedSourceEntry extends SourceEntry {
@@ -66,7 +67,11 @@ export function isPrimaryGroupSource(type: SourceEntryType): boolean {
   return type === 'primary' || type === 'document';
 }
 
-export function buildCanonicalDeepLink(kind: DeepLinkKind, id: string): string {
+export function buildCanonicalDeepLink(
+  kind: DeepLinkKind,
+  id: string,
+  options?: { campaignPackId?: string },
+): string {
   const paramName = kind;
   const configuredSiteUrl =
     typeof import.meta !== 'undefined' && typeof import.meta.env?.VITE_SITE_URL === 'string'
@@ -79,6 +84,9 @@ export function buildCanonicalDeepLink(kind: DeepLinkKind, id: string): string {
         ? `${configuredSiteUrl}/`
         : '/';
   const params = new URLSearchParams();
+  if (kind === 'card' && options?.campaignPackId?.trim()) {
+    params.set('campaign', options.campaignPackId.trim());
+  }
   params.set(paramName, id);
   return `${baseUrl}?${params.toString()}`;
 }
@@ -132,7 +140,9 @@ export function formatGostCitation(target: CitationTarget, now: Date = new Date(
     cleanPeriod && !cleanTitle.includes(cleanPeriod)
       ? `${cleanTitle} (${cleanPeriod})`
       : cleanTitle;
-  const url = buildCanonicalDeepLink(target.kind, target.id);
+  const url = buildCanonicalDeepLink(target.kind, target.id, {
+    campaignPackId: target.campaignPackId,
+  });
   const accessDate = formatAccessDateRu(now);
 
   return `${titleWithPeriod}. — Текст : электронный // ${ATLAS_PUBLICATION_TITLE} : науч.-справ. электрон. изд. — Версия БД ${ATLAS_DB_VERSION}. — Раздел: ${target.sectionLabel}. — URL: ${url} (дата обращения: ${accessDate}).`;
@@ -149,7 +159,9 @@ export function formatBibTeXCitation(target: CitationTarget, now: Date = new Dat
       ? `${cleanTitle} (${cleanPeriod})`
       : cleanTitle;
   const key = buildBibTeXKey(target.kind, target.id);
-  const url = buildCanonicalDeepLink(target.kind, target.id);
+  const url = buildCanonicalDeepLink(target.kind, target.id, {
+    campaignPackId: target.campaignPackId,
+  });
   const isoDate = formatAccessDateIso(now);
 
   return [

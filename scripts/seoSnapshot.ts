@@ -79,6 +79,7 @@ export interface RepositorySnapshot {
   minYear: number;
   maxYear: number;
   macroEras: SnapshotMacroEra[];
+  campaignIds: string[];
   mountedFiles: SnapshotMountedFile[];
   branches: SnapshotBranch[];
   rulers: SnapshotRuler[];
@@ -193,10 +194,10 @@ export function collectRepositorySnapshot(rootDir: string): RepositorySnapshot {
   }>(manifestPath);
 
   const minYear = manifest?.timeAxis?.minYear ?? 862;
-  const maxYear = manifest?.timeAxis?.maxYear ?? 2000;
+  const maxYear = manifest?.timeAxis?.maxYear ?? 2019;
   const projectTitle =
-    manifest?.project ?? 'История России и мира: модульный Git-таймлайн (862–2000)';
-  const schemaVersion = manifest?.schemaVersion ?? '2.0.0';
+    manifest?.project ?? 'История России и мира: синхронная хронология (862–2019)';
+  const schemaVersion = manifest?.schemaVersion ?? '2.3.0';
 
   const macroEras: SnapshotMacroEra[] = (manifest?.macroEras ?? []).map((era) => ({
     id: era.id,
@@ -213,6 +214,7 @@ export function collectRepositorySnapshot(rootDir: string): RepositorySnapshot {
   const rawBranches: SnapshotBranch[] = [];
   const rulers: SnapshotRuler[] = [];
   const mountedFiles: SnapshotMountedFile[] = [];
+  const discoveredCampaignIds = new Set<string>();
   const rawEvents: Array<{
     node: RawNode;
     sourceFile: string;
@@ -229,7 +231,7 @@ export function collectRepositorySnapshot(rootDir: string): RepositorySnapshot {
       fileId?: string;
       loadPolicy?: string;
       detailScope?: string;
-      campaignPack?: unknown;
+      campaignPack?: { id?: string } | null;
       branch?: RawBranch;
       branches?: RawBranch[];
       rulers?: SnapshotRuler[];
@@ -243,6 +245,9 @@ export function collectRepositorySnapshot(rootDir: string): RepositorySnapshot {
       Boolean(data.campaignPack) ||
       relPath.startsWith('data/campaigns/')
     ) {
+      if (data.campaignPack && typeof data.campaignPack.id === 'string' && data.campaignPack.id.trim()) {
+        discoveredCampaignIds.add(data.campaignPack.id.trim());
+      }
       continue;
     }
 
@@ -395,6 +400,7 @@ export function collectRepositorySnapshot(rootDir: string): RepositorySnapshot {
     minYear,
     maxYear,
     macroEras,
+    campaignIds: Array.from(discoveredCampaignIds).sort(),
     mountedFiles,
     branches,
     rulers,
@@ -458,7 +464,7 @@ export function buildSchemaOrgJsonLd(snapshot: RepositorySnapshot, siteUrl?: str
         },
         keywords: [
           'история России',
-          'хронология 862-2000',
+          `хронология ${snapshot.minYear}-${snapshot.maxYear}`,
           'исторический таймлайн',
           'правители Руси и России',
           'причинно-следственные связи',
@@ -637,5 +643,77 @@ export function buildLlmsTxt(snapshot: RepositorySnapshot, siteUrl?: string): st
   }
   lines.push('');
 
+  return lines.join('\n');
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+export function buildSitemapXml(
+  snapshot: RepositorySnapshot,
+  siteUrl: string,
+  lastmod = new Date().toISOString().slice(0, 10),
+): string {
+  const base = normalizeSiteUrl(siteUrl);
+  if (!base) return '';
+
+  const entries: Array<{ loc: string; changefreq: string; priority: string }> = [
+    { loc: `${base}/`, changefreq: 'weekly', priority: '1.0' },
+  ];
+
+  for (const era of snapshot.macroEras) {
+    entries.push({
+      loc: `${base}/?era=${encodeURIComponent(era.id)}`,
+      changefreq: 'monthly',
+      priority: '0.8',
+    });
+  }
+
+  for (const campaignId of snapshot.campaignIds) {
+    entries.push({
+      loc: `${base}/?campaign=${encodeURIComponent(campaignId)}`,
+      changefreq: 'monthly',
+      priority: '0.8',
+    });
+  }
+
+  for (const ruler of snapshot.rulers) {
+    entries.push({
+      loc: `${base}/?ruler=${encodeURIComponent(ruler.id)}`,
+      changefreq: 'monthly',
+      priority: '0.7',
+    });
+  }
+
+  for (const ev of snapshot.featuredEvents) {
+    entries.push({
+      loc: `${base}/?card=${encodeURIComponent(ev.id)}`,
+      changefreq: 'monthly',
+      priority: '0.6',
+    });
+  }
+
+  const lines = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ];
+
+  for (const entry of entries) {
+    lines.push('  <url>');
+    lines.push(`    <loc>${escapeXml(entry.loc)}</loc>`);
+    lines.push(`    <lastmod>${escapeXml(lastmod)}</lastmod>`);
+    lines.push(`    <changefreq>${entry.changefreq}</changefreq>`);
+    lines.push(`    <priority>${entry.priority}</priority>`);
+    lines.push('  </url>');
+  }
+
+  lines.push('</urlset>');
+  lines.push('');
   return lines.join('\n');
 }

@@ -53,16 +53,7 @@ import {
   parseBranchSelection,
   resolveBranchSelection,
   updateBranchSelection,
-  type BranchSelection,
 } from './engine/layout/branchSelection';
-import { useTimelineData } from './hooks/useTimelineData';
-import {
-  parseInitialExactDateRange,
-  parseInitialYearBound,
-  parseWindowRangeParam,
-  resolveUrlYearRange,
-  useTimelineUrlSync,
-} from './hooks/useTimelineUrlSync';
 import {
   doesEventMatchMacroRegion,
   getMacroRegionOption,
@@ -76,29 +67,20 @@ import {
   buildUnifiedTimelineStream,
   collapseAllParentBranches,
   computeMacroRegionCounts,
-  computePresetJdnWindow,
-  computeShiftedJdnWindow,
   computeTimelineYearBounds,
-  computeZoomedJdnWindow,
   countExpectedLeafBranchesFromManifest,
-  createCampaignReturnSnapshot,
   doesIntervalBelongToEra,
   extractBranchesFromStore,
   extractRulersFromStore,
   filterEventsForAnalyticsScope,
-  findCampaignPackById,
   findCampaignPackForEvent,
-  findSmartAnchorJdn,
   formatWindowRangeLabel,
-  getCampaignBranches,
-  getCampaignEntryFilterDefaults,
   getCoreBranches,
   getDescendantBranchIds,
   getEnrichedEvents,
   getEventEffectiveEndYear,
   getEventEffectiveStartYear,
   getEventJdnBounds,
-  getInclusiveWindowDays,
   getLeafBranches,
   getVisibleLanes,
   getWindowLinksVisibilitySummary,
@@ -106,53 +88,35 @@ import {
   intersectsTimeWindow,
   isBranchOrDescendantActive,
   isEventBranchActive,
-  normalizeWindowRangeFromJdn,
   resolveCampaignNavigationBounds,
   resolveEventBranch,
   resolveMacroEras,
-  resolvePersonKey,
-  yearEndJdn,
-  yearStartJdn,
-  type CampaignReturnSnapshot,
   type CommandSearchItem,
 } from './engine/timelineEngine';
-import { preserveViewportScrollAnchor } from './utils/scrollIsolation';
+import { useCampaignSession } from './hooks/useCampaignSession';
+import { useModalNavigation } from './hooks/useModalNavigation';
+import { useTimelineData } from './hooks/useTimelineData';
+import { useTimelineUrlSync } from './hooks/useTimelineUrlSync';
+import { useZoomWindow } from './hooks/useZoomWindow';
 import type {
   BranchDefinition,
   BranchPairFilter,
   BranchPresetId,
   CardDensity,
-  CausalChainMode,
-  CausalChainResult,
-  ComparisonTarget,
-  ExactJdnWindow,
   FocusDepth,
   FocusScope,
   MacroRegionId,
-  ModalHistoryItem,
-  SpanPreset,
   PersonDossier,
+  SpanPreset,
   SyncLinkTypeFilter,
   SyncTagOption,
   TimeScaleMode,
-  TracedChainFilter,
-  YearRangeStep,
 } from './types/timeline';
+import { preserveViewportScrollAnchor } from './utils/scrollIsolation';
 
 const EMPTY_PERSON_DOSSIERS = new Map<string, PersonDossier>();
 const EMPTY_PERSON_RAW_TO_KEY = new Map<string, string>();
 const EMPTY_SYNC_TAG_OPTIONS: SyncTagOption[] = [];
-
-type ActiveModalState =
-  | { type: 'NONE' }
-  | { type: 'CARD'; cardId: string }
-  | { type: 'REIGN'; rulerId: string }
-  | { type: 'ERA'; eraId: string }
-  | { type: 'PERSON'; personKey: string }
-  | { type: 'WINDOW'; from: number; to: number }
-  | { type: 'COMPARE'; pair: { left: ComparisonTarget; right: ComparisonTarget } }
-  | { type: 'TRACER'; eventId: string }
-  | { type: 'CAMPAIGNS' };
 
 function mergeMissingCollapsedParents(
   prev: Record<string, boolean>,
@@ -216,25 +180,10 @@ export default function App() {
   );
   const hasInitializedBranchesRef = useRef(false);
 
-  const [branchSelection, setBranchSelection] = useState(() => parseBranchSelection(initialParams.get('branches')));
-  const [collapsedParents, setCollapsedParents] = useState<Record<string, boolean>>({});
-
-  const [requestedYearFrom, setYearFrom] = useState(() => parseInitialYearBound(initialParams, 'from', undefined));
-  const [requestedYearTo, setYearTo] = useState(() => parseInitialYearBound(initialParams, 'to', undefined));
-  const [exactDateRange, setExactDateRange] = useState<ExactJdnWindow | null>(() =>
-    parseInitialExactDateRange(initialParams),
+  const [branchSelection, setBranchSelection] = useState(() =>
+    parseBranchSelection(initialParams.get('branches')),
   );
-  const [includeUndatedYearEvents, setIncludeUndatedYearEvents] = useState(false);
-  const [activeCampaignId, setActiveCampaignId] = useState<string | null>(() => {
-    const raw = initialParams.get('campaign')?.trim();
-    return raw ? raw : null;
-  });
-  const [campaignEnabledBranchIds, setCampaignEnabledBranchIds] = useState<string[] | null>(null);
-  const [includeAtlasContext, setIncludeAtlasContext] = useState(false);
-  const [tracedChainFilter, setTracedChainFilter] = useState<TracedChainFilter | null>(null);
-  const campaignReturnSnapshotRef = useRef<CampaignReturnSnapshot | null>(null);
-  const hasAppliedInitialCampaignWindowRef = useRef(false);
-  const [zoomHistory, setZoomHistory] = useState<YearRangeStep[]>([]);
+  const [collapsedParents, setCollapsedParents] = useState<Record<string, boolean>>({});
   const [selectedEra, setSelectedEra] = useState('ALL');
   const [selectedReign, setSelectedReign] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState<string>(() => initialParams.get('search') ?? '');
@@ -261,6 +210,7 @@ export default function App() {
   const [focusScope, setFocusScope] = useState<FocusScope>('sync_only');
   const [focusDepth, setFocusDepth] = useState<FocusDepth>(1);
   const [focusKeepWindow, setFocusKeepWindow] = useState(false);
+
   const restoreBranchSelection = useCallback((value: string | null) => {
     const selection = parseBranchSelection(value);
     if (selection.preset === 'none' && !Object.values(selection.overrides).some(Boolean)) {
@@ -269,32 +219,14 @@ export default function App() {
     }
     setBranchSelection(selection);
   }, []);
-  const [highlightedJumpId, setHighlightedJumpId] = useState<string | null>(null);
 
+  const [highlightedJumpId, setHighlightedJumpId] = useState<string | null>(null);
   const [showEndNodes, setShowEndNodes] = useState(true);
   const [isFiltersCollapsed, setIsFiltersCollapsed] = useState(true);
   const [isOverlapMapExpanded, setIsOverlapMapExpanded] = useState(false);
   const showOverlapMatrix = !isFiltersCollapsed;
   const [forceShowHiddenLinks, setForceShowHiddenLinks] = useState(false);
   const [dismissedHiddenLinks, setDismissedHiddenLinks] = useState(false);
-
-  const [activeModal, setActiveModal] = useState<ActiveModalState>(() => {
-    const initialCardId = initialParams.get('card');
-    if (initialCardId) return { type: 'CARD', cardId: initialCardId };
-    const initialRulerId = initialParams.get('ruler');
-    if (initialRulerId) return { type: 'REIGN', rulerId: initialRulerId };
-    const initialPersonKey = initialParams.get('person');
-    if (initialPersonKey) return { type: 'PERSON', personKey: initialPersonKey };
-    const initialEraId = initialParams.get('era');
-    if (initialEraId) return { type: 'ERA', eraId: initialEraId };
-    const initialWindowRange = parseWindowRangeParam(initialParams.get('window'));
-    if (initialWindowRange) {
-      return { type: 'WINDOW', from: initialWindowRange.from, to: initialWindowRange.to };
-    }
-    return { type: 'NONE' };
-  });
-  const [modalHistory, setModalHistory] = useState<ModalHistoryItem[]>([]);
-  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -310,17 +242,284 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
-  // Глобальный шорткат Ctrl+K / ⌘K для быстрого поиска по всему атласу
+  const branches = useMemo(() => {
+    if (!manifest) return [];
+    return extractBranchesFromStore(manifest, filesMap);
+  }, [manifest, filesMap]);
+
+  const expectedTotalBranches = useMemo(
+    () => countExpectedLeafBranchesFromManifest(manifest),
+    [manifest],
+  );
+
+  const resolvedActiveBranches = useMemo(
+    () => resolveBranchSelection(branches, branchSelection),
+    [branches, branchSelection],
+  );
+
+  const setActiveBranches = useCallback(
+    (update: (mask: Record<string, boolean>) => Record<string, boolean>) => {
+      setBranchSelection((previous) => updateBranchSelection(branches, previous, update));
+    },
+    [branches],
+  );
+
+  const isAllBranchesPresetActive =
+    branchSelection.preset === 'all' && Object.keys(branchSelection.overrides).length === 0;
+
+  const resolvedCollapsedParents = useMemo(
+    () => mergeMissingCollapsedParents(collapsedParents, branches, isAllBranchesPresetActive),
+    [collapsedParents, branches, isAllBranchesPresetActive],
+  );
+
   useEffect(() => {
-    function handleGlobalKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setIsCommandPaletteOpen((prev) => !prev);
-      }
+    if (branches.length === 0) return;
+
+    const applyBranchSync = () => {
+      setCollapsedParents((prev) =>
+        mergeMissingCollapsedParents(prev, branches, isAllBranchesPresetActive),
+      );
+    };
+
+    if (!hasInitializedBranchesRef.current) {
+      hasInitializedBranchesRef.current = true;
+      applyBranchSync();
+    } else {
+      startTransition(applyBranchSync);
     }
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, []);
+  }, [branches, isAllBranchesPresetActive]);
+
+  const rulersMetaPath = useMemo(() => {
+    if (!manifest) return null;
+    const rulersMeta = manifest.mountedFiles.find(
+      (m) => m.role === 'trunk' || m.role === 'rulers_branch' || m.fileId === 'rulers',
+    );
+    return rulersMeta && rulersMeta.enabled ? rulersMeta.path : null;
+  }, [manifest]);
+
+  const rulersFile = rulersMetaPath ? filesMap[rulersMetaPath] : undefined;
+
+  const rulers = useMemo(() => {
+    if (!manifest || !rulersMetaPath || !rulersFile) return [];
+    return extractRulersFromStore(manifest, { [rulersMetaPath]: rulersFile });
+  }, [manifest, rulersMetaPath, rulersFile]);
+
+  const enrichedEvents = useMemo(() => {
+    if (!manifest) return [];
+    return getEnrichedEvents(manifest, filesMap, rulers);
+  }, [manifest, filesMap, rulers]);
+
+  const coreEnrichedEvents = useMemo(
+    () => filterEventsForAnalyticsScope(enrichedEvents, { includeCampaignDetails: false }),
+    [enrichedEvents],
+  );
+
+  const coreBranches = useMemo(() => getCoreBranches(branches), [branches]);
+
+  const resolvedMacroEras = useMemo(
+    () => (manifest ? resolveMacroEras(manifest.macroEras) : []),
+    [manifest],
+  );
+
+  const timelineBounds = useMemo(
+    () => computeTimelineYearBounds(manifest, rulers, enrichedEvents),
+    [manifest, rulers, enrichedEvents],
+  );
+
+  const {
+    requestedYearFrom,
+    requestedYearTo,
+    setYearFrom,
+    setYearTo,
+    yearFrom,
+    yearTo,
+    exactDateRange,
+    setExactDateRange,
+    includeUndatedYearEvents,
+    setIncludeUndatedYearEvents,
+    zoomHistory,
+    setZoomHistory,
+    lastZoomStep,
+    syncZoomStreamContext,
+    handleYearRangeChange,
+    handleExactDateRangeChange,
+    handleRecordZoomCheckpoint,
+    handleStepBackZoom,
+    handleZoomByFactor,
+    handleApplySpanPreset,
+    handleShiftWindow,
+  } = useZoomWindow({
+    initialParams,
+    timelineBounds,
+    isFullyHydrated,
+    focusedEventId,
+    focusKeepWindow,
+    setFocusKeepWindow,
+    setSelectedEra,
+    setSelectedReign,
+  });
+
+  const closeAllModalsRef = useRef<() => void>(() => undefined);
+
+  const {
+    activeCampaignId,
+    campaignEnabledBranchIds,
+    setCampaignEnabledBranchIds,
+    includeAtlasContext,
+    setIncludeAtlasContext,
+    tracedChainFilter,
+    setTracedChainFilter,
+    activeCampaignPack,
+    activeCampaignBranches,
+    handlePopCampaignFromUrl,
+    handleOpenCampaign,
+    handleExitCampaign,
+    handleToggleAtlasContext,
+    handleApplyTracedChain,
+    handleClearTracedChain,
+    handleToggleCampaignBranch,
+    handleEnableAllCampaignBranches,
+    resetCampaignSessionState,
+  } = useCampaignSession({
+    initialParams,
+    manifestReady,
+    campaignPacks,
+    branches,
+    loadedCampaignIds,
+    failedCampaignIds,
+    loadingCampaignId,
+    loadCampaignPack,
+    ensureAllModulesLoaded,
+    requestedYearFrom,
+    requestedYearTo,
+    setYearFrom,
+    setYearTo,
+    setExactDateRange,
+    setIncludeUndatedYearEvents,
+    setZoomHistory,
+    branchSelection,
+    setBranchSelection,
+    collapsedParents,
+    setCollapsedParents,
+    selectedEra,
+    setSelectedEra,
+    selectedReign,
+    setSelectedReign,
+    searchQuery,
+    setSearchQuery,
+    selectedPersonKey,
+    setSelectedPersonKey,
+    selectedSyncTag,
+    setSelectedSyncTag,
+    selectedMacroRegion,
+    setSelectedMacroRegion,
+    branchPairFilter,
+    setBranchPairFilter,
+    onlyWithSyncLinks,
+    setOnlyWithSyncLinks,
+    syncLinkTypeFilter,
+    setSyncLinkTypeFilter,
+    auditUnlinkedMode,
+    setAuditUnlinkedMode,
+    setFocusedEventId,
+    setHighlightedJumpId,
+    setIsOverlapMapExpanded,
+    onCloseAllModals: () => closeAllModalsRef.current(),
+    showToast,
+  });
+
+  const effectiveNavBounds = useMemo(
+    () => resolveCampaignNavigationBounds(activeCampaignPack, timelineBounds),
+    [activeCampaignPack, timelineBounds],
+  );
+
+  // Strict campaign isolation (ADR-008, ADR-018): outside active Campaign Mode, person dossiers and Ctrl+K search
+  // operate strictly on coreEnrichedEvents so visiting and leaving a campaign never mutates main atlas counts.
+  const eventsForPersonAndSearchScope = activeCampaignPack ? enrichedEvents : coreEnrichedEvents;
+
+  // Compute personDossiers whenever ready or needed by search/person filter
+  const [modalNeedsPersonIndex, setModalNeedsPersonIndex] = useState<boolean>(() =>
+    Boolean(
+      initialParams.get('card') ||
+        initialParams.get('ruler') ||
+        initialParams.get('person') ||
+        initialParams.get('era') ||
+        initialParams.get('window'),
+    ),
+  );
+
+  const shouldComputePersonIndex =
+    isPersonIndexReady ||
+    modalNeedsPersonIndex ||
+    searchQuery.trim().length >= 2 ||
+    selectedPersonKey !== null;
+
+  const { dossiers: personDossiers, rawToKey: personRawToKey } = useMemo(() => {
+    if (!shouldComputePersonIndex || eventsForPersonAndSearchScope.length === 0) {
+      return { dossiers: EMPTY_PERSON_DOSSIERS, rawToKey: EMPTY_PERSON_RAW_TO_KEY };
+    }
+    return buildPersonDossierIndex(eventsForPersonAndSearchScope, rulers);
+  }, [shouldComputePersonIndex, eventsForPersonAndSearchScope, rulers]);
+
+  const {
+    activeModal,
+    setActiveModal,
+    modalHistory,
+    isCommandPaletteOpen,
+    setIsCommandPaletteOpen,
+    activeCardId,
+    activeRulerModalId,
+    activePersonModalKey,
+    activeEraModalId,
+    activeWindowModalRange,
+    activeCardObj,
+    activeRulerObj,
+    activeEraObj,
+    activePersonObj,
+    activeWindowRange,
+    activeComparePair,
+    activeTracerEvent,
+    activeDocumentTitle,
+    handlePopModalFromUrl,
+    handleCloseAllModals,
+    handleModalNavigateBack,
+    handleOpenCardModal,
+    handleOpenCampaignCatalogModal,
+    handleOpenCausalTracer,
+    handleOpenPeriodModal,
+    handleOpenEraModal,
+    handleOpenPersonModal,
+    handleOpenWindowModal,
+    handleOpenCompareModal,
+    handleCompareWithRuler,
+    handleCompareWithEra,
+    handleCompareWithWindow,
+  } = useModalNavigation({
+    initialParams,
+    manifest,
+    enrichedEvents,
+    eventsForPersonScope: eventsForPersonAndSearchScope,
+    rulers,
+    resolvedMacroEras,
+    personDossiers,
+    personRawToKey,
+    isPersonIndexReady,
+    setIsPersonIndexReady,
+    timelineBounds,
+    isFullyHydrated,
+    focusedEventId,
+    setFocusedEventId,
+    ensureAllModulesLoaded,
+  });
+
+  closeAllModalsRef.current = handleCloseAllModals;
+
+  useEffect(() => {
+    const needsIndex = activeModal.type !== 'NONE' || isCommandPaletteOpen;
+    if (needsIndex && !modalNeedsPersonIndex) {
+      setModalNeedsPersonIndex(true);
+    }
+  }, [activeModal.type, isCommandPaletteOpen, modalNeedsPersonIndex]);
 
   useEffect(() => {
     if (
@@ -336,6 +535,37 @@ export default function App() {
     activeModal.type,
     isCommandPaletteOpen,
     ensureAllModulesLoaded,
+  ]);
+
+  // Автоматическая подгрузка пакета кампании при открытии карточки/трассировщика узла кампании без ?campaign=
+  useEffect(() => {
+    if (!manifestReady) return;
+    const targetEventId =
+      activeModal.type === 'CARD'
+        ? activeModal.cardId
+        : activeModal.type === 'TRACER'
+          ? activeModal.eventId
+          : null;
+    if (!targetEventId || enrichedEvents.some((e) => e.id === targetEventId)) return;
+    const matchingPack = campaignPacks.find(
+      (pack) =>
+        targetEventId.startsWith(`${pack.id}-`) &&
+        !loadedCampaignIds.includes(pack.id) &&
+        !failedCampaignIds.includes(pack.id) &&
+        loadingCampaignId !== pack.id,
+    );
+    if (matchingPack) {
+      void loadCampaignPack(matchingPack.id);
+    }
+  }, [
+    manifestReady,
+    activeModal,
+    enrichedEvents,
+    campaignPacks,
+    loadedCampaignIds,
+    failedCampaignIds,
+    loadingCampaignId,
+    loadCampaignPack,
   ]);
 
   // Фоновая предзагрузка чанков модальных окон во время простоя браузера (после завершения фоновой гидратации веток)
@@ -421,132 +651,6 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [highlightedJumpId]);
 
-  const handleCloseAllModals = useCallback(() => {
-    setActiveModal({ type: 'NONE' });
-    setModalHistory([]);
-  }, []);
-
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[aria-modal="true"]')) {
-        if (activeModal.type !== 'NONE') {
-          handleCloseAllModals();
-        } else if (focusedEventId) {
-          setFocusedEventId(null);
-        }
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeModal.type, focusedEventId, handleCloseAllModals]);
-
-  const branches = useMemo(() => {
-    if (!manifest) return [];
-    return extractBranchesFromStore(manifest, filesMap);
-  }, [manifest, filesMap]);
-
-  const expectedTotalBranches = useMemo(
-    () => countExpectedLeafBranchesFromManifest(manifest),
-    [manifest],
-  );
-
-  // Синхронное разрешение состояния веток и свёрнутых групп:
-  // гарантирует отсутствие промежуточного рендера с пустой картой activeBranches или неинициализированными ветками Phase 2
-  const resolvedActiveBranches = useMemo(
-    () => resolveBranchSelection(branches, branchSelection),
-    [branches, branchSelection],
-  );
-
-  const setActiveBranches = useCallback((update: (mask: Record<string, boolean>) => Record<string, boolean>) => {
-    setBranchSelection((previous) => updateBranchSelection(branches, previous, update));
-  }, [branches]);
-
-  const isAllBranchesPresetActive =
-    branchSelection.preset === 'all' && Object.keys(branchSelection.overrides).length === 0;
-
-  const resolvedCollapsedParents = useMemo(
-    () => mergeMissingCollapsedParents(collapsedParents, branches, isAllBranchesPresetActive),
-    [collapsedParents, branches, isAllBranchesPresetActive],
-  );
-
-  // Динамическая синхронизация состояния веток в React-state при первичном монтировании и фоновой догрузке Phase 2
-  useEffect(() => {
-    if (branches.length === 0) return;
-
-    const applyBranchSync = () => {
-      setCollapsedParents((prev) =>
-        mergeMissingCollapsedParents(prev, branches, isAllBranchesPresetActive),
-      );
-    };
-
-    if (!hasInitializedBranchesRef.current) {
-      hasInitializedBranchesRef.current = true;
-      applyBranchSync();
-    } else {
-      startTransition(applyBranchSync);
-    }
-  }, [branches, isAllBranchesPresetActive]);
-
-  // Двусторонняя синхронизация с URLSearchParams (Deep Linking и History API)
-  const activeCardId = activeModal.type === 'CARD' ? activeModal.cardId : null;
-  const activeRulerModalId = activeModal.type === 'REIGN' ? activeModal.rulerId : null;
-  const activePersonModalKey = activeModal.type === 'PERSON' ? activeModal.personKey : null;
-  const activeEraModalId = activeModal.type === 'ERA' ? activeModal.eraId : null;
-  const activeWindowModalRange = useMemo(
-    () =>
-      activeModal.type === 'WINDOW'
-        ? { from: activeModal.from, to: activeModal.to }
-        : null,
-    [activeModal],
-  );
-
-  const handlePopModalFromUrl = useCallback(
-    ({
-      cardId,
-      rulerId,
-      personKey,
-      eraId,
-      windowRange,
-    }: {
-      cardId: string | null;
-      rulerId: string | null;
-      personKey: string | null;
-      eraId: string | null;
-      windowRange: { from: number; to: number } | null;
-    }) => {
-      if (cardId) {
-        setActiveModal({ type: 'CARD', cardId });
-      } else if (rulerId) {
-        setActiveModal({ type: 'REIGN', rulerId });
-      } else if (personKey) {
-        setActiveModal({ type: 'PERSON', personKey });
-      } else if (eraId) {
-        setActiveModal({ type: 'ERA', eraId });
-      } else if (windowRange) {
-        setActiveModal({ type: 'WINDOW', from: windowRange.from, to: windowRange.to });
-      } else {
-        setActiveModal((prev) =>
-          prev.type === 'CARD' ||
-          prev.type === 'REIGN' ||
-          prev.type === 'PERSON' ||
-          prev.type === 'ERA' ||
-          prev.type === 'WINDOW'
-            ? { type: 'NONE' }
-            : prev,
-        );
-      }
-    },
-    [],
-  );
-
-  const handlePopCampaignFromUrl = useCallback((campaignId: string | null) => {
-    const normalized = campaignId?.trim() || null;
-    setActiveCampaignId(normalized);
-    setCampaignEnabledBranchIds(null);
-    setIncludeAtlasContext(false);
-    setTracedChainFilter(null);
-  }, []);
-
   useTimelineUrlSync({
     yearFrom: requestedYearFrom,
     yearTo: requestedYearTo,
@@ -554,6 +658,7 @@ export default function App() {
     searchQuery,
     selectedMacroRegion,
     activeCampaignId,
+    activeDocumentTitle,
     activeCardId,
     activeRulerModalId,
     activePersonModalKey,
@@ -570,117 +675,51 @@ export default function App() {
     onPopModalFromUrl: handlePopModalFromUrl,
   });
 
-  const rulersMetaPath = useMemo(() => {
-    if (!manifest) return null;
-    const rulersMeta = manifest.mountedFiles.find(
-      (m) => m.role === 'trunk' || m.role === 'rulers_branch' || m.fileId === 'rulers',
-    );
-    return rulersMeta && rulersMeta.enabled ? rulersMeta.path : null;
-  }, [manifest]);
-
-  const rulersFile = rulersMetaPath ? filesMap[rulersMetaPath] : undefined;
-
-  const rulers = useMemo(() => {
-    if (!manifest || !rulersMetaPath || !rulersFile) return [];
-    return extractRulersFromStore(manifest, { [rulersMetaPath]: rulersFile });
-  }, [manifest, rulersMetaPath, rulersFile]);
-
-  const enrichedEvents = useMemo(() => {
-    if (!manifest) return [];
-    return getEnrichedEvents(manifest, filesMap, rulers);
-  }, [manifest, filesMap, rulers]);
-
-  const coreEnrichedEvents = useMemo(
-    () => filterEventsForAnalyticsScope(enrichedEvents, { includeCampaignDetails: false }),
-    [enrichedEvents],
-  );
-
-  const activeCampaignPack = useMemo(
-    () => findCampaignPackById(campaignPacks, activeCampaignId),
-    [campaignPacks, activeCampaignId],
-  );
-
-  const activeCampaignBranches = useMemo(
-    () => (activeCampaignPack ? getCampaignBranches(branches, activeCampaignPack.id) : []),
-    [branches, activeCampaignPack],
-  );
-
-  const coreBranches = useMemo(() => getCoreBranches(branches), [branches]);
-
-  useEffect(() => {
-    if (!manifestReady || !activeCampaignId) return;
-    if (
-      !loadedCampaignIds.includes(activeCampaignId) &&
-      !failedCampaignIds.includes(activeCampaignId) &&
-      loadingCampaignId !== activeCampaignId
-    ) {
-      void loadCampaignPack(activeCampaignId);
-    }
-  }, [
-    manifestReady,
-    activeCampaignId,
-    loadedCampaignIds,
-    failedCampaignIds,
-    loadingCampaignId,
-    loadCampaignPack,
-  ]);
-
-  useEffect(() => {
-    if (!activeCampaignPack || hasAppliedInitialCampaignWindowRef.current) return;
-    hasAppliedInitialCampaignWindowRef.current = true;
-    if (requestedYearFrom === undefined && requestedYearTo === undefined) {
-      setYearFrom(activeCampaignPack.yearFrom);
-      setYearTo(activeCampaignPack.yearTo);
-    }
-  }, [activeCampaignPack, requestedYearFrom, requestedYearTo]);
-
-  const shouldComputePersonIndex =
-    isPersonIndexReady ||
-    activeModal.type !== 'NONE' ||
-    isCommandPaletteOpen ||
-    searchQuery.trim().length >= 2 ||
-    selectedPersonKey !== null;
-
-  const { dossiers: personDossiers, rawToKey: personRawToKey } = useMemo(() => {
-    if (!shouldComputePersonIndex || enrichedEvents.length === 0) {
-      return { dossiers: EMPTY_PERSON_DOSSIERS, rawToKey: EMPTY_PERSON_RAW_TO_KEY };
-    }
-    return buildPersonDossierIndex(enrichedEvents, rulers);
-  }, [shouldComputePersonIndex, enrichedEvents, rulers]);
-
   const selectedPersonDossier = useMemo(
-    () => (selectedPersonKey ? personDossiers.get(selectedPersonKey) ?? null : null),
+    () => (selectedPersonKey ? (personDossiers.get(selectedPersonKey) ?? null) : null),
     [selectedPersonKey, personDossiers],
   );
 
-  const timelineBounds = useMemo(
-    () => computeTimelineYearBounds(manifest, rulers, enrichedEvents),
-    [manifest, rulers, enrichedEvents],
-  );
-
-  const effectiveNavBounds = useMemo(
-    () => resolveCampaignNavigationBounds(activeCampaignPack, timelineBounds),
-    [activeCampaignPack, timelineBounds],
-  );
-
-  const { from: yearFrom, to: yearTo } = resolveUrlYearRange(
-    requestedYearFrom, requestedYearTo, timelineBounds, isFullyHydrated,
-  );
-
-  // Изоляция устаревших ID при удалении файлов веток или правителей (только после завершения гидратации)
+  // Изоляция устаревших ID при удалении файлов веток или правителей
+  // (не сбрасывает модалки при сетевой ошибке догрузки или ожидании on_demand-пакета кампании)
   useEffect(() => {
-    if (!manifest || !isFullyHydrated) return;
+    if (
+      !manifest ||
+      !isFullyHydrated ||
+      isHydrating ||
+      loadingCampaignId !== null ||
+      partialLoadWarning !== null ||
+      failedCampaignIds.length > 0 ||
+      (activeCampaignId !== null && !loadedCampaignIds.includes(activeCampaignId))
+    ) {
+      return;
+    }
+
+    const isPendingCampaignCard = (eventId: string) =>
+      campaignPacks.some(
+        (pack) => eventId.startsWith(`${pack.id}-`) && !loadedCampaignIds.includes(pack.id),
+      );
+
     if (selectedReign !== 'ALL' && !rulers.some((r) => r.id === selectedReign)) {
       setSelectedReign('ALL');
     }
-    if (focusedEventId && !enrichedEvents.some((e) => e.id === focusedEventId)) {
+    if (
+      focusedEventId &&
+      !isPendingCampaignCard(focusedEventId) &&
+      !enrichedEvents.some((e) => e.id === focusedEventId)
+    ) {
       setFocusedEventId(null);
     }
-    if (activeModal.type === 'CARD' && !enrichedEvents.some((e) => e.id === activeModal.cardId)) {
+    if (
+      activeModal.type === 'CARD' &&
+      !isPendingCampaignCard(activeModal.cardId) &&
+      !enrichedEvents.some((e) => e.id === activeModal.cardId)
+    ) {
       setActiveModal({ type: 'NONE' });
     }
     if (
       activeModal.type === 'TRACER' &&
+      !isPendingCampaignCard(activeModal.eventId) &&
       !enrichedEvents.some((e) => e.id === activeModal.eventId)
     ) {
       setActiveModal({ type: 'NONE' });
@@ -707,6 +746,13 @@ export default function App() {
   }, [
     manifest,
     isFullyHydrated,
+    isHydrating,
+    loadingCampaignId,
+    partialLoadWarning,
+    failedCampaignIds,
+    activeCampaignId,
+    loadedCampaignIds,
+    campaignPacks,
     shouldComputePersonIndex,
     rulers,
     enrichedEvents,
@@ -715,18 +761,22 @@ export default function App() {
     focusedEventId,
     activeModal,
     selectedPersonKey,
+    setActiveModal,
   ]);
 
   const syncTagOptions = useMemo(
     () =>
       manifest && (!isFiltersCollapsed || selectedSyncTag !== null)
-        ? buildSyncTagIndex(enrichedEvents, rulers, manifest.macroEras)
+        ? buildSyncTagIndex(eventsForPersonAndSearchScope, rulers, manifest.macroEras)
         : EMPTY_SYNC_TAG_OPTIONS,
-    [manifest, isFiltersCollapsed, selectedSyncTag, enrichedEvents, rulers],
+    [manifest, isFiltersCollapsed, selectedSyncTag, eventsForPersonAndSearchScope, rulers],
   );
 
   const thematicLeafBranches = useMemo(
-    () => getLeafBranches(activeCampaignPack ? [...coreBranches, ...activeCampaignBranches] : coreBranches),
+    () =>
+      getLeafBranches(
+        activeCampaignPack ? [...coreBranches, ...activeCampaignBranches] : coreBranches,
+      ),
     [coreBranches, activeCampaignBranches, activeCampaignPack],
   );
 
@@ -858,6 +908,14 @@ export default function App() {
     showOverlapMatrix,
   ]);
 
+  syncZoomStreamContext({
+    effectiveYearFrom,
+    effectiveYearTo,
+    effectiveNavBounds,
+    matchingEvents,
+    branches,
+  });
+
   const macroRegionCounts = useMemo(() => {
     const inWindow = enrichedEvents.filter((ev) => {
       if (!isEventBranchActive(ev, effectiveActiveBranches)) return false;
@@ -885,7 +943,14 @@ export default function App() {
       }
     });
     return extras.length > 0 ? [...visibleLanes, ...extras] : visibleLanes;
-  }, [focusedEvent, tracedChainFilter, visibleLanes, matchingEvents, branches, resolvedCollapsedParents]);
+  }, [
+    focusedEvent,
+    tracedChainFilter,
+    visibleLanes,
+    matchingEvents,
+    branches,
+    resolvedCollapsedParents,
+  ]);
 
   const branchControls = useMemo(() => {
     const byBranchCount: Record<string, number> = {};
@@ -910,254 +975,21 @@ export default function App() {
       }
       return { ...b, count: byBranchCount[b.id] || 0 };
     });
-  }, [branches, enrichedEvents, matchingRulers.length, effectiveYearFrom, effectiveYearTo, selectedMacroRegion]);
-
-  const resolvedMacroEras = useMemo(
-    () => (manifest ? resolveMacroEras(manifest.macroEras) : []),
-    [manifest],
-  );
-
-  // Текущие объекты модальных окон, вычисленные из единого ActiveModalState
-  const activeCardObj = useMemo(
-    () =>
-      activeModal.type === 'CARD'
-        ? (enrichedEvents.find((e) => e.id === activeModal.cardId) ?? null)
-        : null,
-    [activeModal, enrichedEvents],
-  );
-
-  const activeRulerObj = useMemo(
-    () =>
-      activeModal.type === 'REIGN'
-        ? (rulers.find((r) => r.id === activeModal.rulerId) ?? null)
-        : null,
-    [activeModal, rulers],
-  );
-
-  const activeEraObj = useMemo(
-    () =>
-      activeModal.type === 'ERA'
-        ? (manifest?.macroEras.find((e) => e.id === activeModal.eraId) ?? null)
-        : null,
-    [activeModal, manifest],
-  );
-
-  const activePersonObj = useMemo(
-    () =>
-      activeModal.type === 'PERSON'
-        ? (personDossiers.get(activeModal.personKey) ?? null)
-        : null,
-    [activeModal, personDossiers],
-  );
-
-  const activeWindowRange = useMemo(
-    () => activeModal.type === 'WINDOW'
-      ? resolveUrlYearRange(activeModal.from, activeModal.to, timelineBounds, isFullyHydrated)
-      : null,
-    [activeModal, timelineBounds, isFullyHydrated],
-  );
-
-  const activeComparePair = useMemo(
-    () => (activeModal.type === 'COMPARE' ? activeModal.pair : null),
-    [activeModal],
-  );
-
-  const activeTracerEvent = useMemo(
-    () =>
-      activeModal.type === 'TRACER'
-        ? (enrichedEvents.find((e) => e.id === activeModal.eventId) ?? null)
-        : null,
-    [activeModal, enrichedEvents],
-  );
-
-  // Реф актуального состояния модальных окон для стабильных коллбеков (чтобы открытие/закрытие модалок не перерисовывало ленту)
-  const modalStateRef = useRef({
-    activeModal,
-    activeCardObj,
-    activeRulerObj,
-    activeEraObj,
-    activePersonObj,
-    activeWindowRange,
-    activeComparePair,
-    activeTracerEvent,
-    personDossiers,
-    personRawToKey,
+  }, [
+    branches,
     enrichedEvents,
-    rulers,
-    isPersonIndexReady,
-  });
-  modalStateRef.current = {
-    activeModal,
-    activeCardObj,
-    activeRulerObj,
-    activeEraObj,
-    activePersonObj,
-    activeWindowRange,
-    activeComparePair,
-    activeTracerEvent,
-    personDossiers,
-    personRawToKey,
-    enrichedEvents,
-    rulers,
-    isPersonIndexReady,
-  };
-
-  // Стек навигации между модальными окнами («← Назад»)
-  const pushCurrentModalToHistory = useCallback(() => {
-    const {
-      activeCardObj: curCard,
-      activeRulerObj: curRuler,
-      activeEraObj: curEra,
-      activePersonObj: curPerson,
-      activeWindowRange: curWindow,
-      activeComparePair: curCompare,
-    } = modalStateRef.current;
-
-    if (curCard) {
-      setModalHistory((prev) => [
-        ...prev.slice(-9),
-        { type: 'card', id: curCard.id, label: `${curCard.period} ${curCard.title}` },
-      ]);
-    } else if (curRuler) {
-      setModalHistory((prev) => [
-        ...prev.slice(-9),
-        { type: 'ruler', id: curRuler.id, label: `${curRuler.shortRuler} (${curRuler.reignPeriod})` },
-      ]);
-    } else if (curEra) {
-      setModalHistory((prev) => [
-        ...prev.slice(-9),
-        { type: 'era', id: curEra.id, label: curEra.shortTitle || curEra.title },
-      ]);
-    } else if (curPerson) {
-      setModalHistory((prev) => [
-        ...prev.slice(-9),
-        { type: 'person', id: curPerson.key, label: curPerson.displayName },
-      ]);
-    } else if (curWindow) {
-      setModalHistory((prev) => [
-        ...prev.slice(-9),
-        {
-          type: 'window',
-          id: `${curWindow.from}-${curWindow.to}`,
-          label: `Окно ${curWindow.from}–${curWindow.to}`,
-          windowRange: curWindow,
-        },
-      ]);
-    } else if (curCompare) {
-      setModalHistory((prev) => [
-        ...prev.slice(-9),
-        {
-          type: 'compare',
-          id: 'compare',
-          label: 'Сравнение периодов',
-          comparePair: curCompare,
-        },
-      ]);
-    } else if (modalStateRef.current.activeTracerEvent) {
-      const curTraced = modalStateRef.current.activeTracerEvent;
-      setModalHistory((prev) => [
-        ...prev.slice(-9),
-        {
-          type: 'tracer',
-          id: curTraced.id,
-          label: `Цепочка: ${curTraced.title}`,
-        },
-      ]);
-    } else if (modalStateRef.current.activeModal.type === 'CAMPAIGNS') {
-      setModalHistory((prev) => [
-        ...prev.slice(-9),
-        {
-          type: 'campaigns',
-          id: 'campaigns',
-          label: 'Режим кампаний',
-        },
-      ]);
-    }
-  }, []);
-
-  const transitionToModal = useCallback(
-    (nextModal: Exclude<ActiveModalState, { type: 'NONE' }>) => {
-      if (modalStateRef.current.activeModal.type !== 'NONE') {
-        pushCurrentModalToHistory();
-      } else {
-        setModalHistory([]);
-      }
-      setActiveModal(nextModal);
-    },
-    [pushCurrentModalToHistory],
-  );
-
-  const handleOpenCardModal = useCallback(
-    (cardId: string) => {
-      const cur = modalStateRef.current.activeModal;
-      if (cur.type === 'CARD' && cur.cardId === cardId) return;
-      transitionToModal({ type: 'CARD', cardId });
-    },
-    [transitionToModal],
-  );
-
-  const handleOpenCampaignCatalogModal = useCallback(() => {
-    const cur = modalStateRef.current.activeModal;
-    if (cur.type === 'CAMPAIGNS') return;
-    transitionToModal({ type: 'CAMPAIGNS' });
-  }, [transitionToModal]);
-
-  const handleOpenCausalTracer = useCallback(
-    (eventId: string) => {
-      void ensureAllModulesLoaded({ priority: true });
-      const cur = modalStateRef.current.activeModal;
-      if (cur.type === 'TRACER' && cur.eventId === eventId) return;
-      transitionToModal({ type: 'TRACER', eventId });
-    },
-    [ensureAllModulesLoaded, transitionToModal],
-  );
-
-  const handleOpenPeriodModal = useCallback(
-    (rulerId: string) => {
-      const cur = modalStateRef.current.activeModal;
-      if (cur.type === 'REIGN' && cur.rulerId === rulerId) return;
-      transitionToModal({ type: 'REIGN', rulerId });
-    },
-    [transitionToModal],
-  );
-
-  const handleOpenEraModal = useCallback(
-    (eraId: string) => {
-      const cur = modalStateRef.current.activeModal;
-      if (cur.type === 'ERA' && cur.eraId === eraId) return;
-      transitionToModal({ type: 'ERA', eraId });
-    },
-    [transitionToModal],
-  );
-
-  const handleOpenPersonModal = useCallback(
-    (personKeyOrName: string) => {
-      const state = modalStateRef.current;
-      let dossiers = state.personDossiers;
-      let rawToKey = state.personRawToKey;
-      if (dossiers.size === 0 && state.enrichedEvents.length > 0) {
-        const built = buildPersonDossierIndex(state.enrichedEvents, state.rulers);
-        dossiers = built.dossiers;
-        rawToKey = built.rawToKey;
-        if (!state.isPersonIndexReady) {
-          setIsPersonIndexReady(true);
-        }
-      }
-      const resolvedKey =
-        resolvePersonKey(personKeyOrName, dossiers, rawToKey) || personKeyOrName;
-      if (!dossiers.has(resolvedKey)) return;
-      if (state.activeModal.type === 'PERSON' && state.activeModal.personKey === resolvedKey) return;
-      transitionToModal({ type: 'PERSON', personKey: resolvedKey });
-    },
-    [transitionToModal],
-  );
+    matchingRulers.length,
+    effectiveYearFrom,
+    effectiveYearTo,
+    selectedMacroRegion,
+  ]);
 
   const commandSearchIndex = useMemo(() => {
     if (!isCommandPaletteOpen) return null;
     return buildCommandSearchIndex({
       eras: resolvedMacroEras,
       rulers,
-      events: enrichedEvents,
+      events: eventsForPersonAndSearchScope,
       personDossiers,
       campaignPacks,
       branches,
@@ -1166,7 +998,7 @@ export default function App() {
     isCommandPaletteOpen,
     resolvedMacroEras,
     rulers,
-    enrichedEvents,
+    eventsForPersonAndSearchScope,
     personDossiers,
     campaignPacks,
     branches,
@@ -1191,26 +1023,6 @@ export default function App() {
         break;
     }
   };
-
-  const handleOpenWindowModal = useCallback(
-    (fromVal: number, toVal: number) => {
-      const from = Math.min(fromVal, toVal);
-      const to = Math.max(fromVal, toVal);
-      const cur = modalStateRef.current.activeModal;
-      if (cur.type === 'WINDOW' && cur.from === from && cur.to === to) {
-        return;
-      }
-      transitionToModal({ type: 'WINDOW', from, to });
-    },
-    [transitionToModal],
-  );
-
-  const handleOpenCompareModal = useCallback(
-    (pair: { left: ComparisonTarget; right: ComparisonTarget }) => {
-      transitionToModal({ type: 'COMPARE', pair });
-    },
-    [transitionToModal],
-  );
 
   const handleOpenCompareFromHeader = useCallback(() => {
     const peter = rulers.find((r) => /п[её]тр\s+i\b/i.test(r.shortRuler));
@@ -1257,50 +1069,6 @@ export default function App() {
     handleOpenCompareModal,
   ]);
 
-  const handleCompareWithRuler = useCallback(
-    (rulerId: string) => {
-      const peter = rulers.find((r) => /п[её]тр\s+i\b/i.test(r.shortRuler));
-      const alex2 = rulers.find((r) => /александр\s+ii\b/i.test(r.shortRuler));
-      const counterpart =
-        (peter && peter.id !== rulerId ? peter : undefined) ??
-        (alex2 && alex2.id !== rulerId ? alex2 : undefined) ??
-        rulers.find((r) => r.id !== rulerId) ??
-        rulers[0];
-      if (!counterpart) return;
-      handleOpenCompareModal({
-        left: { kind: 'ruler', rulerId },
-        right: { kind: 'ruler', rulerId: counterpart.id },
-      });
-    },
-    [rulers, handleOpenCompareModal],
-  );
-
-  const handleCompareWithEra = useCallback(
-    (eraId: string) => {
-      const counterpart =
-        resolvedMacroEras.find((e) => e.id !== eraId) ?? resolvedMacroEras[0];
-      if (!counterpart) return;
-      handleOpenCompareModal({
-        left: { kind: 'era', eraId },
-        right: { kind: 'era', eraId: counterpart.id },
-      });
-    },
-    [resolvedMacroEras, handleOpenCompareModal],
-  );
-
-  const handleCompareWithWindow = useCallback(
-    (from: number, to: number) => {
-      const isNorthernWar = from === 1700 && to === 1721;
-      handleOpenCompareModal({
-        left: { kind: 'window', from, to },
-        right: isNorthernWar
-          ? { kind: 'window', from: 1853, to: 1856 }
-          : { kind: 'window', from: 1700, to: 1721 },
-      });
-    },
-    [handleOpenCompareModal],
-  );
-
   const handleFilterTimelineByPerson = useCallback(
     (personKey: string) => {
       const dossier = personDossiers.get(personKey);
@@ -1338,226 +1106,17 @@ export default function App() {
         `Таймлайн отфильтрован по персоне: ${dossier.displayName} (событий: ${dossier.events.length})`,
       );
     },
-    [personDossiers, effectiveNavBounds.minYear, effectiveNavBounds.maxYear, branches, showToast, setActiveBranches],
+    [
+      personDossiers,
+      effectiveNavBounds.minYear,
+      effectiveNavBounds.maxYear,
+      branches,
+      showToast,
+      setActiveBranches,
+      setYearFrom,
+      setYearTo,
+    ],
   );
-
-  const handleModalNavigateBack = useCallback(() => {
-    if (modalHistory.length === 0) return;
-    const last = modalHistory[modalHistory.length - 1];
-    setModalHistory((prev) => prev.slice(0, -1));
-    if (last.type === 'card') {
-      setActiveModal({ type: 'CARD', cardId: last.id });
-    } else if (last.type === 'ruler') {
-      setActiveModal({ type: 'REIGN', rulerId: last.id });
-    } else if (last.type === 'era') {
-      setActiveModal({ type: 'ERA', eraId: last.id });
-    } else if (last.type === 'person') {
-      setActiveModal({ type: 'PERSON', personKey: last.id });
-    } else if (last.type === 'window' && last.windowRange) {
-      setActiveModal({
-        type: 'WINDOW',
-        from: last.windowRange.from,
-        to: last.windowRange.to,
-      });
-    } else if (last.type === 'compare' && last.comparePair) {
-      setActiveModal({ type: 'COMPARE', pair: last.comparePair });
-    } else if (last.type === 'tracer') {
-      setActiveModal({ type: 'TRACER', eventId: last.id });
-    } else if (last.type === 'campaigns') {
-      setActiveModal({ type: 'CAMPAIGNS' });
-    }
-  }, [modalHistory]);
-
-  function handleRecordZoomStep(
-    fromVal: number,
-    toVal: number,
-    exactRange: ExactJdnWindow | null = null,
-  ) {
-    setZoomHistory((prev) => {
-      const top = prev[prev.length - 1];
-      if (
-        top &&
-        top.from === fromVal &&
-        top.to === toVal &&
-        (top.exactDateRange?.fromJdn ?? null) === (exactRange?.fromJdn ?? null) &&
-        (top.exactDateRange?.toJdn ?? null) === (exactRange?.toJdn ?? null)
-      ) {
-        return prev;
-      }
-      return [...prev.slice(-19), { from: fromVal, to: toVal, exactDateRange: exactRange }];
-    });
-  }
-
-  function handleYearRangeChange(fromVal: number, toVal: number, recordHistory = true) {
-    let y1 = Number.isFinite(fromVal) ? Math.round(fromVal) : timelineBounds.minYear;
-    let y2 = Number.isFinite(toVal) ? Math.round(toVal) : timelineBounds.maxYear;
-    y1 = Math.max(timelineBounds.minYear, Math.min(timelineBounds.maxYear, y1));
-    y2 = Math.max(timelineBounds.minYear, Math.min(timelineBounds.maxYear, y2));
-    if (y1 > y2) {
-      [y1, y2] = [y2, y1];
-    }
-    const baseFrom = effectiveYearFrom;
-    const baseTo = effectiveYearTo;
-    const clearingSubYear = exactDateRange !== null;
-    if (!clearingSubYear && y1 === baseFrom && y2 === baseTo && y1 === yearFrom && y2 === yearTo) {
-      return;
-    }
-    if (recordHistory && (clearingSubYear || y1 !== baseFrom || y2 !== baseTo)) {
-      handleRecordZoomStep(baseFrom, baseTo, exactDateRange);
-    }
-    if (focusedEventId && !focusKeepWindow) {
-      setFocusKeepWindow(true);
-    }
-    setExactDateRange(null);
-    setYearFrom(y1);
-    setYearTo(y2);
-  }
-
-  function handleExactDateRangeChange(fromJdn: number, toJdn: number, recordHistory = true) {
-    const normalized = normalizeWindowRangeFromJdn(
-      fromJdn,
-      toJdn,
-      effectiveNavBounds.minYear,
-      effectiveNavBounds.maxYear,
-    );
-    const sameYears = normalized.yearFrom === effectiveYearFrom && normalized.yearTo === effectiveYearTo;
-    const sameExact =
-      (normalized.exactDateRange?.fromJdn ?? null) === (exactDateRange?.fromJdn ?? null) &&
-      (normalized.exactDateRange?.toJdn ?? null) === (exactDateRange?.toJdn ?? null);
-    if (sameYears && sameExact) return;
-
-    if (recordHistory) {
-      handleRecordZoomStep(effectiveYearFrom, effectiveYearTo, exactDateRange);
-    }
-    if (focusedEventId && !focusKeepWindow) {
-      setFocusKeepWindow(true);
-    }
-    setSelectedEra('ALL');
-    setSelectedReign('ALL');
-    setYearFrom(normalized.yearFrom);
-    setYearTo(normalized.yearTo);
-    setExactDateRange(normalized.exactDateRange);
-  }
-
-  function handleRecordZoomCheckpoint() {
-    handleRecordZoomStep(effectiveYearFrom, effectiveYearTo, exactDateRange);
-  }
-
-  function handleStepBackZoom() {
-    if (zoomHistory.length === 0) return;
-    const last = zoomHistory[zoomHistory.length - 1];
-    preserveViewportScrollAnchor(() => {
-      setZoomHistory((prev) => prev.slice(0, -1));
-      setSelectedEra('ALL');
-      setSelectedReign('ALL');
-      if (focusedEventId) {
-        setFocusKeepWindow(true);
-      }
-      setYearFrom(last.from);
-      setYearTo(last.to);
-      setExactDateRange(last.exactDateRange ?? null);
-    });
-  }
-
-  function handleZoomByFactor(factor: number, preferredAnchorJdn?: number) {
-    const currentFromJdn = exactDateRange ? exactDateRange.fromJdn : yearStartJdn(effectiveYearFrom);
-    const currentToJdn = exactDateRange ? exactDateRange.toJdn : yearEndJdn(effectiveYearTo);
-    const currentDays = getInclusiveWindowDays(currentFromJdn, currentToJdn);
-    const shouldSmartCenter = factor < 1 && !exactDateRange && currentDays <= 1500;
-    const anchorJdn =
-      typeof preferredAnchorJdn === 'number'
-        ? preferredAnchorJdn
-        : shouldSmartCenter
-          ? findSmartAnchorJdn(matchingEvents, currentFromJdn, currentToJdn, null, branches)
-          : undefined;
-
-    const next = computeZoomedJdnWindow(
-      currentFromJdn,
-      currentToJdn,
-      factor,
-      effectiveNavBounds.minYear,
-      effectiveNavBounds.maxYear,
-      anchorJdn,
-    );
-    const unchanged =
-      next.yearFrom === effectiveYearFrom &&
-      next.yearTo === effectiveYearTo &&
-      (next.exactDateRange?.fromJdn ?? null) === (exactDateRange?.fromJdn ?? null) &&
-      (next.exactDateRange?.toJdn ?? null) === (exactDateRange?.toJdn ?? null);
-    if (unchanged) return;
-
-    preserveViewportScrollAnchor(() => {
-      setSelectedEra('ALL');
-      setSelectedReign('ALL');
-      if (next.exactDateRange) {
-        handleExactDateRangeChange(next.exactDateRange.fromJdn, next.exactDateRange.toJdn, true);
-      } else {
-        handleYearRangeChange(next.yearFrom, next.yearTo, true);
-      }
-    });
-  }
-
-  function handleApplySpanPreset(preset: SpanPreset, preferredAnchorJdn?: number) {
-    const currentFromJdn = exactDateRange ? exactDateRange.fromJdn : yearStartJdn(effectiveYearFrom);
-    const currentToJdn = exactDateRange ? exactDateRange.toJdn : yearEndJdn(effectiveYearTo);
-    const anchorJdn =
-      preset === 'week' || preset === 'month' || preset === 1
-        ? findSmartAnchorJdn(matchingEvents, currentFromJdn, currentToJdn, preferredAnchorJdn, branches)
-        : preferredAnchorJdn;
-
-    const next = computePresetJdnWindow(
-      preset,
-      currentFromJdn,
-      currentToJdn,
-      effectiveNavBounds.minYear,
-      effectiveNavBounds.maxYear,
-      anchorJdn,
-    );
-    const unchanged =
-      next.yearFrom === effectiveYearFrom &&
-      next.yearTo === effectiveYearTo &&
-      (next.exactDateRange?.fromJdn ?? null) === (exactDateRange?.fromJdn ?? null) &&
-      (next.exactDateRange?.toJdn ?? null) === (exactDateRange?.toJdn ?? null);
-    if (unchanged) return;
-
-    preserveViewportScrollAnchor(() => {
-      setSelectedEra('ALL');
-      setSelectedReign('ALL');
-      if (next.exactDateRange) {
-        handleExactDateRangeChange(next.exactDateRange.fromJdn, next.exactDateRange.toJdn, true);
-      } else {
-        handleYearRangeChange(next.yearFrom, next.yearTo, true);
-      }
-    });
-  }
-
-  function handleShiftWindow(direction: -1 | 1) {
-    const currentFromJdn = exactDateRange ? exactDateRange.fromJdn : yearStartJdn(effectiveYearFrom);
-    const currentToJdn = exactDateRange ? exactDateRange.toJdn : yearEndJdn(effectiveYearTo);
-    const next = computeShiftedJdnWindow(
-      currentFromJdn,
-      currentToJdn,
-      direction,
-      effectiveNavBounds.minYear,
-      effectiveNavBounds.maxYear,
-    );
-    const unchanged =
-      next.yearFrom === effectiveYearFrom &&
-      next.yearTo === effectiveYearTo &&
-      (next.exactDateRange?.fromJdn ?? null) === (exactDateRange?.fromJdn ?? null) &&
-      (next.exactDateRange?.toJdn ?? null) === (exactDateRange?.toJdn ?? null);
-    if (unchanged) return;
-
-    preserveViewportScrollAnchor(() => {
-      setSelectedEra('ALL');
-      setSelectedReign('ALL');
-      if (next.exactDateRange) {
-        handleExactDateRangeChange(next.exactDateRange.fromJdn, next.exactDateRange.toJdn, true);
-      } else {
-        handleYearRangeChange(next.yearFrom, next.yearTo, true);
-      }
-    });
-  }
 
   function handleSelectEra(eraId: string) {
     if (eraId === 'ALL') {
@@ -1569,7 +1128,9 @@ export default function App() {
     const targetEra = resolvedMacroEras.find((e) => e.id === eraId);
     const hasEraItems =
       targetEra &&
-      (enrichedEvents.some((ev) => doesIntervalBelongToEra(ev.startYear, ev.endYear, ev.eraId, targetEra)) ||
+      (enrichedEvents.some((ev) =>
+        doesIntervalBelongToEra(ev.startYear, ev.endYear, ev.eraId, targetEra),
+      ) ||
         rulers.some((r) => doesIntervalBelongToEra(r.startYear, r.endYear, r.eraId, targetEra)));
 
     if (targetEra && targetEra.endYear < timelineBounds.minYear && !hasEraItems) {
@@ -1663,116 +1224,12 @@ export default function App() {
     handleRevealBranches([pair.branchA, pair.branchB]);
   }
 
-  function handleOpenCampaign(campaignId: string) {
-    const pack = findCampaignPackById(campaignPacks, campaignId);
-    if (!pack) return;
-    if (!activeCampaignId) {
-      campaignReturnSnapshotRef.current = createCampaignReturnSnapshot({
-        yearFrom: requestedYearFrom,
-        yearTo: requestedYearTo,
-        branchSelection,
-        collapsedParents,
-        selectedEra,
-        selectedReign,
-        searchQuery,
-        selectedPersonKey,
-        selectedSyncTag,
-        selectedMacroRegion,
-        branchPairFilter,
-        onlyWithSyncLinks,
-        syncLinkTypeFilter,
-        auditUnlinkedMode,
-      });
-    }
-    const defaults = getCampaignEntryFilterDefaults(pack);
-    hasAppliedInitialCampaignWindowRef.current = true;
-    handleCloseAllModals();
-    setActiveCampaignId(pack.id);
-    setCampaignEnabledBranchIds(null);
-    setIncludeAtlasContext(false);
-    setTracedChainFilter(null);
-    setSelectedEra(defaults.selectedEra);
-    setSelectedReign(defaults.selectedReign);
-    setSearchQuery(defaults.searchQuery);
-    setSelectedPersonKey(defaults.selectedPersonKey);
-    setSelectedSyncTag(defaults.selectedSyncTag);
-    setSelectedMacroRegion(defaults.selectedMacroRegion);
-    setBranchPairFilter(defaults.branchPairFilter);
-    setOnlyWithSyncLinks(defaults.onlyWithSyncLinks);
-    setSyncLinkTypeFilter(defaults.syncLinkTypeFilter);
-    setAuditUnlinkedMode(defaults.auditUnlinkedMode);
-    setFocusedEventId(null);
-    setZoomHistory([]);
-    setExactDateRange(null);
-    setIncludeUndatedYearEvents(false);
-    setYearFrom(defaults.yearFrom);
-    setYearTo(defaults.yearTo);
-    void loadCampaignPack(pack.id);
-    void ensureAllModulesLoaded({ priority: false });
-    showToast(`Режим кампании: «${pack.title}» (${pack.yearFrom}–${pack.yearTo}).`);
-  }
-
-  function handleExitCampaign() {
-    const snap = campaignReturnSnapshotRef.current;
-    campaignReturnSnapshotRef.current = null;
-    setActiveCampaignId(null);
-    setCampaignEnabledBranchIds(null);
-    setIncludeAtlasContext(false);
-    setTracedChainFilter(null);
-    setFocusedEventId(null);
-    setIsOverlapMapExpanded(false);
-    setZoomHistory([]);
-    setExactDateRange(null);
-    setIncludeUndatedYearEvents(false);
-    if (snap) {
-      setYearFrom(snap.yearFrom);
-      setYearTo(snap.yearTo);
-      setBranchSelection(snap.branchSelection);
-      setCollapsedParents(snap.collapsedParents);
-      setSelectedEra(snap.selectedEra);
-      setSelectedReign(snap.selectedReign);
-      setSearchQuery(snap.searchQuery);
-      setSelectedPersonKey(snap.selectedPersonKey);
-      setSelectedSyncTag(snap.selectedSyncTag);
-      setSelectedMacroRegion(snap.selectedMacroRegion);
-      setBranchPairFilter(snap.branchPairFilter);
-      setOnlyWithSyncLinks(snap.onlyWithSyncLinks);
-      setSyncLinkTypeFilter(snap.syncLinkTypeFilter);
-      setAuditUnlinkedMode(snap.auditUnlinkedMode);
-    } else {
-      setYearFrom(undefined);
-      setYearTo(undefined);
-      setSelectedEra('ALL');
-      setSelectedReign('ALL');
-      setSearchQuery('');
-      setSelectedPersonKey(null);
-      setSelectedSyncTag(null);
-      setSelectedMacroRegion('all');
-      setBranchPairFilter(null);
-      setOnlyWithSyncLinks(false);
-      setSyncLinkTypeFilter('all');
-      setAuditUnlinkedMode(false);
-    }
-    showToast('Возврат к общему атласу.');
-  }
-
-  function handleToggleAtlasContext() {
-    setIncludeAtlasContext((prev) => {
-      const next = !prev;
-      if (next) {
-        void ensureAllModulesLoaded({ priority: true });
-        showToast('Контекст атласа включён: дипломатия, экономика, кризисы и обзор войн.');
-      } else {
-        showToast('Контекст атласа скрыт: на ленте только ветки кампании.');
-      }
-      return next;
-    });
-  }
-
   function handleOpenCampaignTracer() {
     if (!activeCampaignPack) return;
     const defaultRoot =
-      (focusedEventId && enrichedEvents.some((e) => e.id === focusedEventId) ? focusedEventId : null) ||
+      (focusedEventId && enrichedEvents.some((e) => e.id === focusedEventId)
+        ? focusedEventId
+        : null) ||
       matchingEvents.find((e) => e.campaignPackId === activeCampaignPack.id)?.id ||
       enrichedEvents.find((e) => e.campaignPackId === activeCampaignPack.id)?.id ||
       activeCampaignPack.parentEventId;
@@ -1781,51 +1238,8 @@ export default function App() {
     }
   }
 
-  function handleApplyTracedChain(result: CausalChainResult, mode: CausalChainMode) {
-    setFocusedEventId(null);
-    setTracedChainFilter({
-      rootEventId: result.root.id,
-      rootTitle: result.root.title,
-      eventIds: new Set(result.allEventIds),
-      distanceMap: new Map(result.distanceMap),
-      mode,
-    });
-    setHighlightedJumpId(result.root.id);
-    showToast(
-      `На ленте выделена цепочка «${result.root.title}» (${result.stats.totalNodes} звеньев, ${result.stats.yearFrom}–${result.stats.yearTo} гг.).`,
-    );
-  }
-
-  function handleClearTracedChain() {
-    setTracedChainFilter(null);
-    showToast('Изоляция цепочки снята.');
-  }
-
-  function handleToggleCampaignBranch(branchId: string) {
-    if (!activeCampaignPack) return;
-    const allIds = activeCampaignPack.branchIds;
-    setCampaignEnabledBranchIds((prev) => {
-      const current = prev && prev.length > 0 ? prev : allIds;
-      const isEnabled = current.includes(branchId);
-      if (isEnabled) {
-        if (current.length <= 1) return current;
-        return current.filter((id) => id !== branchId);
-      }
-      const next = [...current, branchId];
-      return next.length >= allIds.length ? null : next;
-    });
-  }
-
-  function handleEnableAllCampaignBranches() {
-    setCampaignEnabledBranchIds(null);
-  }
-
   function handleResetAll() {
-    campaignReturnSnapshotRef.current = null;
-    setActiveCampaignId(null);
-    setCampaignEnabledBranchIds(null);
-    setIncludeAtlasContext(false);
-    setTracedChainFilter(null);
+    resetCampaignSessionState();
     setIsOverlapMapExpanded(false);
     handleResetFiltersOnly();
     const nextCollapsed: Record<string, boolean> = {};
@@ -1902,7 +1316,10 @@ export default function App() {
 
     if (exactDateRange) {
       const targetBounds = getEventJdnBounds(target, branches);
-      if (targetBounds.endJdn < exactDateRange.fromJdn || targetBounds.startJdn > exactDateRange.toJdn) {
+      if (
+        targetBounds.endJdn < exactDateRange.fromJdn ||
+        targetBounds.startJdn > exactDateRange.toJdn
+      ) {
         const nextFrom = Math.min(yearFrom, target.startYear);
         const nextTo = Math.max(yearTo, target.endYear);
         handleYearRangeChange(nextFrom, nextTo);
@@ -2258,7 +1675,6 @@ export default function App() {
   const shouldShowHiddenLinksNotice =
     forceShowHiddenLinks || (!dismissedHiddenLinks && isWindowNarrowedOrFiltered);
 
-  // Стабильные обёртки обработчиков для React.memo дочерних панелей и ленты (исключают лишний рендер ленты при открытии/закрытии модалок)
   const actionsRef = useRef({
     handleToggleBranch,
     handleToggleBranchCategory,
@@ -2335,7 +1751,10 @@ export default function App() {
     (presetId: BranchPresetId) => actionsRef.current.handleApplyBranchPreset(presetId),
     [],
   );
-  const stableIsolateBranch = useCallback((id: string) => actionsRef.current.handleIsolateBranch(id), []);
+  const stableIsolateBranch = useCallback(
+    (id: string) => actionsRef.current.handleIsolateBranch(id),
+    [],
+  );
   const stableToggleCollapseParent = useCallback(
     (id: string) => actionsRef.current.handleToggleCollapseParent(id),
     [],
@@ -2373,7 +1792,10 @@ export default function App() {
   const stableStepBackZoom = useCallback(() => actionsRef.current.handleStepBackZoom(), []);
   const stableZoomIn = useCallback(() => actionsRef.current.handleZoomByFactor(0.5), []);
   const stableZoomOut = useCallback(() => actionsRef.current.handleZoomByFactor(2), []);
-  const stableShiftWindow = useCallback((dir: -1 | 1) => actionsRef.current.handleShiftWindow(dir), []);
+  const stableShiftWindow = useCallback(
+    (dir: -1 | 1) => actionsRef.current.handleShiftWindow(dir),
+    [],
+  );
   const stableChangeCardDensity = useCallback((density: CardDensity) => {
     preserveViewportScrollAnchor(() => setCardDensity(density));
   }, []);
@@ -2444,7 +1866,7 @@ export default function App() {
     preserveViewportScrollAnchor(() => {
       setIncludeUndatedYearEvents((prev) => !prev);
     });
-  }, []);
+  }, [setIncludeUndatedYearEvents]);
   const stableApplySpanPreset = useCallback(
     (preset: SpanPreset, preferredAnchorJdn?: number) =>
       actionsRef.current.handleApplySpanPreset(preset, preferredAnchorJdn),
@@ -2467,14 +1889,16 @@ export default function App() {
     [],
   );
   const stableJumpToEvent = useCallback((id: string) => actionsRef.current.handleJumpToEvent(id), []);
-  const stableOpenCampaign = useCallback((id: string) => actionsRef.current.handleOpenCampaign(id), []);
+  const stableOpenCampaign = useCallback(
+    (id: string) => actionsRef.current.handleOpenCampaign(id),
+    [],
+  );
   const stableExitCampaign = useCallback(() => actionsRef.current.handleExitCampaign(), []);
 
   const memoizedWindowRange = useMemo(
     () => ({ from: yearFrom, to: yearTo }),
     [yearFrom, yearTo],
   );
-  const lastZoomStep = zoomHistory[zoomHistory.length - 1] ?? null;
 
   if (loading) {
     return (
@@ -2491,7 +1915,9 @@ export default function App() {
       <div className="min-h-screen bg-[#050811] text-slate-100 flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-slate-900 border border-rose-500/40 rounded-2xl p-6 text-center space-y-4">
           <h2 className="text-lg font-bold text-white">Не удалось загрузить данные хронографа</h2>
-          <p role="alert" className="text-sm text-slate-300">{loadError || 'Каталог исторических данных временно недоступен.'}</p>
+          <p role="alert" className="text-sm text-slate-300">
+            {loadError || 'Каталог исторических данных временно недоступен.'}
+          </p>
           <button
             type="button"
             disabled={isRetrying}
@@ -2574,7 +2000,7 @@ export default function App() {
             type="button"
             disabled={isRetrying}
             onClick={() => void reloadRepository()}
-            className="font-semibold underline underline-offset-2 hover:text-amber-100 disabled:opacity-60"
+            className="font-semibold underline underline-offset-2 hover:text-amber-100 disabled:opacity-60 cursor-pointer"
           >
             {isRetrying ? 'Загрузка…' : 'Повторить загрузку'}
           </button>
@@ -2672,7 +2098,9 @@ export default function App() {
           showAuditTools={isAuditDebugEnabled}
           auditUnlinkedMode={isAuditDebugEnabled && auditUnlinkedMode}
           auditFlaggedCount={
-            isAuditDebugEnabled && auditUnlinkedMode ? matchingEvents.length : auditCandidateMap.size
+            isAuditDebugEnabled && auditUnlinkedMode
+              ? matchingEvents.length
+              : auditCandidateMap.size
           }
           personDossiers={personDossiers}
           selectedPersonDossier={selectedPersonDossier}
@@ -2744,36 +2172,38 @@ export default function App() {
           </Suspense>
         )}
 
-        {exactDateRange && !isOverlapMapExpanded && (omittedYearOnlyCount > 0 || includeUndatedYearEvents) && (
-          <div className="rounded-xl border border-slate-800/80 bg-[#0b1325]/85 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-300">
-            <span className="tabular-nums">
-              Узкое окно{' '}
-              <strong className="text-amber-300 font-semibold">
-                {formatWindowRangeLabel(exactDateRange.fromJdn, exactDateRange.toJdn, true).full}
-              </strong>
-              {' · '}
-              {includeUndatedYearEvents
-                ? 'показаны все годовые записи без точного дня'
-                : `скрыто годовых записей без точного дня: ${omittedYearOnlyCount}`}
-            </span>
-            <div className="flex items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={stableToggleIncludeUndatedYearEvents}
-                className="text-amber-300 hover:text-amber-200 underline underline-offset-2 cursor-pointer"
-              >
-                {includeUndatedYearEvents ? 'Скрыть неточные' : 'Показать'}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleYearRangeChange(effectiveYearFrom, effectiveYearTo, true)}
-                className="text-slate-400 hover:text-white underline underline-offset-2 cursor-pointer"
-              >
-                Сбросить к годам
-              </button>
+        {exactDateRange &&
+          !isOverlapMapExpanded &&
+          (omittedYearOnlyCount > 0 || includeUndatedYearEvents) && (
+            <div className="rounded-xl border border-slate-800/80 bg-[#0b1325]/85 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-300">
+              <span className="tabular-nums">
+                Узкое окно{' '}
+                <strong className="text-amber-300 font-semibold">
+                  {formatWindowRangeLabel(exactDateRange.fromJdn, exactDateRange.toJdn, true).full}
+                </strong>
+                {' · '}
+                {includeUndatedYearEvents
+                  ? 'показаны все годовые записи без точного дня'
+                  : `скрыто годовых записей без точного дня: ${omittedYearOnlyCount}`}
+              </span>
+              <div className="flex items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={stableToggleIncludeUndatedYearEvents}
+                  className="text-amber-300 hover:text-amber-200 underline underline-offset-2 cursor-pointer"
+                >
+                  {includeUndatedYearEvents ? 'Скрыть неточные' : 'Показать'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleYearRangeChange(effectiveYearFrom, effectiveYearTo, true)}
+                  className="text-slate-400 hover:text-white underline underline-offset-2 cursor-pointer"
+                >
+                  Сбросить к годам
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
         {shouldShowHiddenLinksNotice && (
           <HiddenLinksNotice

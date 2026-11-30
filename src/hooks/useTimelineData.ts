@@ -111,8 +111,10 @@ export function useTimelineData({ initialParams }: UseTimelineDataOptions): UseT
   }, [loadRepositoryData]);
 
   const failedModuleCount = snapshot?.failedModulePaths.length ?? 0;
+  const failedCampaignCount = snapshot?.failedCampaignIds.length ?? 0;
+  const failedPathSet = new Set(snapshot?.failedModulePaths ?? EMPTY_STRING_LIST);
   const hasUnattemptedModules =
-    (snapshot?.missingModulePaths.length ?? 0) > failedModuleCount && !hydrationError;
+    (snapshot?.missingModulePaths.some((path) => !failedPathSet.has(path)) ?? false) && !hydrationError;
 
   // Phase 2: hydrate remaining non-default core modules smoothly during browser idle time
   // (on_demand campaign packs are excluded from missingModulePaths and only fetched when requested)
@@ -140,22 +142,27 @@ export function useTimelineData({ initialParams }: UseTimelineDataOptions): UseT
   }, [loading, hasUnattemptedModules, ensureAllModulesLoaded]);
 
   const reloadRepository = useCallback(async () => {
-    if (!snapshot) {
+    const currentSnapshot = snapshotRef.current;
+    if (!currentSnapshot) {
       await loadRepositoryData();
       return;
     }
     setIsRetrying(true);
     try {
-      await ensureAllModulesLoaded({ priority: true });
+      const failedCampaignsToRetry = [...currentSnapshot.failedCampaignIds];
+      await Promise.all([
+        ensureAllModulesLoaded({ priority: true }),
+        ...failedCampaignsToRetry.map((campaignId) => loadCampaignPack(campaignId)),
+      ]);
     } finally {
       setIsRetrying(false);
     }
-  }, [snapshot, loadRepositoryData, ensureAllModulesLoaded]);
+  }, [loadRepositoryData, ensureAllModulesLoaded, loadCampaignPack]);
 
   const hasLoadedModules = snapshot?.manifest.mountedFiles.some(
     (module) => module.enabled && Boolean(snapshot.files[module.path]),
   ) ?? false;
-  const hasFailures = failedModuleCount > 0 || hydrationError;
+  const hasFailures = failedModuleCount > 0 || failedCampaignCount > 0 || hydrationError;
   const loadError = initialLoadError ?? (
     hasFailures && !hasLoadedModules && !hasUnattemptedModules
       ? 'Исторические данные временно недоступны.'

@@ -175,7 +175,7 @@ export const CampaignModeBar = memo(function CampaignModeBar({
                 {enabled ? (
                   <Check className="w-3 h-3 text-amber-400 shrink-0" />
                 ) : (
-                  <EyeOff className="w-3 h-3 text-slate-500 shrink-0" />
+                  <EyeOff className="w-3 h-3 text-slate-400 shrink-0" />
                 )}
                 <span>{br.short || br.label}</span>
               </button>

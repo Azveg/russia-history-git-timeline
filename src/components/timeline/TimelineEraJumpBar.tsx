@@ -47,11 +47,11 @@ export const TimelineEraJumpBar = memo(function TimelineEraJumpBar({
               }`}
             >
               <span>{entry.era.displayShortTitle}</span>
-              <span className={isActive ? 'text-amber-300/90 text-[10px]' : 'text-slate-500 text-[10px]'}>
+              <span className={isActive ? 'text-amber-300/90 text-[10px]' : 'text-slate-400 text-[10px]'}>
                 {entry.era.startYear}–{entry.era.endYear}
               </span>
               {entry.eventCount > 0 && (
-                <span className={isActive ? 'text-amber-300 text-[10px]' : 'text-slate-500 text-[10px]'}>
+                <span className={isActive ? 'text-amber-300 text-[10px]' : 'text-slate-400 text-[10px]'}>
                   · {entry.eventCount}
                 </span>
               )}

@@ -97,8 +97,12 @@ export function useModalFocusTrap<T extends HTMLElement = HTMLDivElement>(onClos
         activeModalStack.splice(stackIdx, 1);
       }
       releaseBodyScrollLock();
+      const focusWasInsideClosingModal =
+        !document.activeElement ||
+        document.activeElement === document.body ||
+        Boolean(container?.contains(document.activeElement));
       if (
-        activeModalStack.length === 0 &&
+        focusWasInsideClosingModal &&
         previouslyFocused &&
         previouslyFocused.isConnected &&
         typeof previouslyFocused.focus === 'function'

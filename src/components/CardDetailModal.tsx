@@ -426,7 +426,7 @@ export function CardDetailModal({
       </div>
 
       {items.length === 0 ? (
-        <p className="text-xs text-slate-500 py-2">{emptyText}</p>
+        <p className="text-xs text-slate-400 py-2">{emptyText}</p>
       ) : (
         <div className="divide-y divide-slate-800/80 border-y border-slate-800/80">
           {items.map((item, idx) => {
@@ -473,7 +473,7 @@ export function CardDetailModal({
                         </>
                       )}
                     </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-amber-300 shrink-0 transition-colors" />
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-300 shrink-0 transition-colors" />
                   </div>
                   <div className="text-sm font-semibold text-white group-hover:text-amber-200 transition-colors">
                     {item.otherEvent.title}
@@ -813,7 +813,7 @@ export function CardDetailModal({
                   {typeof tab.count === 'number' && (
                     <span
                       className={`tabular-nums text-[11px] ${
-                        isActive ? 'text-amber-300/90' : 'text-slate-500'
+                        isActive ? 'text-amber-300/90' : 'text-slate-400'
                       }`}
                     >
                       {tab.count}
@@ -1074,7 +1074,7 @@ export function CardDetailModal({
                                       })}
                                     </div>
                                   ) : (
-                                    <span className="text-slate-500">—</span>
+                                    <span className="text-slate-400">—</span>
                                   )}
                                 </td>
                                 <td className="py-2.5 px-3 font-mono text-xs text-slate-300 tabular-nums leading-relaxed">
@@ -1334,6 +1334,7 @@ export function CardDetailModal({
                     sectionLabel: parentBranchObj
                       ? `раздел «${parentBranchObj.short} · ${branchObj.label}»`
                       : `раздел «${branchObj.label}»`,
+                    campaignPackId: card.campaignPackId,
                   }}
                 />
               )}
@@ -1495,7 +1496,7 @@ export function CardDetailModal({
                     )}
 
                     <div className="relative flex-1 min-w-[180px]">
-                      <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="search"
                         value={concurrentSearch}
@@ -1625,7 +1626,7 @@ export function CardDetailModal({
             <span className="text-slate-600">Начало выбранного списка</span>
           )}
 
-          <span className="text-slate-500 hidden sm:inline tabular-nums">
+          <span className="text-slate-400 hidden sm:inline tabular-nums">
             {currentIndex >= 0 ? `${currentIndex + 1} / ${navigationPool.length}` : ''}
           </span>
 

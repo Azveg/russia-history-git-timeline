@@ -13,20 +13,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  meta:
+    permissions:
+      pages: read
+    runs-on: ubuntu-latest
+    outputs:
+      base_url: ${{ steps.configure_pages.outputs.base_url }}
+    steps:
+      - name: Setup Pages metadata
+        id: configure_pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+
   build:
+    needs: meta
     permissions:
       contents: read
-      pages: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          fetch-depth: 0
           persist-credentials: false
-
-      - name: Setup Pages
-        id: configure_pages
-        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -55,8 +63,21 @@ jobs:
       - name: Build static bundle with canonical GitHub Pages URL
         env:
           NODE_ENV: production
-          VITE_SITE_URL: ${{ steps.configure_pages.outputs.base_url || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
+          VITE_SITE_URL: ${{ needs.meta.outputs.base_url || (endsWith(github.event.repository.name, '.github.io') && format('https://{0}', github.event.repository.name)) || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
         run: npm run build
+
+      - name: Audit production dist artifacts (no source maps or forbidden dirs)
+        run: |
+          if find ./dist -type f -name '*.map' | grep -q .; then
+            echo "::error::Source map files (.map) detected in production dist bundle"
+            find ./dist -type f -name '*.map'
+            exit 1
+          fi
+          if [ -d "./dist/assets/aistudio" ]; then
+            echo "::error::Forbidden directory ./dist/assets/aistudio detected in dist"
+            exit 1
+          fi
+          touch ./dist/.nojekyll
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3

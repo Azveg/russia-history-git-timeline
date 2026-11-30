@@ -18,7 +18,7 @@
   - Статус включения/активного расширенного анализа: `emerald-300 / emerald-400 / emerald-500`
 - **Шрифтовая система**:
   - Заголовки досье и эпох: `font-serif` (`Cormorant Garamond`) с `text-balance`
-  - Основной текст и пояснения: `font-sans` (`Plus Jakarta Sans`), ограничение ширины абзацев `max-w-3xl`
+  - Основной текст и пояснения: `font-sans` (`Plus Jakarta Sans` + кириллическое начертание `Golos Text`), ограничение ширины абзацев `max-w-3xl`
   - Даты, годы, счётчики, контролы: `font-mono tabular-nums` (`JetBrains Mono`)
 
 ---

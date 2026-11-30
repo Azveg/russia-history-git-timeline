@@ -10,6 +10,7 @@ import {
 import { parseMacroRegionParam } from '../engine/regionFilter';
 import { serializeBranchSelection, type BranchSelection } from '../engine/layout/branchSelection';
 import type { ExactJdnWindow, MacroRegionId } from '../types/timeline';
+import { syncSeoPageUrls } from '../utils/seoMeta';
 
 export interface TimelineUrlModalState {
   activeCardId: string | null;
@@ -26,6 +27,7 @@ export interface UseTimelineUrlSyncOptions extends TimelineUrlModalState {
   searchQuery: string;
   selectedMacroRegion?: MacroRegionId;
   activeCampaignId?: string | null;
+  activeDocumentTitle?: string | null;
   branchSelection: BranchSelection;
   setYearFrom: Dispatch<SetStateAction<number | undefined>>;
   setYearTo: Dispatch<SetStateAction<number | undefined>>;
@@ -129,6 +131,7 @@ export function useTimelineUrlSync({
   searchQuery,
   selectedMacroRegion = 'all',
   activeCampaignId = null,
+  activeDocumentTitle,
   activeCardId,
   activeRulerModalId,
   activePersonModalKey,
@@ -195,6 +198,7 @@ export function useTimelineUrlSync({
       const query = params.toString();
       const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
       safelyReplaceUrlState(nextUrl);
+      syncSeoPageUrls(activeDocumentTitle);
     }, 220);
 
     return () => window.clearTimeout(timer);
@@ -205,6 +209,7 @@ export function useTimelineUrlSync({
     searchQuery,
     selectedMacroRegion,
     activeCampaignId,
+    activeDocumentTitle,
     activeCardId,
     activeRulerModalId,
     activePersonModalKey,
@@ -238,6 +243,7 @@ export function useTimelineUrlSync({
       });
 
       restoreBranchSelection(params.get('branches'));
+      syncSeoPageUrls();
     };
 
     window.addEventListener('popstate', handlePopState);

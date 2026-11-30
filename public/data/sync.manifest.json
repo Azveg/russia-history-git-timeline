@@ -1,10 +1,10 @@
 {
   "$schema": "https://git-timeline.schema.org/v2/sync-manifest.json",
-  "project": "История России и мира: синхронная хронология (862–2000)",
-  "schemaVersion": "2.2.0",
+  "project": "История России и мира: синхронная хронология (862–2019)",
+  "schemaVersion": "2.3.0",
   "timeAxis": {
     "minYear": 862,
-    "maxYear": 2000,
+    "maxYear": 2019,
     "resolution": "adaptive_year_month_day",
     "overlapRule": "inclusive_interval"
   },

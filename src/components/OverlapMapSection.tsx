@@ -598,19 +598,23 @@ export const OverlapMapSection = memo(function OverlapMapSection({
     }
   };
 
-  const beginDragBrushSelection = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || !onSelectExactDateRange) return;
+  const beginDragBrushSelection = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.pointerType === 'mouse' && e.button !== 0) || !onSelectExactDateRange) return;
     const track = scaleTrackRef.current;
     if (!track) return;
     const rect = track.getBoundingClientRect();
     if (rect.width <= 0 || e.clientX < rect.left || e.clientX > rect.right) return;
 
+    activeDragCleanupRef.current?.();
+
+    const pointerId = e.pointerId;
     const startClientX = e.clientX;
     const startPct = Math.max(0, Math.min(100, ((startClientX - rect.left) / rect.width) * 100));
     let activeDrag = false;
     let latestPct = startPct;
 
-    const onMouseMove = (moveEvent: MouseEvent) => {
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== pointerId) return;
       const dx = Math.abs(moveEvent.clientX - startClientX);
       if (!activeDrag && dx < 6) return;
       if (!activeDrag) {
@@ -622,9 +626,13 @@ export const OverlapMapSection = memo(function OverlapMapSection({
     };
 
     const cleanup = () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
       window.removeEventListener('keydown', onKeyDown);
+      if (activeDragCleanupRef.current === cleanup) {
+        activeDragCleanupRef.current = null;
+      }
     };
 
     const onKeyDown = (keyEvent: KeyboardEvent) => {
@@ -635,7 +643,15 @@ export const OverlapMapSection = memo(function OverlapMapSection({
       }
     };
 
-    const onMouseUp = () => {
+    const onPointerCancel = (cancelEvent: PointerEvent) => {
+      if (cancelEvent.pointerId !== pointerId) return;
+      activeDrag = false;
+      setDragBrush(null);
+      cleanup();
+    };
+
+    const onPointerUp = (upEvent: PointerEvent) => {
+      if (upEvent.pointerId !== pointerId) return;
       cleanup();
       if (!activeDrag) return;
       suppressNextStageClickRef.current = true;
@@ -649,8 +665,10 @@ export const OverlapMapSection = memo(function OverlapMapSection({
       onSelectExactDateRange(fromSample.jdn, toSample.jdn, true);
     };
 
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
+    activeDragCleanupRef.current = cleanup;
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerCancel);
     window.addEventListener('keydown', onKeyDown);
   };
 
@@ -689,6 +707,7 @@ export const OverlapMapSection = memo(function OverlapMapSection({
 
   const dragRafRef = useRef<number | null>(null);
   const wheelRafRef = useRef<number | null>(null);
+  const activeDragCleanupRef = useRef<(() => void) | null>(null);
   const lastEmittedJdnRef = useRef<{ fromJdn: number; toJdn: number }>({
     fromJdn: activeFromJdn,
     toJdn: activeToJdn,
@@ -700,6 +719,7 @@ export const OverlapMapSection = memo(function OverlapMapSection({
 
   useEffect(() => {
     return () => {
+      activeDragCleanupRef.current?.();
       if (dragRafRef.current !== null) {
         window.cancelAnimationFrame(dragRafRef.current);
       }
@@ -771,14 +791,82 @@ export const OverlapMapSection = memo(function OverlapMapSection({
     onSelectExactDateRange,
   ]);
 
-  const handleTrackMouseDown = (
-    e: React.MouseEvent<HTMLDivElement>,
+  const handleScrubberKeyDown = (
+    e: React.KeyboardEvent<HTMLDivElement>,
     mode: 'move' | 'left' | 'right',
   ) => {
+    const step = e.shiftKey ? 10 : e.key === 'PageUp' || e.key === 'PageDown' ? 25 : 1;
+    let delta = 0;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'PageDown') {
+      delta = -step;
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+      delta = step;
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (mode === 'left') {
+        onSelectYearRange(minYear, yearTo, true);
+      } else if (mode === 'right') {
+        onSelectYearRange(yearFrom, yearFrom, true);
+      } else {
+        const width = Math.max(0, yearTo - yearFrom);
+        onSelectYearRange(minYear, Math.min(maxYear, minYear + width), true);
+      }
+      return;
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (mode === 'left') {
+        onSelectYearRange(yearTo, yearTo, true);
+      } else if (mode === 'right') {
+        onSelectYearRange(yearFrom, maxYear, true);
+      } else {
+        const width = Math.max(0, yearTo - yearFrom);
+        onSelectYearRange(Math.max(minYear, maxYear - width), maxYear, true);
+      }
+      return;
+    } else {
+      return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (mode === 'left') {
+      const nextFrom = Math.max(minYear, Math.min(yearTo, yearFrom + delta));
+      onSelectYearRange(nextFrom, yearTo, true);
+    } else if (mode === 'right') {
+      const nextTo = Math.min(maxYear, Math.max(yearFrom, yearTo + delta));
+      onSelectYearRange(yearFrom, nextTo, true);
+    } else {
+      const width = Math.max(0, yearTo - yearFrom);
+      let nextFrom = yearFrom + delta;
+      let nextTo = yearTo + delta;
+      if (nextFrom < minYear) {
+        nextFrom = minYear;
+        nextTo = Math.min(maxYear, minYear + width);
+      }
+      if (nextTo > maxYear) {
+        nextTo = maxYear;
+        nextFrom = Math.max(minYear, maxYear - width);
+      }
+      onSelectYearRange(nextFrom, nextTo, true);
+    }
+  };
+
+  const handleTrackPointerDown = (
+    e: React.PointerEvent<HTMLDivElement>,
+    mode: 'move' | 'left' | 'right',
+  ) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
     const track = scrubberTrackRef.current;
     if (!track) return;
+
+    activeDragCleanupRef.current?.();
+
+    const pointerId = e.pointerId;
     const rect = track.getBoundingClientRect();
     const startX = e.clientX;
     const initFromJdn = activeFromJdn;
@@ -814,7 +902,8 @@ export const OverlapMapSection = memo(function OverlapMapSection({
       }
     };
 
-    const onMouseMove = (moveEvent: MouseEvent) => {
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== pointerId) return;
       const dx = moveEvent.clientX - startX;
       if (preserveExactSubYear) {
         const deltaDays = Math.round((dx / Math.max(1, rect.width)) * totalGlobalDelta);
@@ -873,17 +962,28 @@ export const OverlapMapSection = memo(function OverlapMapSection({
       }
     };
 
-    const onMouseUp = () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      if (activeDragCleanupRef.current === cleanup) {
+        activeDragCleanupRef.current = null;
+      }
       if (dragRafRef.current !== null) {
         window.cancelAnimationFrame(dragRafRef.current);
         flushPendingRange();
       }
     };
 
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
+    const onPointerUp = (upEvent: PointerEvent) => {
+      if (upEvent.pointerId !== pointerId) return;
+      cleanup();
+    };
+
+    activeDragCleanupRef.current = cleanup;
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
   };
 
   return (
@@ -1202,24 +1302,41 @@ export const OverlapMapSection = memo(function OverlapMapSection({
               left: `${clampedScrubberLeftPct}%`,
               width: `${scrubberWidthPct}%`,
             }}
-            onMouseDown={(e) => handleTrackMouseDown(e, 'move')}
+            tabIndex={0}
+            aria-label={`Перемещение окна времени (${windowRangeLabel})`}
+            onPointerDown={(e) => handleTrackPointerDown(e, 'move')}
+            onKeyDown={(e) => handleScrubberKeyDown(e, 'move')}
             title={`Перетащите окно времени влево или вправо (${windowRangeLabel})`}
-            className="absolute inset-y-0 border-2 border-amber-400 bg-amber-400/10 cursor-grab active:cursor-grabbing flex items-center justify-between"
+            className="absolute inset-y-0 border-2 border-amber-400 bg-amber-400/10 cursor-grab active:cursor-grabbing touch-none flex items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
             {/* Левый ползунок */}
             <div
-              onMouseDown={(e) => handleTrackMouseDown(e, 'left')}
+              role="slider"
+              tabIndex={0}
+              aria-label="Начало временного окна"
+              aria-valuemin={minYear}
+              aria-valuemax={yearTo}
+              aria-valuenow={yearFrom}
+              onPointerDown={(e) => handleTrackPointerDown(e, 'left')}
+              onKeyDown={(e) => handleScrubberKeyDown(e, 'left')}
               title={`Изменить начало окна (${windowRangeLabel})`}
-              className="w-2.5 h-full bg-amber-400/90 hover:bg-amber-300 cursor-ew-resize flex items-center justify-center"
+              className="w-2.5 h-full bg-amber-400/90 hover:bg-amber-300 cursor-ew-resize touch-none flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
             >
               <span className="w-0.5 h-4 bg-slate-950 rounded-full" />
             </div>
 
             {/* Правый ползунок */}
             <div
-              onMouseDown={(e) => handleTrackMouseDown(e, 'right')}
+              role="slider"
+              tabIndex={0}
+              aria-label="Конец временного окна"
+              aria-valuemin={yearFrom}
+              aria-valuemax={maxYear}
+              aria-valuenow={yearTo}
+              onPointerDown={(e) => handleTrackPointerDown(e, 'right')}
+              onKeyDown={(e) => handleScrubberKeyDown(e, 'right')}
               title={`Изменить конец окна (${windowRangeLabel})`}
-              className="w-2.5 h-full bg-amber-400/90 hover:bg-amber-300 cursor-ew-resize flex items-center justify-center"
+              className="w-2.5 h-full bg-amber-400/90 hover:bg-amber-300 cursor-ew-resize touch-none flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
             >
               <span className="w-0.5 h-4 bg-slate-950 rounded-full" />
             </div>
@@ -1381,7 +1498,7 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                   }}
                   className="bg-slate-950 border border-slate-800 rounded-md px-1.5 py-0.5 text-[11px] font-mono text-amber-200 tabular-nums focus:outline-none focus:border-amber-500"
                 />
-                <span className="text-slate-500">—</span>
+                <span className="text-slate-400">—</span>
                 <input
                   type="date"
                   aria-label="Дата окончания окна"
@@ -1438,7 +1555,7 @@ export const OverlapMapSection = memo(function OverlapMapSection({
             <div
               onMouseMove={handleStageMouseMove}
               onMouseLeave={handleStageMouseLeave}
-              onMouseDown={(e) => {
+              onPointerDown={(e) => {
                 if (e.shiftKey) {
                   beginDragBrushSelection(e);
                 }
@@ -1457,16 +1574,16 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                   </div>
                   <div
                     ref={scaleTrackRef}
-                    onMouseDown={beginDragBrushSelection}
-                    title="Протяните мышью по шкале, чтобы приблизить выбранный интервал (мин. 7 дней), или кликните для фиксации даты"
-                    className="relative flex-1 h-7 bg-slate-950/90 rounded-lg border border-slate-800/80 overflow-hidden cursor-crosshair select-none"
+                    onPointerDown={beginDragBrushSelection}
+                    title="Протяните по шкале, чтобы приблизить выбранный интервал (мин. 7 дней), или кликните для фиксации даты"
+                    className="relative flex-1 h-7 bg-slate-950/90 rounded-lg border border-slate-800/80 overflow-hidden cursor-crosshair select-none touch-none"
                   >
                     {/* Тонкие пунктирные врезки сжатых пустых пауз */}
                     {adaptiveScale.gapSegments.map((gap) => (
                       <button
                         key={gap.id}
                         type="button"
-                        onMouseDown={(e) => e.stopPropagation()}
+                        onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
                           if (onSelectExactDateRange && gap.durationDays < 360) {

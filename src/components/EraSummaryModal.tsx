@@ -336,8 +336,12 @@ export function EraSummaryModal({
     return getMacroEraSummaryData(resolvedEraForScope, rulers, scopedEvents, branches, personDossiers);
   }, [resolvedEraForScope, rulers, scopedEvents, branches, personDossiers]);
 
+  const initializedCultureEraRef = useRef<string | null>(null);
+  const eraIdentityKey = era?.id ?? '';
+
   // Reset modal state cleanly when switching era
   useEffect(() => {
+    initializedCultureEraRef.current = null;
     setActiveTab('overview');
     setIncludeCampaignDetails(false);
     setExpandCarryIn(false);
@@ -351,25 +355,12 @@ export function EraSummaryModal({
     setEventsSortMode('impact');
     setEventsSearch('');
     setVisibleEventsCount(12);
-
-    const nextOpen: Record<CultureSectionKey, boolean> = {
+    setOpenCultureSections({
       discoveries: false,
       literature: false,
       culture: false,
       retrospective: false,
-    };
-    if (summary) {
-      if (summary.discoveriesInPeriod.length > 0) {
-        nextOpen.discoveries = true;
-      } else if (summary.literaryWorksInPeriod.length > 0) {
-        nextOpen.literature = true;
-      } else if (summary.cultureEventsInPeriod.length > 0) {
-        nextOpen.culture = true;
-      } else if (summary.worksAboutPeriod.length > 0) {
-        nextOpen.retrospective = true;
-      }
-    }
-    setOpenCultureSections(nextOpen);
+    });
     setCultureLimitBySection({
       discoveries: 12,
       literature: 12,
@@ -377,7 +368,32 @@ export function EraSummaryModal({
       retrospective: 12,
     });
     bodyRef.current?.scrollTo({ top: 0 });
-  }, [era?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [era?.id]);
+
+  useEffect(() => {
+    if (!summary || !eraIdentityKey || initializedCultureEraRef.current === eraIdentityKey) return;
+    const hasAnyCulture =
+      summary.discoveriesInPeriod.length > 0 ||
+      summary.literaryWorksInPeriod.length > 0 ||
+      summary.cultureEventsInPeriod.length > 0 ||
+      summary.worksAboutPeriod.length > 0;
+    if (!hasAnyCulture) return;
+
+    initializedCultureEraRef.current = eraIdentityKey;
+    setOpenCultureSections({
+      discoveries: summary.discoveriesInPeriod.length > 0,
+      literature: summary.discoveriesInPeriod.length === 0 && summary.literaryWorksInPeriod.length > 0,
+      culture:
+        summary.discoveriesInPeriod.length === 0 &&
+        summary.literaryWorksInPeriod.length === 0 &&
+        summary.cultureEventsInPeriod.length > 0,
+      retrospective:
+        summary.discoveriesInPeriod.length === 0 &&
+        summary.literaryWorksInPeriod.length === 0 &&
+        summary.cultureEventsInPeriod.length === 0 &&
+        summary.worksAboutPeriod.length > 0,
+    });
+  }, [summary, eraIdentityKey]);
 
   const scrollToTabsIfNeeded = () => {
     const body = bodyRef.current;
@@ -590,7 +606,7 @@ export function EraSummaryModal({
                 <span aria-hidden="true" className="text-slate-600">
                   ·
                 </span>
-                <span className="text-slate-500">{fig.metaNote}</span>
+                <span className="text-slate-400">{fig.metaNote}</span>
               </>
             )}
             {typeof fig.linkCount === 'number' && fig.linkCount > 0 && (
@@ -886,7 +902,7 @@ export function EraSummaryModal({
               <div className="text-lg font-extrabold text-amber-300 mt-0.5 tabular-nums">
                 {totalDurationYears} л.
               </div>
-              <div className="text-[11px] text-slate-500 tabular-nums">{resolvedEra.period}</div>
+              <div className="text-[11px] text-slate-400 tabular-nums">{resolvedEra.period}</div>
             </div>
 
             <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-3">
@@ -894,7 +910,7 @@ export function EraSummaryModal({
               <div className="text-lg font-extrabold text-white mt-0.5 tabular-nums">
                 {eraRulers.length}
               </div>
-              <div className="text-[11px] text-slate-500">правлений и государей</div>
+              <div className="text-[11px] text-slate-400">правлений и государей</div>
             </div>
 
             <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-3">
@@ -902,7 +918,7 @@ export function EraSummaryModal({
               <div className="text-lg font-extrabold text-sky-300 mt-0.5 tabular-nums">
                 {eraSphereEvents.length} соб. · {eraFigures.length} лиц
               </div>
-              <div className="text-[11px] text-slate-500 tabular-nums">
+              <div className="text-[11px] text-slate-400 tabular-nums">
                 книг: {literaryWorksInPeriod.length} · открытий: {discoveriesInPeriod.length}
               </div>
             </div>
@@ -912,7 +928,7 @@ export function EraSummaryModal({
               <div className="text-lg font-extrabold text-emerald-300 mt-0.5 tabular-nums">
                 {peakInterval ? peakInterval.label : '—'}
               </div>
-              <div className="text-[11px] text-slate-500 tabular-nums">
+              <div className="text-[11px] text-slate-400 tabular-nums">
                 {peakInterval
                   ? `${peakInterval.count} одновременных · связей: ${totalSyncLinks}`
                   : `связей: ${totalSyncLinks}`}
@@ -947,7 +963,7 @@ export function EraSummaryModal({
                   {typeof tab.count === 'number' && (
                     <span
                       className={`tabular-nums text-[11px] ${
-                        isActive ? 'text-amber-300/90' : 'text-slate-500'
+                        isActive ? 'text-amber-300/90' : 'text-slate-400'
                       }`}
                     >
                       {tab.count}
@@ -1003,7 +1019,7 @@ export function EraSummaryModal({
                             {renderSphereIcon(sphere.id, 'w-3.5 h-3.5 shrink-0')}
                             <span>{sphere.shortLabel}</span>
                           </span>
-                          <span className="text-slate-500 tabular-nums text-[11px]">
+                          <span className="text-slate-400 tabular-nums text-[11px]">
                             {sharePct}%
                           </span>
                         </div>
@@ -1181,7 +1197,7 @@ export function EraSummaryModal({
                             <span aria-hidden="true" className="text-slate-600">
                               ·
                             </span>
-                            <span className="text-slate-500">
+                            <span className="text-slate-400">
                               {Math.max(1, r.endYear - r.startYear)} л.
                             </span>
                           </div>
@@ -1321,7 +1337,7 @@ export function EraSummaryModal({
                 </div>
 
                 <div className="relative w-full sm:w-64 shrink-0">
-                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="search"
                     value={peopleSearch}
@@ -1531,7 +1547,7 @@ export function EraSummaryModal({
                 </select>
 
                 <div className="relative flex-1 min-w-[180px]">
-                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="search"
                     value={eventsSearch}
@@ -1765,7 +1781,7 @@ export function EraSummaryModal({
             <span className="text-slate-600">Первый макро-период (862 г.)</span>
           )}
 
-          <span className="text-slate-500 hidden sm:inline tabular-nums">
+          <span className="text-slate-400 hidden sm:inline tabular-nums">
             Период {resolvedEra.index} из {resolvedEras.length}
           </span>
 

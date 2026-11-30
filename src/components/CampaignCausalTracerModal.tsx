@@ -395,7 +395,7 @@ export function CampaignCausalTracerModal({
                   Вернуться к узлу: {prevLocalEvent.period} · {prevLocalEvent.title}
                 </span>
               </button>
-              <span className="text-slate-500 tabular-nums">
+              <span className="text-slate-400 tabular-nums">
                 Глубина обхода истории: {localHistory.length}
               </span>
             </div>
@@ -548,7 +548,7 @@ export function CampaignCausalTracerModal({
 
             {/* Фильтр по тексту при крупных цепочках */}
             <div className="relative flex-1 min-w-[180px]">
-              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={searchQuery}
@@ -588,7 +588,7 @@ export function CampaignCausalTracerModal({
                   <div key={`up-${layer.depth}`} className="space-y-1.5">
                     <div className="text-[11px] font-mono text-sky-300/90 tabular-nums">
                       Шаг −{layer.depth}{' '}
-                      <span className="text-slate-500">
+                      <span className="text-slate-400">
                         · звеньев: {layer.items.length}
                       </span>
                     </div>
@@ -686,7 +686,7 @@ export function CampaignCausalTracerModal({
                   <div key={`down-${layer.depth}`} className="space-y-1.5">
                     <div className="text-[11px] font-mono text-emerald-300/90 tabular-nums">
                       Шаг +{layer.depth}{' '}
-                      <span className="text-slate-500">
+                      <span className="text-slate-400">
                         · звеньев: {layer.items.length}
                       </span>
                     </div>

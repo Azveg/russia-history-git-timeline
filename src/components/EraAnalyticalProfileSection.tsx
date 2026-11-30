@@ -415,12 +415,12 @@ export const EraAnalyticalProfileSection = memo(function EraAnalyticalProfileSec
                       </span>
                       <span className="group-hover:underline">{ev.title}</span>
                     </span>
-                    <ArrowRight className="w-3 h-3 text-slate-500 group-hover:text-amber-300 shrink-0" />
+                    <ArrowRight className="w-3 h-3 text-slate-400 group-hover:text-amber-300 shrink-0" />
                   </button>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-slate-500">В этом отрезке не зафиксировано стартов событий.</p>
+              <p className="text-xs text-slate-400">В этом отрезке не зафиксировано стартов событий.</p>
             )}
           </div>
         )}
@@ -434,7 +434,7 @@ export const EraAnalyticalProfileSection = memo(function EraAnalyticalProfileSec
               <GitBranch className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span>Ключевые развилки и узлы влияния</span>
             </h4>
-            <span className="text-[11px] font-mono text-slate-500">
+            <span className="text-[11px] font-mono text-slate-400">
               по числу причинно-следственных связей
             </span>
           </div>

@@ -1,13 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-lock_backup=$(mktemp "${TMPDIR:-/tmp}/chronograph-lock.XXXXXX")
-cp package-lock.json "$lock_backup"
-
-# Restore the checkout before the handoff check, including on install or audit failure.
-trap 'cp "$lock_backup" package-lock.json && rm -f "$lock_backup"' EXIT
-
-npm run sync:lock-integrity
+# Verify that every package in package-lock.json has a pinned registry tarball and SHA-512 integrity hash.
+# CI must never mutate package-lock.json or fetch unpinned metadata on the fly.
 npm run sync:lock-integrity -- --check
 npm ci
 npm audit --audit-level=high

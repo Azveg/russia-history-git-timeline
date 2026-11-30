@@ -602,7 +602,9 @@ export function isBranchFile(file: TimelineDataFile | undefined): file is Branch
   return Boolean(file && isPlainRecord(file) && 'nodes' in file && Array.isArray(file.nodes));
 }
 
-const DATA_SCHEMA_CACHE_KEY = '2.1.0';
+declare const __BUILD_DATA_HASH__: string | undefined;
+
+const DATA_SCHEMA_CACHE_KEY = '2.3.0';
 
 const CORE_INITIAL_MODULE_PATHS = new Set<string>([
   'data/rulers.json',
@@ -639,6 +641,15 @@ function normalizeDataPath(rawPath: string): string {
 
 function resolveRepoFetchUrl(rawPath: string): string {
   return `./${normalizeDataPath(rawPath)}`;
+}
+
+function getBuildDataHash(): string {
+  return typeof __BUILD_DATA_HASH__ === 'string' ? __BUILD_DATA_HASH__.trim() : '';
+}
+
+function resolveBootstrapFetchUrl(rawPath: string): string {
+  const hash = getBuildDataHash();
+  return hash ? buildVersionedDataUrl(rawPath, hash, true) : resolveRepoFetchUrl(rawPath);
 }
 
 export function buildVersionedDataUrl(rawPath: string, versionOrHash?: string, isContentHash = false): string {
@@ -814,11 +825,12 @@ function buildSnapshotFromFiles(
   });
 
   const missingModulePaths = bootstrap.requiredModulePaths.filter((normPath) => !files[normPath]);
+  const allFailedModulePaths = Array.from(failedPaths).filter((normPath) => !files[normPath]);
   const loadedCampaignIds = bootstrap.campaignPacks
     .filter((pack) => pack.filePaths.length > 0 && pack.filePaths.every((p) => Boolean(files[p])))
     .map((pack) => pack.id);
   const failedCampaignIds = bootstrap.campaignPacks
-    .filter((pack) => pack.filePaths.some((p) => failedPaths.has(p)))
+    .filter((pack) => pack.filePaths.some((p) => failedPaths.has(p) && !files[p]))
     .map((pack) => pack.id);
 
   return {
@@ -829,7 +841,7 @@ function buildSnapshotFromFiles(
     files,
     isFullyHydrated: missingModulePaths.length === 0,
     missingModulePaths,
-    failedModulePaths: missingModulePaths.filter((normPath) => failedPaths.has(normPath)),
+    failedModulePaths: allFailedModulePaths,
     campaignPacks: bootstrap.campaignPacks,
     loadedCampaignIds,
     failedCampaignIds,
@@ -902,8 +914,14 @@ function sanitizeCampaignPackRegistry(raw: unknown): CampaignPackRegistryEntry[]
 }
 
 async function loadRepositoryBootstrap(): Promise<RepositoryBootstrapState> {
-  const manifestUrl = resolveRepoFetchUrl('data/sync.manifest.json');
-  const manifestRes = await fetch(manifestUrl, { cache: 'no-cache' });
+  const manifestUrl = resolveBootstrapFetchUrl('data/sync.manifest.json');
+  const indexUrl = resolveBootstrapFetchUrl('data/modules.index.json');
+  const bootstrapCache: RequestCache = getBuildDataHash() ? 'default' : 'no-cache';
+
+  const [manifestRes, indexRes] = await Promise.all([
+    fetch(manifestUrl, { cache: bootstrapCache }),
+    fetch(indexUrl, { cache: bootstrapCache }).catch(() => null),
+  ]);
   if (!manifestRes.ok) {
     throw new Error(`Не удалось загрузить каталог хронографа (HTTP ${manifestRes.status})`);
   }
@@ -914,7 +932,7 @@ async function loadRepositoryBootstrap(): Promise<RepositoryBootstrapState> {
     schemaVersion: cacheVersion,
     timeAxis: rawManifest.timeAxis || {
       minYear: 862,
-      maxYear: 2000,
+      maxYear: 2019,
       resolution: 'adaptive_year_month_day',
       overlapRule: 'inclusive_interval',
     },
@@ -938,32 +956,32 @@ async function loadRepositoryBootstrap(): Promise<RepositoryBootstrapState> {
   let indexVersion = cacheVersion;
 
   try {
-    const indexUrl = resolveRepoFetchUrl('data/modules.index.json');
-    const indexRes = await fetch(indexUrl, { cache: 'no-cache' });
-    const ct = indexRes.headers.get('content-type') || '';
-    if (indexRes.ok && !ct.includes('text/html')) {
-      const idxData = (await indexRes.json()) as ModulesIndexFile;
-      if (Array.isArray(idxData?.files)) {
-        discoveredPaths = idxData.files.map(normalizeDataPath).filter(Boolean);
-      }
-      if (Array.isArray(idxData?.disabledFiles)) {
-        disabledPaths = idxData.disabledFiles.filter((file) => typeof file === 'string').map(normalizeDataPath);
-      }
-      if (Array.isArray(idxData?.onDemandFiles)) {
-        onDemandPathsList = idxData.onDemandFiles.filter((file) => typeof file === 'string').map(normalizeDataPath);
-      }
-      campaignPacks = sanitizeCampaignPackRegistry(idxData?.campaignPacks);
-      cardModules = idxData?.cardModules;
-      personModules = idxData?.personModules;
-      if (idxData?.fileHashes && isPlainRecord(idxData.fileHashes)) {
-        Object.entries(idxData.fileHashes).forEach(([rawKey, val]) => {
-          if (typeof val === 'string' && val.trim()) {
-            fileHashes[normalizeDataPath(rawKey)] = val.trim();
-          }
-        });
-      }
-      if (typeof idxData?.generatedAt === 'string' && idxData.generatedAt.trim()) {
-        indexVersion = idxData.generatedAt.trim();
+    if (indexRes) {
+      const ct = indexRes.headers.get('content-type') || '';
+      if (indexRes.ok && !ct.includes('text/html')) {
+        const idxData = (await indexRes.json()) as ModulesIndexFile;
+        if (Array.isArray(idxData?.files)) {
+          discoveredPaths = idxData.files.map(normalizeDataPath).filter(Boolean);
+        }
+        if (Array.isArray(idxData?.disabledFiles)) {
+          disabledPaths = idxData.disabledFiles.filter((file) => typeof file === 'string').map(normalizeDataPath);
+        }
+        if (Array.isArray(idxData?.onDemandFiles)) {
+          onDemandPathsList = idxData.onDemandFiles.filter((file) => typeof file === 'string').map(normalizeDataPath);
+        }
+        campaignPacks = sanitizeCampaignPackRegistry(idxData?.campaignPacks);
+        cardModules = idxData?.cardModules;
+        personModules = idxData?.personModules;
+        if (idxData?.fileHashes && isPlainRecord(idxData.fileHashes)) {
+          Object.entries(idxData.fileHashes).forEach(([rawKey, val]) => {
+            if (typeof val === 'string' && val.trim()) {
+              fileHashes[normalizeDataPath(rawKey)] = val.trim();
+            }
+          });
+        }
+        if (typeof idxData?.generatedAt === 'string' && idxData.generatedAt.trim()) {
+          indexVersion = idxData.generatedAt.trim();
+        }
       }
     }
   } catch {

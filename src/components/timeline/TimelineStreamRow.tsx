@@ -189,6 +189,7 @@ export interface TimelineStreamRowProps {
   onCloseCardTooltip: () => void;
   onScrollToDomRow: (domId: string, eventId: string) => void;
   onOpenCardModal: (eventId: string) => void;
+  onDirectOpenCardModal?: (eventId: string) => void;
   onOpenPeriodModal: (rulerId: string) => void;
   onOpenEraModal: (eraId: string) => void;
   onSelectYearRange: (from: number, to: number) => void;
@@ -680,6 +681,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
   onCloseCardTooltip,
   onScrollToDomRow,
   onOpenCardModal,
+  onDirectOpenCardModal,
   onOpenPeriodModal,
   onOpenEraModal,
   onSelectYearRange,
@@ -699,7 +701,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
         style={{ height: `${spacerHeight}px` }}
       >
         <div
-          className={`${gutterWidthClass} shrink-0 border-r border-slate-800/40 bg-slate-950/30 px-2 sm:px-2.5 items-center justify-end font-mono text-[10px] text-slate-500 tabular-nums whitespace-nowrap`}
+          className={`${gutterWidthClass} shrink-0 border-r border-slate-800/40 bg-slate-950/30 px-2 sm:px-2.5 items-center justify-end font-mono text-[10px] text-slate-400 tabular-nums whitespace-nowrap`}
         >
           {deltaYears >= 3 ? `+${deltaYears} л.` : ''}
         </div>
@@ -758,7 +760,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
         <div className="flex-1 min-w-0 flex items-center gap-2 pr-3 sm:pr-6">
           <div className="h-px flex-1 border-t border-dashed border-slate-800/80" />
           {deltaYears >= 3 && (
-            <span className="font-mono text-[10px] text-slate-500 tabular-nums whitespace-nowrap">
+            <span className="font-mono text-[10px] text-slate-400 tabular-nums whitespace-nowrap">
               ↕ {formatDurationYearsRu(deltaYears)} ({prevYear}–{item.year})
             </span>
           )}
@@ -1735,9 +1737,17 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                   >
                     {isFocusedTarget ? 'В фокусе' : 'Фокус'}
                   </button>
-                  <span className="text-amber-400 font-sans text-xs font-semibold whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      (onDirectOpenCardModal ?? onOpenCardModal)(ev.id);
+                    }}
+                    className="px-1.5 py-0.5 rounded text-amber-400 hover:text-amber-200 font-sans text-xs font-semibold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+                    title="Открыть полный паспорт события"
+                  >
                     Паспорт →
-                  </span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -2057,10 +2067,18 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                     <span>{isFocusedTarget ? 'В фокусе' : 'Фокус'}</span>
                   </button>
 
-                  <span className="px-1.5 py-1 sm:p-0 text-amber-400 font-semibold group-hover:underline inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      (onDirectOpenCardModal ?? onOpenCardModal)(ev.id);
+                    }}
+                    className="px-1.5 py-1 sm:p-0 rounded text-amber-400 hover:text-amber-200 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+                    title="Открыть полный паспорт события"
+                  >
                     <GitCommitHorizontal className="w-3.5 h-3.5" />
                     <span>Паспорт →</span>
-                  </span>
+                  </button>
                 </div>
               </div>
             </div>

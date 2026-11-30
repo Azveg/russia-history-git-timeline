@@ -224,7 +224,7 @@ export const TimelineChronicleView = memo(function TimelineChronicleView({
                             </Fragment>
                           ))}
                           {chapter.rulers.length > 8 && (
-                            <span className="text-slate-500 font-mono text-[11px] tabular-nums">
+                            <span className="text-slate-400 font-mono text-[11px] tabular-nums">
                               +{chapter.rulers.length - 8}
                             </span>
                           )}

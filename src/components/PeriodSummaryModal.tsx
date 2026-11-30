@@ -581,7 +581,7 @@ export function PeriodSummaryModal({
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-slate-300 tabular-nums">
               {ruler.lifeYears && (
                 <span>
-                  <span className="text-slate-500">Годы жизни: </span>
+                  <span className="text-slate-400">Годы жизни: </span>
                   <span className="text-slate-100">{ruler.lifeYears}</span>
                 </span>
               )}
@@ -600,7 +600,7 @@ export function PeriodSummaryModal({
               <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-mono tabular-nums text-slate-400">
                 {preciseDateInfo.start && (
                   <span>
-                    <span className="text-slate-500">Начало: </span>
+                    <span className="text-slate-400">Начало: </span>
                     <span
                       className={
                         preciseDateInfo.start.tone === 'gregorian'
@@ -618,7 +618,7 @@ export function PeriodSummaryModal({
                 )}
                 {preciseDateInfo.end && (
                   <span>
-                    <span className="text-slate-500">Окончание: </span>
+                    <span className="text-slate-400">Окончание: </span>
                     <span
                       className={
                         preciseDateInfo.end.tone === 'gregorian'
@@ -671,7 +671,7 @@ export function PeriodSummaryModal({
                   {typeof tab.count === 'number' && tab.count > 0 && (
                     <span
                       className={`text-[11px] tabular-nums ${
-                        isActive ? 'text-amber-200/90' : 'text-slate-500'
+                        isActive ? 'text-amber-200/90' : 'text-slate-400'
                       }`}
                     >
                       {tab.count}
@@ -732,7 +732,7 @@ export function PeriodSummaryModal({
                         className="py-3.5 grid grid-cols-1 sm:grid-cols-[118px_1fr] gap-2 sm:gap-4 items-start"
                       >
                         <div className="flex sm:flex-col items-baseline gap-2 sm:gap-0.5 font-mono tabular-nums">
-                          <span className="text-[11px] text-slate-500">
+                          <span className="text-[11px] text-slate-400">
                             {formatStepNumber(idx)}
                           </span>
                           <span className="text-xs font-bold text-amber-300">{action.year}</span>
@@ -778,7 +778,7 @@ export function PeriodSummaryModal({
 
               {/* Быстрые переходы к следующим шагам изучения */}
               <div className="pt-4 border-t border-slate-800/80 flex flex-wrap items-center gap-3 text-xs font-mono">
-                <span className="text-slate-500">Далее по досье:</span>
+                <span className="text-slate-400">Далее по досье:</span>
                 <button
                   type="button"
                   onClick={() => handleTabChange('people')}
@@ -984,7 +984,7 @@ export function PeriodSummaryModal({
                     </select>
 
                     <div className="relative flex-1 min-w-[180px] max-w-xs">
-                      <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="search"
                         value={peopleSearch}
@@ -1140,7 +1140,7 @@ export function PeriodSummaryModal({
                   </select>
 
                   <div className="relative flex-1 min-w-[160px]">
-                    <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="search"
                       value={eventsSearch}
@@ -1384,7 +1384,7 @@ export function PeriodSummaryModal({
                   <div className="text-lg font-bold text-amber-400 mt-0.5 tabular-nums">
                     {startedInReign.length}
                   </div>
-                  <div className="text-[11px] text-slate-500 tabular-nums">
+                  <div className="text-[11px] text-slate-400 tabular-nums">
                     всего процессов в период: {reignEvents.length}
                   </div>
                 </div>
@@ -1393,7 +1393,7 @@ export function PeriodSummaryModal({
                   <div className="text-lg font-bold text-sky-400 mt-0.5 tabular-nums">
                     {totalFiguresCount} лиц · {worksWrittenInPeriod.length + discoveriesInPeriod.length} пам.
                   </div>
-                  <div className="text-[11px] text-slate-500 tabular-nums">
+                  <div className="text-[11px] text-slate-400 tabular-nums">
                     книг: {worksWrittenInPeriod.length} · открытий: {discoveriesInPeriod.length}
                   </div>
                 </div>
@@ -1402,7 +1402,7 @@ export function PeriodSummaryModal({
                   <div className="text-lg font-bold text-emerald-400 mt-0.5 tabular-nums">
                     {inheritedEvents.length} вх. / {carryOverEvents.length} исх.
                   </div>
-                  <div className="text-[11px] text-slate-500">перешли через рубежи правления</div>
+                  <div className="text-[11px] text-slate-400">перешли через рубежи правления</div>
                 </div>
               </div>
 

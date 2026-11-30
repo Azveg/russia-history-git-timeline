@@ -341,7 +341,7 @@ export function PersonDossierModal({
 
               {dossier.events.length > 6 && (
                 <div className="relative max-w-md">
-                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="search"
                     value={eventsSearch}
@@ -419,7 +419,7 @@ export function PersonDossierModal({
                                 <span className="text-slate-600" aria-hidden="true">
                                   ·
                                 </span>
-                                <span className="text-slate-500">ветка скрыта на таймлайне</span>
+                                <span className="text-slate-400">ветка скрыта на таймлайне</span>
                               </>
                             )}
                           </div>

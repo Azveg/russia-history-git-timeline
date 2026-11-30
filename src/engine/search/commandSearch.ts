@@ -117,6 +117,9 @@ export function buildCommandSearchIndex(params: {
   for (const pack of campaignPacks) {
     const periodText = `${pack.yearFrom}–${pack.yearTo}`;
     const yearsText = `${pack.yearFrom} ${pack.yearTo} ${periodText}`;
+    const packBranchesText = (pack.branches ?? [])
+      .map((b) => `${b.label} ${b.description}`)
+      .join(' ');
     const item: CommandSearchItem = {
       id: `campaign:${pack.id}`,
       category: 'campaigns',
@@ -127,7 +130,7 @@ export function buildCommandSearchIndex(params: {
       yearSort: pack.yearFrom,
       searchTitleNorm: normalizeText(`${pack.title} ${pack.shortTitle ?? ''}`),
       searchFullNorm: normalizeText(
-        `${pack.title} ${pack.shortTitle ?? ''} ${pack.description} ${yearsText} кампания фронт`,
+        `${pack.title} ${pack.shortTitle ?? ''} ${pack.description} ${packBranchesText} ${yearsText} кампания фронт`,
       ),
       yearsText,
     };

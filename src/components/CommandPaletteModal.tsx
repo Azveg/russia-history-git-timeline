@@ -186,7 +186,7 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
               <p className="text-sm text-slate-300">
                 По запросу «{query}» совпадений не найдено.
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-400">
                 Попробуйте год (например, 1812 или 1917), фамилию деятеля, название эпохи или договора.
               </p>
             </div>
@@ -198,7 +198,7 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
                     {renderCategoryIcon(group.category)}
                     <span>{group.label}</span>
                   </span>
-                  <span className="tabular-nums text-slate-500">
+                  <span className="tabular-nums text-slate-400">
                     {group.items.length < group.totalMatches
                       ? `${group.items.length} из ${group.totalMatches}`
                       : `${group.totalMatches}`}
@@ -259,7 +259,7 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
         </div>
 
         {/* Подсказка горячих клавиш */}
-        <div className="px-4 py-2 border-t border-slate-800/90 bg-[#050811]/85 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-500">
+        <div className="px-4 py-2 border-t border-slate-800/90 bg-[#050811]/85 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>↑↓ выбор</span>
             <span>·</span>

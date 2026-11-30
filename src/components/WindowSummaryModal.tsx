@@ -344,7 +344,11 @@ export function WindowSummaryModal({
     );
   }, [windowRange, rulers, scopedEvents, branches, eras, personDossiers, activeBranches]);
 
+  const initializedCultureKeyRef = useRef<string | null>(null);
+  const windowIdentityKey = `${windowRange?.from ?? ''}:${windowRange?.to ?? ''}:${activeCampaignId ?? ''}`;
+
   useEffect(() => {
+    initializedCultureKeyRef.current = null;
     setActiveTab('overview');
     setIncludeCampaignDetails(Boolean(activeCampaignId));
     setExpandCarryIn(false);
@@ -362,25 +366,12 @@ export function WindowSummaryModal({
     setEventsSortMode('impact');
     setEventsSearch('');
     setVisibleEventsCount(12);
-
-    const nextOpen: Record<CultureSectionKey, boolean> = {
+    setOpenCultureSections({
       discoveries: false,
       literature: false,
       culture: false,
       retrospective: false,
-    };
-    if (summary) {
-      if (summary.discoveriesInPeriod.length > 0) {
-        nextOpen.discoveries = true;
-      } else if (summary.literaryWorksInPeriod.length > 0) {
-        nextOpen.literature = true;
-      } else if (summary.cultureEventsInPeriod.length > 0) {
-        nextOpen.culture = true;
-      } else if (summary.worksAboutPeriod.length > 0) {
-        nextOpen.retrospective = true;
-      }
-    }
-    setOpenCultureSections(nextOpen);
+    });
     setCultureLimitBySection({
       discoveries: 12,
       literature: 12,
@@ -388,7 +379,32 @@ export function WindowSummaryModal({
       retrospective: 12,
     });
     bodyRef.current?.scrollTo({ top: 0 });
-  }, [windowRange?.from, windowRange?.to, activeCampaignId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [windowRange?.from, windowRange?.to, activeCampaignId]);
+
+  useEffect(() => {
+    if (!summary || initializedCultureKeyRef.current === windowIdentityKey) return;
+    const hasAnyCulture =
+      summary.discoveriesInPeriod.length > 0 ||
+      summary.literaryWorksInPeriod.length > 0 ||
+      summary.cultureEventsInPeriod.length > 0 ||
+      summary.worksAboutPeriod.length > 0;
+    if (!hasAnyCulture) return;
+
+    initializedCultureKeyRef.current = windowIdentityKey;
+    setOpenCultureSections({
+      discoveries: summary.discoveriesInPeriod.length > 0,
+      literature: summary.discoveriesInPeriod.length === 0 && summary.literaryWorksInPeriod.length > 0,
+      culture:
+        summary.discoveriesInPeriod.length === 0 &&
+        summary.literaryWorksInPeriod.length === 0 &&
+        summary.cultureEventsInPeriod.length > 0,
+      retrospective:
+        summary.discoveriesInPeriod.length === 0 &&
+        summary.literaryWorksInPeriod.length === 0 &&
+        summary.cultureEventsInPeriod.length === 0 &&
+        summary.worksAboutPeriod.length > 0,
+    });
+  }, [summary, windowIdentityKey]);
 
   const scrollToTabsIfNeeded = () => {
     const body = bodyRef.current;
@@ -642,7 +658,7 @@ export function WindowSummaryModal({
                 <span aria-hidden="true" className="text-slate-600">
                   ·
                 </span>
-                <span className="text-slate-500">{fig.metaNote}</span>
+                <span className="text-slate-400">{fig.metaNote}</span>
               </>
             )}
             {typeof fig.linkCount === 'number' && fig.linkCount > 0 && fig.targetKind !== 'person' && (
@@ -953,7 +969,7 @@ export function WindowSummaryModal({
               <div className="text-lg font-extrabold text-amber-300 mt-0.5 tabular-nums">
                 {totalDurationYears} л.
               </div>
-              <div className="text-[11px] text-slate-500 tabular-nums">
+              <div className="text-[11px] text-slate-400 tabular-nums">
                 начато: {startedInWindow.length} · всего: {windowSphereEvents.length}
               </div>
             </div>
@@ -963,7 +979,7 @@ export function WindowSummaryModal({
               <div className="text-lg font-extrabold text-white mt-0.5 tabular-nums">
                 {overlappingRulers.length} правл. · {windowFigures.length} лиц
               </div>
-              <div className="text-[11px] text-slate-500 tabular-nums">
+              <div className="text-[11px] text-slate-400 tabular-nums">
                 книг: {literaryWorksInPeriod.length} · открытий: {discoveriesInPeriod.length}
               </div>
             </div>
@@ -973,7 +989,7 @@ export function WindowSummaryModal({
               <div className="text-lg font-extrabold text-sky-300 mt-0.5 tabular-nums">
                 {peakInterval ? peakInterval.label : '—'}
               </div>
-              <div className="text-[11px] text-slate-500 tabular-nums">
+              <div className="text-[11px] text-slate-400 tabular-nums">
                 {peakInterval ? `${peakInterval.count} одновременных процессов` : 'нет перекрытий'}
               </div>
             </div>
@@ -983,7 +999,7 @@ export function WindowSummaryModal({
               <div className="text-lg font-extrabold text-emerald-300 mt-0.5 tabular-nums">
                 {totalUniqueLinks}
               </div>
-              <div className="text-[11px] text-slate-500 tabular-nums">
+              <div className="text-[11px] text-slate-400 tabular-nums">
                 межветвевых: {crossBranchLinks.length}
               </div>
             </div>
@@ -1041,7 +1057,7 @@ export function WindowSummaryModal({
                   {typeof tab.count === 'number' && (
                     <span
                       className={`tabular-nums text-[11px] ${
-                        isActive ? 'text-amber-300/90' : 'text-slate-500'
+                        isActive ? 'text-amber-300/90' : 'text-slate-400'
                       }`}
                     >
                       {tab.count}
@@ -1097,7 +1113,7 @@ export function WindowSummaryModal({
                             {renderSphereIcon(sphere.id, 'w-3.5 h-3.5 shrink-0')}
                             <span>{sphere.shortLabel}</span>
                           </span>
-                          <span className="text-slate-500 tabular-nums text-[11px]">
+                          <span className="text-slate-400 tabular-nums text-[11px]">
                             {sharePct}%
                           </span>
                         </div>
@@ -1279,7 +1295,7 @@ export function WindowSummaryModal({
                             <span aria-hidden="true" className="text-slate-600">
                               ·
                             </span>
-                            <span className="text-slate-500">
+                            <span className="text-slate-400">
                               {Math.max(1, r.endYear - r.startYear)} л.
                             </span>
                           </div>
@@ -1597,7 +1613,7 @@ export function WindowSummaryModal({
                 </div>
 
                 <div className="relative w-full sm:w-64 shrink-0">
-                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="search"
                     value={peopleSearch}
@@ -1803,7 +1819,7 @@ export function WindowSummaryModal({
                 </select>
 
                 <div className="relative flex-1 min-w-[180px]">
-                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="search"
                     value={eventsSearch}

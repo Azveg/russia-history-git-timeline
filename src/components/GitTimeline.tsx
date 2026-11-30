@@ -21,6 +21,7 @@ import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useStat
 import { getMacroRegionOption } from '../engine/regionFilter';
 import {
   DEFAULT_MAX_TIMELINE_SVG_WIDTH,
+  classifyEventToEraSphere,
   computeBranchSubLaneLayout,
   computeRulerSubLaneLayout,
   findCampaignPackForEvent,
@@ -403,6 +404,17 @@ export const GitTimeline = memo(function GitTimeline({
       }
       setSelectedReaderEventId(eventId);
       setPinnedHoverEventId(eventId);
+    },
+    [cancelScheduledHoverClear, closeCardTooltip],
+  );
+
+  const handleRowDirectOpenCardModal = useCallback(
+    (eventId: string) => {
+      cancelScheduledHoverClear();
+      closeCardTooltip();
+      setSelectedReaderEventId(eventId);
+      setPinnedHoverEventId(eventId);
+      propsRef.current.onOpenCardModal(eventId);
     },
     [cancelScheduledHoverClear, closeCardTooltip],
   );
@@ -987,13 +999,17 @@ export const GitTimeline = memo(function GitTimeline({
   const hasReaderPrev = activeReaderIndex > 0;
   const hasReaderNext =
     activeReaderIndex >= 0 && activeReaderIndex < orderedReaderIds.length - 1;
-  const activeReaderSphere = activeReaderEvent
-    ? (chronicleData.sphereByEventId.get(activeReaderEvent.id) ?? null)
-    : null;
   const branchByIdMap = useMemo(
     () => new Map(branches.map((b) => [b.id, b])),
     [branches],
   );
+  const activeReaderSphere = useMemo(() => {
+    if (!activeReaderEvent) return null;
+    return (
+      chronicleData.sphereByEventId.get(activeReaderEvent.id) ??
+      classifyEventToEraSphere(activeReaderEvent, branchByIdMap, branches)
+    );
+  }, [activeReaderEvent, chronicleData.sphereByEventId, branchByIdMap, branches]);
   const activeReaderBranch = activeReaderEvent
     ? branchByIdMap.get(activeReaderEvent.task)
     : undefined;
@@ -1754,6 +1770,7 @@ export const GitTimeline = memo(function GitTimeline({
                 onCloseCardTooltip={closeCardTooltip}
                 onScrollToDomRow={triggerScrollToDomRow}
                 onOpenCardModal={handleRowOpenCardModal}
+                onDirectOpenCardModal={handleRowDirectOpenCardModal}
                 onOpenPeriodModal={handleRowOpenPeriodModal}
                 onOpenEraModal={handleRowOpenEraModal}
                 onSelectYearRange={handleRowSelectYearRange}
