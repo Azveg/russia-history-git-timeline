@@ -462,16 +462,18 @@ export const FilterPanel = memo(function FilterPanel({
                 2. Узел: {primaryHotPreset.compactLabel}
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                dismissWelcomeStrip();
-                onOpenCompareModal();
-              }}
-              className="px-2 py-1 rounded-md bg-sky-500/12 hover:bg-sky-500/22 border border-sky-500/35 text-sky-200 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              3. Сравнить две эпохи
-            </button>
+            {onOpenCompareModal && (
+              <button
+                type="button"
+                onClick={() => {
+                  dismissWelcomeStrip();
+                  onOpenCompareModal();
+                }}
+                className="px-2 py-1 rounded-md bg-sky-500/12 hover:bg-sky-500/22 border border-sky-500/35 text-sky-200 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                3. Сравнить две эпохи
+              </button>
+            )}
           </div>
           <button
             type="button"

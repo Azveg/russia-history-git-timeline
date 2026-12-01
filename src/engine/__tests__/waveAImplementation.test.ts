@@ -64,6 +64,9 @@ function loadCoreAtlasCorpus() {
       yearFrom: 1914,
       yearTo: 1918,
       filePaths: [],
+      branchIds: [],
+      eventCount: 0,
+      branches: [],
     },
   ];
 
@@ -210,9 +213,10 @@ describe('Wave A: Full research permalinks, copy-link header & mobile reader swi
 
     const chainCausal = {
       rootEventId: '1914-ww1',
+      rootTitle: 'Первая мировая война',
       mode: 'causal_only' as const,
-      depthById: {},
-      orderedIds: ['1914-ww1'],
+      eventIds: new Set(['1914-ww1']),
+      distanceMap: new Map([['1914-ww1', 0]]),
     };
     expect(serializeTracedChainParam(chainCausal)).toBe('1914-ww1');
     expect(parseTracedChainParam('1914-ww1')).toEqual({

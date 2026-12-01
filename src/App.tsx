@@ -7,6 +7,7 @@ import { FilterPanel } from './components/FilterPanel';
 import { GitTimeline } from './components/GitTimeline';
 import { HiddenLinksNotice } from './components/HiddenLinksNotice';
 import { CampaignModeBar } from './components/timeline/CampaignModeBar';
+import type { TimelineDisplayMode } from './components/timeline/timelineChronicleModel';
 import { TopControlBar } from './components/TopControlBar';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { getPreferredScrollBehavior } from './utils/scrollBehavior';
@@ -112,7 +113,6 @@ import type {
   SpanPreset,
   SyncLinkTypeFilter,
   SyncTagOption,
-  TimelineDisplayMode,
   TimeScaleMode,
 } from './types/timeline';
 import { preserveViewportScrollAnchor } from './utils/scrollIsolation';

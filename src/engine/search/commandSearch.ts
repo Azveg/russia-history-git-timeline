@@ -174,7 +174,7 @@ export function buildCommandSearchIndex(params: {
     const tagsText = [...(ev.syncTags ?? []), ...(ev.referenceTags ?? [])].join(' ');
     const bodyText = [
       ev.details,
-      (ev.prerequisites ?? []).join(' '),
+      ev.prerequisitesList.join(' '),
       ev.outcome,
       ev.outcomesByScope?.russia,
       ev.outcomesByScope?.world,
