@@ -26,6 +26,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { SourcesApparatusSection } from './AcademicCitationBar';
 import { DossierModalHeader } from './DossierModalHeader';
+import { buildCanonicalDeepLink } from '../utils/citation';
 import { downloadMarkdownFile, formatCardToMarkdown } from '../utils/markdownExport';
 import { classifyEventMacroRegions, getMacroRegionOption } from '../engine/regionFilter';
 import {
@@ -522,6 +523,11 @@ export function CardDetailModal({
         <DossierModalHeader
           lastHistoryItem={lastHistoryItem}
           onNavigateBack={onNavigateBack}
+          shareUrl={buildCanonicalDeepLink('card', card.id, {
+            campaignPackId: card.campaignPackId,
+          })}
+          shareLinkTitle="Скопировать прямую ссылку на событие"
+          shareLinkAriaLabel="Скопировать прямую ссылку на событие"
           onExportMarkdown={() => {
             const { filename, content } = formatCardToMarkdown({
               card,

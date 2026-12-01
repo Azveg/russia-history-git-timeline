@@ -1,6 +1,7 @@
-import { ArrowLeft, Check, FileDown, X } from 'lucide-react';
+import { ArrowLeft, Check, FileDown, Link2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ModalHistoryItem } from '../types/timeline';
+import { copyTextToClipboard } from '../utils/citation';
 
 interface DossierModalHeaderProps {
   /** Контекстная строка (ветка, тип досье, период) — безопасно обрезается при нехватке ширины */
@@ -12,6 +13,10 @@ interface DossierModalHeaderProps {
   backButtonTone?: 'amber' | 'slate';
   /** Закреплённая панель действий (вторая строка шапки) */
   actions?: ReactNode;
+  /** Компактная кнопка копирования прямой ссылки (permalink) на открытое досье или срез */
+  shareUrl?: string;
+  shareLinkTitle?: string;
+  shareLinkAriaLabel?: string;
   /** Компактная кнопка выгрузки содержимого окна в Markdown (.md) рядом с кнопкой закрытия */
   onExportMarkdown?: () => void;
   exportMarkdownTitle?: string;
@@ -24,7 +29,7 @@ interface DossierModalHeaderProps {
 /**
  * Единая двухстрочная шапка для всех модальных окон досье:
  * - Строка 1: кнопка возврата «← Назад», контекстная подпись с безопасным truncate,
- *   опциональный значок выгрузки в Markdown (.md) и закреплённая справа кнопка закрытия «×».
+ *   опциональные кнопки копирования прямой ссылки, выгрузки в Markdown (.md) и кнопка закрытия «×».
  * - Строка 2: выделенная панель действий (навигация по таймлайну, сравнение, цепочки и др.),
  *   независимая от длины заголовка ветки и ширины экрана.
  */
@@ -34,6 +39,9 @@ export function DossierModalHeader({
   onNavigateBack,
   backButtonTone = 'amber',
   actions,
+  shareUrl,
+  shareLinkTitle = 'Скопировать прямую ссылку на это досье',
+  shareLinkAriaLabel = 'Скопировать прямую ссылку',
   onExportMarkdown,
   exportMarkdownTitle = 'Скачать в Markdown (.md)',
   exportMarkdownAriaLabel = 'Скачать содержимое окна в формате Markdown',
@@ -41,12 +49,17 @@ export function DossierModalHeader({
   closeAriaLabel,
 }: DossierModalHeaderProps) {
   const [exportedRecently, setExportedRecently] = useState(false);
+  const [copiedLinkRecently, setCopiedLinkRecently] = useState(false);
   const resetTimerRef = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (resetTimerRef.current !== null) {
         window.clearTimeout(resetTimerRef.current);
+      }
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
       }
     };
   }, []);
@@ -61,6 +74,20 @@ export function DossierModalHeader({
     resetTimerRef.current = window.setTimeout(() => {
       setExportedRecently(false);
       resetTimerRef.current = null;
+    }, 1800);
+  };
+
+  const handleCopyShareUrl = async () => {
+    if (!shareUrl) return;
+    const ok = await copyTextToClipboard(shareUrl);
+    if (!ok) return;
+    setCopiedLinkRecently(true);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedLinkRecently(false);
+      copyTimerRef.current = null;
     }, 1800);
   };
 
@@ -92,6 +119,26 @@ export function DossierModalHeader({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {shareUrl && (
+            <button
+              type="button"
+              onClick={() => void handleCopyShareUrl()}
+              aria-label={shareLinkAriaLabel}
+              title={copiedLinkRecently ? 'Прямая ссылка скопирована' : shareLinkTitle}
+              className={`w-10 h-10 sm:w-9 sm:h-9 rounded-lg border flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
+                copiedLinkRecently
+                  ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
+                  : 'bg-slate-800 hover:bg-slate-700 border-slate-700/80 text-slate-300 hover:text-amber-300'
+              }`}
+            >
+              {copiedLinkRecently ? (
+                <Check className="w-4 h-4" />
+              ) : (
+                <Link2 className="w-4 h-4" />
+              )}
+            </button>
+          )}
+
           {onExportMarkdown && (
             <button
               type="button"

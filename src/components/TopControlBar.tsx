@@ -107,9 +107,9 @@ interface TopControlBarProps {
 const QUICK_PRESETS: Array<{ id: BranchPresetId; label: string; shortLabel: string; title: string }> = [
   {
     id: 'overview',
-    label: 'Обзор истории',
-    shortLabel: 'Обзор',
-    title: 'Ключевой срез: Правители, Большие войны, Экономика и реформы, Дипломатия',
+    label: 'Стержень истории',
+    shortLabel: 'Стержень',
+    title: 'Стержень истории: Правители, Войны (свёрнуто), Экономика и реформы, Дипломатия и Мировой контекст (свёрнуто)',
   },
   {
     id: 'rulers_wars',
@@ -161,7 +161,7 @@ export const TopControlBar = memo(function TopControlBar({
   yearTo,
   exactDateRange = null,
   minYear = 862,
-  maxYear = 2019,
+  maxYear = 2000,
   onYearRangeChange,
   zoomHistoryCount,
   lastZoomStep,

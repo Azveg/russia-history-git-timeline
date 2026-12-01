@@ -33,6 +33,7 @@ import {
   jdnToIsoDate,
   packIntervalsIntoSubRows,
   parseIsoDateToJdn,
+  resolveMacroEras,
   yearEndJdn,
   yearStartJdn,
   type AdaptiveScanSample,
@@ -43,6 +44,7 @@ import type {
   BranchDefinition,
   EnrichedEvent,
   ExactJdnWindow,
+  MacroEra,
   RulerPeriod,
   SpanPreset,
   YearRangeStep,
@@ -51,6 +53,7 @@ import type {
 interface OverlapMapSectionProps {
   matchingEvents: EnrichedEvent[];
   rulers: RulerPeriod[];
+  eras?: MacroEra[];
   branches: BranchDefinition[];
   activeBranches: Record<string, boolean>;
   yearFrom: number;
@@ -99,6 +102,7 @@ const POPOVER_MAX_HEIGHT = 360;
 export const OverlapMapSection = memo(function OverlapMapSection({
   matchingEvents,
   rulers,
+  eras = [],
   branches,
   activeBranches,
   yearFrom,
@@ -199,6 +203,28 @@ export const OverlapMapSection = memo(function OverlapMapSection({
     () => Math.max(1, ...globalDensityBins.map((b) => b.totalCount)),
     [globalDensityBins],
   );
+
+  // Непрерывный спарклайн плотности и границы макроэпох для фонового трека скраббера (ADR-020)
+  const globalSparkline = useMemo(() => {
+    if (globalDensityBins.length === 0) return { linePath: '', areaPath: '' };
+    const pts = globalDensityBins.map((b, idx) => {
+      const x = ((idx + 0.5) / globalDensityBins.length) * 100;
+      const ratio = b.totalCount / maxGlobalCount;
+      const y = Number((22 - Math.max(0.06, ratio) * 19).toFixed(2));
+      return { x: Number(x.toFixed(2)), y };
+    });
+    const linePath = `M 0 ${pts[0].y} ` + pts.map((p) => `L ${p.x} ${p.y}`).join(' ') + ` L 100 ${pts[pts.length - 1].y}`;
+    const areaPath = `${linePath} L 100 24 L 0 24 Z`;
+    return { linePath, areaPath };
+  }, [globalDensityBins, maxGlobalCount]);
+
+  const globalEraBoundaryTicks = useMemo(() => {
+    if (!eras || eras.length === 0) return [];
+    return resolveMacroEras(eras)
+      .slice(1)
+      .map((era) => ({ id: era.id, year: era.startYear, title: era.displayShortTitle }))
+      .filter((t) => t.year > minYear && t.year < maxYear);
+  }, [eras, minYear, maxYear]);
 
   // Локальная гистограмма плотности для выбранного окна (вычисляется только при раскрытой карте)
   const densityBins = useMemo(
@@ -1242,6 +1268,34 @@ export const OverlapMapSection = memo(function OverlapMapSection({
           ref={scrubberTrackRef}
           className={`relative ${isExpanded ? 'h-12' : 'h-10'} rounded-xl bg-slate-900/95 border border-slate-800 select-none overflow-hidden`}
         >
+          {/* Фоновый спарклайн плотности и засечки макроэпох (ADR-020) */}
+          {globalSparkline.linePath && (
+            <svg
+              viewBox="0 0 100 24"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              className="absolute inset-x-0 bottom-4 top-1.5 w-full h-[calc(100%-1.375rem)] pointer-events-none"
+            >
+              <path d={globalSparkline.areaPath} fill="rgba(245, 158, 11, 0.10)" />
+              <path
+                d={globalSparkline.linePath}
+                fill="none"
+                stroke="rgba(251, 191, 36, 0.48)"
+                strokeWidth="0.9"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          )}
+
+          {globalEraBoundaryTicks.map((tick) => (
+            <div
+              key={`era-tick-${tick.id}`}
+              style={{ left: `${toGlobalPct(tick.year)}%` }}
+              title={`${tick.title} (${tick.year} г.)`}
+              className="absolute top-0 bottom-4 border-l border-dashed border-amber-400/25 pointer-events-none"
+            />
+          ))}
+
           {/* Фоновая глобальная гистограмма плотности */}
           <div className="absolute inset-x-0 bottom-4 top-1.5 flex items-end gap-[2px] px-1">
             {globalDensityBins.map((bin) => {

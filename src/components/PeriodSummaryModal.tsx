@@ -22,6 +22,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { SourcesApparatusSection } from './AcademicCitationBar';
 import { DossierModalHeader } from './DossierModalHeader';
+import { buildCanonicalDeepLink } from '../utils/citation';
 import { downloadMarkdownFile, formatRulerDossierToMarkdown } from '../utils/markdownExport';
 import { RulerKinshipSection } from './RulerKinshipSection';
 import {
@@ -502,6 +503,9 @@ export function PeriodSummaryModal({
         <DossierModalHeader
           lastHistoryItem={lastHistoryItem}
           onNavigateBack={onNavigateBack}
+          shareUrl={buildCanonicalDeepLink('ruler', ruler.id)}
+          shareLinkTitle="Скопировать прямую ссылку на досье правителя"
+          shareLinkAriaLabel="Скопировать прямую ссылку на досье правителя"
           onExportMarkdown={() => {
             const { filename, content } = formatRulerDossierToMarkdown(summary, branches);
             downloadMarkdownFile(filename, content);

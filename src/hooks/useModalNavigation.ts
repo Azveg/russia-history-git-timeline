@@ -10,7 +10,7 @@ import type {
   RulerPeriod,
   SyncManifest,
 } from '../types/timeline';
-import { parseWindowRangeParam, resolveUrlYearRange } from './useTimelineUrlSync';
+import { parseComparePairParam, parseWindowRangeParam, resolveUrlYearRange } from './useTimelineUrlSync';
 
 export type ActiveModalState =
   | { type: 'NONE' }
@@ -71,6 +71,10 @@ export function useModalNavigation({
     if (initialWindowRange) {
       return { type: 'WINDOW', from: initialWindowRange.from, to: initialWindowRange.to };
     }
+    const initialComparePair = parseComparePairParam(initialParams.get('compare'));
+    if (initialComparePair) {
+      return { type: 'COMPARE', pair: initialComparePair };
+    }
     return { type: 'NONE' };
   });
   const [modalHistory, setModalHistory] = useState<ModalHistoryItem[]>([]);
@@ -123,12 +127,14 @@ export function useModalNavigation({
       personKey,
       eraId,
       windowRange,
+      comparePair,
     }: {
       cardId: string | null;
       rulerId: string | null;
       personKey: string | null;
       eraId: string | null;
       windowRange: { from: number; to: number } | null;
+      comparePair?: { left: ComparisonTarget; right: ComparisonTarget } | null;
     }) => {
       if (cardId) {
         setActiveModal({ type: 'CARD', cardId });
@@ -140,13 +146,16 @@ export function useModalNavigation({
         setActiveModal({ type: 'ERA', eraId });
       } else if (windowRange) {
         setActiveModal({ type: 'WINDOW', from: windowRange.from, to: windowRange.to });
+      } else if (comparePair) {
+        setActiveModal({ type: 'COMPARE', pair: comparePair });
       } else {
         setActiveModal((prev) =>
           prev.type === 'CARD' ||
           prev.type === 'REIGN' ||
           prev.type === 'PERSON' ||
           prev.type === 'ERA' ||
-          prev.type === 'WINDOW'
+          prev.type === 'WINDOW' ||
+          prev.type === 'COMPARE'
             ? { type: 'NONE' }
             : prev,
         );
@@ -214,6 +223,7 @@ export function useModalNavigation({
     if (activeEraObj) return `${activeEraObj.title} (${activeEraObj.period})`;
     if (activePersonObj) return activePersonObj.displayName;
     if (activeWindowRange) return `Срез ${activeWindowRange.from}–${activeWindowRange.to} гг.`;
+    if (activeComparePair) return 'Сравнение периодов и правлений';
     if (activeTracerEvent) return `Цепочка: ${activeTracerEvent.title}`;
     return null;
   }, [
@@ -222,6 +232,7 @@ export function useModalNavigation({
     activeEraObj,
     activePersonObj,
     activeWindowRange,
+    activeComparePair,
     activeTracerEvent,
   ]);
 

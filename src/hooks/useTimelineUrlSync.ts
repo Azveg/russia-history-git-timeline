@@ -9,7 +9,15 @@ import {
 } from '../engine/layout/adaptiveOverlapScale';
 import { parseMacroRegionParam } from '../engine/regionFilter';
 import { serializeBranchSelection, type BranchSelection } from '../engine/layout/branchSelection';
-import type { ExactJdnWindow, MacroRegionId } from '../types/timeline';
+import type {
+  BranchPairFilter,
+  CausalChainMode,
+  ComparisonTarget,
+  ExactJdnWindow,
+  MacroRegionId,
+  TracedChainFilter,
+} from '../types/timeline';
+import type { TimelineDisplayMode } from '../components/timeline/timelineChronicleModel';
 import { syncSeoPageUrls } from '../utils/seoMeta';
 
 export interface TimelineUrlModalState {
@@ -18,6 +26,7 @@ export interface TimelineUrlModalState {
   activePersonModalKey: string | null;
   activeEraModalId: string | null;
   activeWindowModalRange: { from: number; to: number } | null;
+  activeComparePair?: { left: ComparisonTarget; right: ComparisonTarget } | null;
 }
 
 export interface UseTimelineUrlSyncOptions extends TimelineUrlModalState {
@@ -26,6 +35,10 @@ export interface UseTimelineUrlSyncOptions extends TimelineUrlModalState {
   exactDateRange?: ExactJdnWindow | null;
   searchQuery: string;
   selectedMacroRegion?: MacroRegionId;
+  selectedSyncTag?: string | null;
+  branchPairFilter?: BranchPairFilter | null;
+  tracedChainFilter?: TracedChainFilter | null;
+  displayMode?: TimelineDisplayMode;
   activeCampaignId?: string | null;
   activeDocumentTitle?: string | null;
   branchSelection: BranchSelection;
@@ -34,14 +47,19 @@ export interface UseTimelineUrlSyncOptions extends TimelineUrlModalState {
   setExactDateRange?: Dispatch<SetStateAction<ExactJdnWindow | null>>;
   setSearchQuery: Dispatch<SetStateAction<string>>;
   setSelectedMacroRegion?: Dispatch<SetStateAction<MacroRegionId>>;
+  setSelectedSyncTag?: Dispatch<SetStateAction<string | null>>;
+  setBranchPairFilter?: Dispatch<SetStateAction<BranchPairFilter | null>>;
+  setDisplayMode?: Dispatch<SetStateAction<TimelineDisplayMode>>;
   restoreBranchSelection: (value: string | null) => void;
   onPopCampaignFromUrl?: (campaignId: string | null) => void;
+  onPopTracedChainFromUrl?: (rawChain: string | null) => void;
   onPopModalFromUrl: (next: {
     cardId: string | null;
     rulerId: string | null;
     personKey: string | null;
     eraId: string | null;
     windowRange: { from: number; to: number } | null;
+    comparePair?: { left: ComparisonTarget; right: ComparisonTarget } | null;
   }) => void;
 }
 
@@ -110,6 +128,93 @@ export function parseWindowRangeParam(raw: string | null): { from: number; to: n
   return { from, to };
 }
 
+export function serializeComparisonTarget(target: ComparisonTarget): string {
+  if (target.kind === 'ruler') return `ruler:${target.rulerId}`;
+  if (target.kind === 'era') return `era:${target.eraId}`;
+  return `window:${target.from}-${target.to}`;
+}
+
+export function parseComparisonTargetParam(raw: string | null | undefined): ComparisonTarget | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('ruler:')) {
+    const rulerId = trimmed.slice('ruler:'.length).trim();
+    return rulerId ? { kind: 'ruler', rulerId } : null;
+  }
+  if (trimmed.startsWith('era:')) {
+    const eraId = trimmed.slice('era:'.length).trim();
+    return eraId ? { kind: 'era', eraId } : null;
+  }
+  if (trimmed.startsWith('window:')) {
+    const range = parseWindowRangeParam(trimmed.slice('window:'.length));
+    return range ? { kind: 'window', from: range.from, to: range.to } : null;
+  }
+  return null;
+}
+
+export function serializeComparePairParam(pair: {
+  left: ComparisonTarget;
+  right: ComparisonTarget;
+}): string {
+  return `${serializeComparisonTarget(pair.left)}~${serializeComparisonTarget(pair.right)}`;
+}
+
+export function parseComparePairParam(raw: string | null | undefined): {
+  left: ComparisonTarget;
+  right: ComparisonTarget;
+} | null {
+  if (!raw) return null;
+  const parts = raw.split('~');
+  if (parts.length !== 2) return null;
+  const left = parseComparisonTargetParam(parts[0]);
+  const right = parseComparisonTargetParam(parts[1]);
+  if (!left || !right) return null;
+  return { left, right };
+}
+
+export function serializeBranchPairParam(pair: BranchPairFilter | null | undefined): string | null {
+  if (!pair?.branchA || !pair?.branchB || pair.branchA === pair.branchB) return null;
+  return `${pair.branchA}~${pair.branchB}`;
+}
+
+export function parseBranchPairParam(raw: string | null | undefined): BranchPairFilter | null {
+  if (!raw) return null;
+  const parts = raw.split('~').map((s) => s.trim()).filter(Boolean);
+  if (parts.length !== 2 || parts[0] === parts[1]) return null;
+  return { branchA: parts[0], branchB: parts[1] };
+}
+
+export function serializeTracedChainParam(chain: TracedChainFilter | null | undefined): string | null {
+  if (!chain?.rootEventId) return null;
+  return chain.mode === 'all_links' ? `${chain.rootEventId}~all_links` : chain.rootEventId;
+}
+
+export function parseTracedChainParam(raw: string | null | undefined): {
+  rootEventId: string;
+  mode: CausalChainMode;
+} | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const [rootEventId, rawMode] = trimmed.split('~');
+  if (!rootEventId?.trim()) return null;
+  const mode: CausalChainMode = rawMode === 'all_links' ? 'all_links' : 'causal_only';
+  return { rootEventId: rootEventId.trim(), mode };
+}
+
+export function buildCompareDeepLink(pair: {
+  left: ComparisonTarget;
+  right: ComparisonTarget;
+}): string {
+  const baseUrl =
+    typeof window !== 'undefined' && window.location?.origin
+      ? `${window.location.origin}${window.location.pathname}`
+      : '/';
+  const params = new URLSearchParams();
+  params.set('compare', serializeComparePairParam(pair));
+  return `${baseUrl}?${params.toString()}`;
+}
+
 export function safelyReplaceUrlState(nextUrl: string): boolean {
   try {
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
@@ -130,6 +235,10 @@ export function useTimelineUrlSync({
   exactDateRange = null,
   searchQuery,
   selectedMacroRegion = 'all',
+  selectedSyncTag = null,
+  branchPairFilter = null,
+  tracedChainFilter = null,
+  displayMode = 'graph',
   activeCampaignId = null,
   activeDocumentTitle,
   activeCardId,
@@ -137,14 +246,19 @@ export function useTimelineUrlSync({
   activePersonModalKey,
   activeEraModalId,
   activeWindowModalRange,
+  activeComparePair = null,
   branchSelection,
   setYearFrom,
   setYearTo,
   setExactDateRange,
   setSearchQuery,
   setSelectedMacroRegion,
+  setSelectedSyncTag,
+  setBranchPairFilter,
+  setDisplayMode,
   restoreBranchSelection,
   onPopCampaignFromUrl,
+  onPopTracedChainFromUrl,
   onPopModalFromUrl,
 }: UseTimelineUrlSyncOptions): void {
   useEffect(() => {
@@ -170,6 +284,20 @@ export function useTimelineUrlSync({
         params.delete('region');
       }
 
+      if (selectedSyncTag?.trim()) params.set('tag', selectedSyncTag.trim());
+      else params.delete('tag');
+
+      const pairParam = serializeBranchPairParam(branchPairFilter);
+      if (pairParam) params.set('pair', pairParam);
+      else params.delete('pair');
+
+      const chainParam = serializeTracedChainParam(tracedChainFilter);
+      if (chainParam) params.set('chain', chainParam);
+      else params.delete('chain');
+
+      if (displayMode === 'chronicle') params.set('view', 'chronicle');
+      else params.delete('view');
+
       if (activeCampaignId) params.set('campaign', activeCampaignId);
       else params.delete('campaign');
 
@@ -191,6 +319,12 @@ export function useTimelineUrlSync({
         params.delete('window');
       }
 
+      if (activeComparePair) {
+        params.set('compare', serializeComparePairParam(activeComparePair));
+      } else {
+        params.delete('compare');
+      }
+
       const branchParam = serializeBranchSelection(branchSelection);
       if (branchParam) params.set('branches', branchParam);
       else params.delete('branches');
@@ -208,6 +342,10 @@ export function useTimelineUrlSync({
     exactDateRange,
     searchQuery,
     selectedMacroRegion,
+    selectedSyncTag,
+    branchPairFilter,
+    tracedChainFilter,
+    displayMode,
     activeCampaignId,
     activeDocumentTitle,
     activeCardId,
@@ -215,6 +353,7 @@ export function useTimelineUrlSync({
     activePersonModalKey,
     activeEraModalId,
     activeWindowModalRange,
+    activeComparePair,
     branchSelection,
   ]);
 
@@ -230,8 +369,21 @@ export function useTimelineUrlSync({
       if (setSelectedMacroRegion) {
         setSelectedMacroRegion(parseMacroRegionParam(params.get('region')));
       }
+      if (setSelectedSyncTag) {
+        const rawTag = params.get('tag')?.trim();
+        setSelectedSyncTag(rawTag || null);
+      }
+      if (setBranchPairFilter) {
+        setBranchPairFilter(parseBranchPairParam(params.get('pair')));
+      }
+      if (setDisplayMode) {
+        setDisplayMode(params.get('view') === 'chronicle' ? 'chronicle' : 'graph');
+      }
       if (onPopCampaignFromUrl) {
         onPopCampaignFromUrl(params.get('campaign'));
+      }
+      if (onPopTracedChainFromUrl) {
+        onPopTracedChainFromUrl(params.get('chain'));
       }
 
       onPopModalFromUrl({
@@ -240,6 +392,7 @@ export function useTimelineUrlSync({
         personKey: params.get('person'),
         eraId: params.get('era'),
         windowRange: parseWindowRangeParam(params.get('window')),
+        comparePair: parseComparePairParam(params.get('compare')),
       });
 
       restoreBranchSelection(params.get('branches'));
@@ -254,8 +407,12 @@ export function useTimelineUrlSync({
     setExactDateRange,
     setSearchQuery,
     setSelectedMacroRegion,
+    setSelectedSyncTag,
+    setBranchPairFilter,
+    setDisplayMode,
     restoreBranchSelection,
     onPopCampaignFromUrl,
+    onPopTracedChainFromUrl,
     onPopModalFromUrl,
   ]);
 }

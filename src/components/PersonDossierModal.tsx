@@ -10,7 +10,7 @@ import {
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { isEventBranchActive, resolveBranchCategory } from '../engine/timelineEngine';
-import { aggregatePersonSources } from '../utils/citation';
+import { aggregatePersonSources, buildCanonicalDeepLink } from '../utils/citation';
 import { SourcesApparatusSection } from './AcademicCitationBar';
 import { DossierModalHeader } from './DossierModalHeader';
 import { downloadMarkdownFile, formatPersonDossierToMarkdown } from '../utils/markdownExport';
@@ -173,6 +173,9 @@ export function PersonDossierModal({
           lastHistoryItem={lastHistoryItem}
           onNavigateBack={onNavigateBack}
           backButtonTone="slate"
+          shareUrl={buildCanonicalDeepLink('person', dossier.key)}
+          shareLinkTitle="Скопировать прямую ссылку на досье деятеля"
+          shareLinkAriaLabel="Скопировать прямую ссылку на досье деятеля"
           onExportMarkdown={() => {
             const { filename, content } = formatPersonDossierToMarkdown(dossier, branches);
             downloadMarkdownFile(filename, content);

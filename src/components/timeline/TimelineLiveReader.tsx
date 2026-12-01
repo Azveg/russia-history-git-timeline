@@ -16,7 +16,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Fragment, memo, useEffect, useMemo, useState } from 'react';
+import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useDossierTabs } from '../../hooks/useDossierTabs';
 import type {
   BranchDefinition,
@@ -94,6 +94,7 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
   const [activeTab, setActiveTab] = useState<ReaderTabId>('essence');
   const { handleTabKeyDown, tabProps, panelProps } = useDossierTabs(activeTab);
   const [visibleConcurrentCount, setVisibleConcurrentCount] = useState(8);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     setVisibleConcurrentCount(8);
@@ -139,6 +140,28 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
 
   return (
     <section
+      onTouchStart={(eventTouch) => {
+        if (variant !== 'sheet' || eventTouch.touches.length !== 1) return;
+        const touch = eventTouch.touches[0];
+        touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+      }}
+      onTouchEnd={(eventTouch) => {
+        if (variant !== 'sheet' || !touchStartRef.current || eventTouch.changedTouches.length !== 1) {
+          touchStartRef.current = null;
+          return;
+        }
+        const touch = eventTouch.changedTouches[0];
+        const dx = touch.clientX - touchStartRef.current.x;
+        const dy = touch.clientY - touchStartRef.current.y;
+        touchStartRef.current = null;
+        if (Math.abs(dx) >= 56 && Math.abs(dy) <= 40 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0 && hasNext) {
+            onStep(1);
+          } else if (dx > 0 && hasPrev) {
+            onStep(-1);
+          }
+        }
+      }}
       onKeyDown={(event) => {
         const target = event.target;
         if (event.defaultPrevented || event.ctrlKey || event.metaKey ||

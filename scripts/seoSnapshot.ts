@@ -194,9 +194,9 @@ export function collectRepositorySnapshot(rootDir: string): RepositorySnapshot {
   }>(manifestPath);
 
   const minYear = manifest?.timeAxis?.minYear ?? 862;
-  const maxYear = manifest?.timeAxis?.maxYear ?? 2019;
+  const maxYear = manifest?.timeAxis?.maxYear ?? 2000;
   const projectTitle =
-    manifest?.project ?? 'История России и мира: синхронная хронология (862–2019)';
+    manifest?.project ?? 'История России и мира: синхронная хронология (862–2000)';
   const schemaVersion = manifest?.schemaVersion ?? '2.3.0';
 
   const macroEras: SnapshotMacroEra[] = (manifest?.macroEras ?? []).map((era) => ({

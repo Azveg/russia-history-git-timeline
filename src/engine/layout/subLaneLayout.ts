@@ -625,7 +625,8 @@ export function computeBranchPresetMap(
         b.id === 'MAIN_RULERS' ||
         b.id === 'WAR_CONTINENTAL' ||
         b.id === 'REFORMS_ECO' ||
-        b.id === 'DIPLOMACY_TREATIES';
+        b.id === 'DIPLOMACY_TREATIES' ||
+        b.id === 'WORLD_GEOPOLITICS';
     } else if (presetId === 'rulers_wars') {
       next[b.id] = cat === 'rulers' || cat === 'military' || b.id === 'DIPLOMACY_TREATIES';
     } else if (presetId === 'culture_science') {

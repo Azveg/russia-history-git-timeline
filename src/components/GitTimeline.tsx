@@ -120,6 +120,8 @@ interface GitTimelineProps {
   activeCampaignId?: string | null;
   onOpenCampaign?: (campaignId: string) => void;
   onOpenCausalTracer?: (eventId: string) => void;
+  displayMode?: TimelineDisplayMode;
+  onChangeDisplayMode?: (mode: TimelineDisplayMode) => void;
 }
 
 interface HoveredCardTooltipState {
@@ -238,6 +240,8 @@ export const GitTimeline = memo(function GitTimeline({
   activeCampaignId = null,
   onOpenCampaign,
   onOpenCausalTracer,
+  displayMode: controlledDisplayMode,
+  onChangeDisplayMode,
 }: GitTimelineProps) {
   const isDesktopGraph = useIsSmUp();
   const streamContainerRef = useRef<HTMLDivElement | null>(null);
@@ -249,7 +253,17 @@ export const GitTimeline = memo(function GitTimeline({
   const localJumpTimerRef = useRef<number | null>(null);
   const pendingScrollDomIdRef = useRef<string | null>(null);
 
-  const [displayMode, setDisplayMode] = useState<TimelineDisplayMode>('graph');
+  const [internalDisplayMode, setInternalDisplayMode] = useState<TimelineDisplayMode>('graph');
+  const displayMode = controlledDisplayMode ?? internalDisplayMode;
+  const setDisplayMode = useCallback(
+    (nextMode: TimelineDisplayMode) => {
+      if (controlledDisplayMode === undefined) {
+        setInternalDisplayMode(nextMode);
+      }
+      onChangeDisplayMode?.(nextMode);
+    },
+    [controlledDisplayMode, onChangeDisplayMode],
+  );
   const [chronicleSphere, setChronicleSphere] = useState<ChronicleSphereFilter>('all');
   const [collapsedChronicleEras, setCollapsedChronicleEras] = useState<Record<string, boolean>>({});
   const [pendingChronicleEventId, setPendingChronicleEventId] = useState<string | null>(null);

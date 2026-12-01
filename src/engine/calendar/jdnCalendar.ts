@@ -352,7 +352,7 @@ export function detectAxisResolution(yearFrom: number, yearTo: number): AxisReso
 }
 
 export function resolveMacroEra(era: MacroEra, idx = 0): ResolvedMacroEra {
-  const parsed = parseEventYears(era.period || '862–2019');
+  const parsed = parseEventYears(era.period || '862–2000');
   const startYear = typeof era.startYear === 'number' ? era.startYear : parsed.startYear;
   const endYear = typeof era.endYear === 'number' ? era.endYear : parsed.endYear;
 

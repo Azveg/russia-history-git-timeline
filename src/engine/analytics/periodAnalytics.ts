@@ -36,6 +36,7 @@ import type {
 import {
   detectAxisResolution,
   doesIntervalBelongToEra,
+  isBiographyNode,
   isHistoricalEventNode,
   isLiteraryWorkNode,
   isScienceDiscoveryNode,
@@ -230,6 +231,8 @@ export function computeTimelineYearBounds(
   });
 
   enrichedEvents.forEach((ev) => {
+    // Годы жизни и кончины биографических карточек (например, 2001–2019) не должны растягивать событийную ось (ADR-019)
+    if (isBiographyNode(ev)) return;
     if (ev.startYear < minYear) minYear = ev.startYear;
     if (ev.endYear > maxYear) maxYear = ev.endYear;
   });

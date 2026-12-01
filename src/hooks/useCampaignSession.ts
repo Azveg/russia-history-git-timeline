@@ -5,14 +5,17 @@ import {
   findCampaignPackById,
   getCampaignBranches,
   getCampaignEntryFilterDefaults,
+  traceCausalChain,
   type CampaignReturnSnapshot,
 } from '../engine/timelineEngine';
+import { parseTracedChainParam } from './useTimelineUrlSync';
 import type {
   BranchDefinition,
   BranchPairFilter,
   CampaignPackRegistryEntry,
   CausalChainMode,
   CausalChainResult,
+  EnrichedEvent,
   ExactJdnWindow,
   MacroRegionId,
   SyncLinkTypeFilter,
@@ -25,6 +28,7 @@ export interface UseCampaignSessionOptions {
   manifestReady: boolean;
   campaignPacks: CampaignPackRegistryEntry[];
   branches: BranchDefinition[];
+  enrichedEvents?: EnrichedEvent[];
   loadedCampaignIds: string[];
   failedCampaignIds: string[];
   loadingCampaignId: string | null;
@@ -73,6 +77,7 @@ export function useCampaignSession({
   manifestReady,
   campaignPacks,
   branches,
+  enrichedEvents = [],
   loadedCampaignIds,
   failedCampaignIds,
   loadingCampaignId,
@@ -122,8 +127,39 @@ export function useCampaignSession({
   const [campaignEnabledBranchIds, setCampaignEnabledBranchIds] = useState<string[] | null>(null);
   const [includeAtlasContext, setIncludeAtlasContext] = useState(false);
   const [tracedChainFilter, setTracedChainFilter] = useState<TracedChainFilter | null>(null);
+  const [pendingChainSpec, setPendingChainSpec] = useState<{
+    rootEventId: string;
+    mode: CausalChainMode;
+  } | null>(() => parseTracedChainParam(initialParams.get('chain')));
   const campaignReturnSnapshotRef = useRef<CampaignReturnSnapshot | null>(null);
   const hasAppliedInitialCampaignWindowRef = useRef(false);
+
+  useEffect(() => {
+    if (!manifestReady || !pendingChainSpec || enrichedEvents.length === 0 || branches.length === 0) {
+      return;
+    }
+    const result = traceCausalChain(pendingChainSpec.rootEventId, enrichedEvents, branches, {
+      mode: pendingChainSpec.mode,
+      activeCampaignPackId: activeCampaignId,
+    });
+    if (!result) return;
+    setPendingChainSpec(null);
+    setFocusedEventId(null);
+    setTracedChainFilter({
+      rootEventId: result.root.id,
+      rootTitle: result.root.title,
+      eventIds: new Set(result.allEventIds),
+      distanceMap: new Map(result.distanceMap),
+      mode: pendingChainSpec.mode,
+    });
+  }, [
+    manifestReady,
+    pendingChainSpec,
+    enrichedEvents,
+    branches,
+    activeCampaignId,
+    setFocusedEventId,
+  ]);
 
   const activeCampaignPack = useMemo(
     () => findCampaignPackById(campaignPacks, activeCampaignId),
@@ -168,6 +204,16 @@ export function useCampaignSession({
     setCampaignEnabledBranchIds(null);
     setIncludeAtlasContext(false);
     setTracedChainFilter(null);
+  }, []);
+
+  const handlePopTracedChainFromUrl = useCallback((rawChain: string | null) => {
+    const parsed = parseTracedChainParam(rawChain);
+    if (!parsed) {
+      setPendingChainSpec(null);
+      setTracedChainFilter(null);
+      return;
+    }
+    setPendingChainSpec(parsed);
   }, []);
 
   function handleOpenCampaign(campaignId: string) {
@@ -334,6 +380,7 @@ export function useCampaignSession({
     activeCampaignPack,
     activeCampaignBranches,
     handlePopCampaignFromUrl,
+    handlePopTracedChainFromUrl,
     handleOpenCampaign,
     handleExitCampaign,
     handleToggleAtlasContext,

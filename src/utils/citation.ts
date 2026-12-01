@@ -17,7 +17,7 @@ export interface AggregatedSourceEntry extends SourceEntry {
   originCardId?: string;
 }
 
-const ATLAS_PUBLICATION_TITLE = 'Исторический атлас-хронограф России и мира (862–2019)';
+const ATLAS_PUBLICATION_TITLE = 'Исторический атлас-хронограф России и мира (862–2000)';
 const ATLAS_DB_VERSION = '2.3.0';
 
 const CYRILLIC_TRANSLIT: Record<string, string> = {

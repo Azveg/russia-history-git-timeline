@@ -192,10 +192,10 @@ describe('Enterprise UAT / GitHub Pages acceptance fixes (ADR-018)', () => {
     expect(ww1CoreAfter.concurrentEvents.some((e) => e.detailScope === 'campaign')).toBe(false);
   });
 
-  it('P1-05: aligns manifest and SEO metadata to 862–2019 (v2.3.0) and generates rich XML sitemap', () => {
+  it('P1-05: aligns manifest and SEO metadata to 862–2000 (v2.3.0, ADR-019) and generates rich XML sitemap', () => {
     const snapshot = collectRepositorySnapshot(ROOT_DIR);
     expect(snapshot.minYear).toBe(862);
-    expect(snapshot.maxYear).toBe(2019);
+    expect(snapshot.maxYear).toBe(2000);
     expect(snapshot.schemaVersion).toBe('2.3.0');
     expect(snapshot.campaignIds).toContain('ww1');
 

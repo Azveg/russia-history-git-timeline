@@ -98,7 +98,7 @@ import {
 import { useCampaignSession } from './hooks/useCampaignSession';
 import { useModalNavigation } from './hooks/useModalNavigation';
 import { useTimelineData } from './hooks/useTimelineData';
-import { useTimelineUrlSync } from './hooks/useTimelineUrlSync';
+import { parseBranchPairParam, useTimelineUrlSync } from './hooks/useTimelineUrlSync';
 import { useZoomWindow } from './hooks/useZoomWindow';
 import type {
   BranchDefinition,
@@ -112,6 +112,7 @@ import type {
   SpanPreset,
   SyncLinkTypeFilter,
   SyncTagOption,
+  TimelineDisplayMode,
   TimeScaleMode,
 } from './types/timeline';
 import { preserveViewportScrollAnchor } from './utils/scrollIsolation';
@@ -195,11 +196,16 @@ export default function App() {
   );
 
   const [selectedPersonKey, setSelectedPersonKey] = useState<string | null>(null);
-  const [selectedSyncTag, setSelectedSyncTag] = useState<string | null>(null);
+  const [selectedSyncTag, setSelectedSyncTag] = useState<string | null>(() => {
+    const raw = initialParams.get('tag')?.trim();
+    return raw || null;
+  });
   const [selectedMacroRegion, setSelectedMacroRegion] = useState<MacroRegionId>(() =>
     parseMacroRegionParam(initialParams.get('region')),
   );
-  const [branchPairFilter, setBranchPairFilter] = useState<BranchPairFilter | null>(null);
+  const [branchPairFilter, setBranchPairFilter] = useState<BranchPairFilter | null>(() =>
+    parseBranchPairParam(initialParams.get('pair')),
+  );
   const [auditUnlinkedMode, setAuditUnlinkedMode] = useState(false);
   const [onlyWithSyncLinks, setOnlyWithSyncLinks] = useState(false);
   const [syncLinkTypeFilter, setSyncLinkTypeFilter] = useState<SyncLinkTypeFilter>('all');
@@ -207,6 +213,9 @@ export default function App() {
   const [cardDensity, setCardDensity] = useState<CardDensity>('detailed');
   const [timeScaleMode, setTimeScaleMode] = useState<TimeScaleMode>(() =>
     initialParams.get('scale') === 'proportional' ? 'proportional' : 'compact',
+  );
+  const [displayMode, setDisplayMode] = useState<TimelineDisplayMode>(() =>
+    initialParams.get('view') === 'chronicle' ? 'chronicle' : 'graph',
   );
   const [focusedEventId, setFocusedEventId] = useState<string | null>(null);
   const [focusScope, setFocusScope] = useState<FocusScope>('sync_only');
@@ -379,6 +388,7 @@ export default function App() {
     handleToggleAtlasContext,
     handleApplyTracedChain,
     handleClearTracedChain,
+    handlePopTracedChainFromUrl,
     handleToggleCampaignBranch,
     handleEnableAllCampaignBranches,
     resetCampaignSessionState,
@@ -387,6 +397,7 @@ export default function App() {
     manifestReady,
     campaignPacks,
     branches,
+    enrichedEvents,
     loadedCampaignIds,
     failedCampaignIds,
     loadingCampaignId,
@@ -446,7 +457,8 @@ export default function App() {
         initialParams.get('ruler') ||
         initialParams.get('person') ||
         initialParams.get('era') ||
-        initialParams.get('window'),
+        initialParams.get('window') ||
+        initialParams.get('compare'),
     ),
   );
 
@@ -526,7 +538,13 @@ export default function App() {
   useEffect(() => {
     if (
       manifestReady &&
-      (searchQuery.trim() || selectedPersonKey || activeModal.type !== 'NONE' || isCommandPaletteOpen)
+      (searchQuery.trim() ||
+        selectedPersonKey ||
+        selectedSyncTag !== null ||
+        branchPairFilter !== null ||
+        tracedChainFilter !== null ||
+        activeModal.type !== 'NONE' ||
+        isCommandPaletteOpen)
     ) {
       void ensureAllModulesLoaded({ priority: true });
     }
@@ -534,6 +552,9 @@ export default function App() {
     manifestReady,
     searchQuery,
     selectedPersonKey,
+    selectedSyncTag,
+    branchPairFilter,
+    tracedChainFilter,
     activeModal.type,
     isCommandPaletteOpen,
     ensureAllModulesLoaded,
@@ -659,6 +680,10 @@ export default function App() {
     exactDateRange,
     searchQuery,
     selectedMacroRegion,
+    selectedSyncTag,
+    branchPairFilter,
+    tracedChainFilter,
+    displayMode,
     activeCampaignId,
     activeDocumentTitle,
     activeCardId,
@@ -666,14 +691,19 @@ export default function App() {
     activePersonModalKey,
     activeEraModalId,
     activeWindowModalRange,
+    activeComparePair,
     branchSelection,
     setYearFrom,
     setYearTo,
     setExactDateRange,
     setSearchQuery,
     setSelectedMacroRegion,
+    setSelectedSyncTag,
+    setBranchPairFilter,
+    setDisplayMode,
     restoreBranchSelection,
     onPopCampaignFromUrl: handlePopCampaignFromUrl,
+    onPopTracedChainFromUrl: handlePopTracedChainFromUrl,
     onPopModalFromUrl: handlePopModalFromUrl,
   });
 
@@ -2159,6 +2189,7 @@ export default function App() {
             <OverlapMapSection
               matchingEvents={matchingEvents}
               rulers={rulers}
+              eras={manifest?.macroEras}
               branches={branches}
               activeBranches={effectiveActiveBranches}
               yearFrom={effectiveYearFrom}
@@ -2311,6 +2342,8 @@ export default function App() {
             activeCampaignId={activeCampaignId}
             onOpenCampaign={stableOpenCampaign}
             onOpenCausalTracer={handleOpenCausalTracer}
+            displayMode={displayMode}
+            onChangeDisplayMode={setDisplayMode}
           />
         )}
       </main>

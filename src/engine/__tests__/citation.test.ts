@@ -21,7 +21,7 @@ describe('citation — GOST R 7.0.100-2018 & BibTeX academic citation formatting
     );
 
     expect(gost).toContain('Губернская реформа Екатерины II (1775). — Текст : электронный');
-    expect(gost).toContain('862–2019');
+    expect(gost).toContain('862–2000');
     expect(gost).toContain('Версия БД 2.3.0');
     expect(gost).toContain('Раздел: Экономика и реформы');
     expect(gost).toContain('?card=1775-reform-guberniya');

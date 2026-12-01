@@ -611,6 +611,7 @@ const CORE_INITIAL_MODULE_PATHS = new Set<string>([
   'data/wars.json',
   'data/economics.json',
   'data/diplomacy.json',
+  'data/world.json',
 ]);
 
 export function countExpectedLeafBranchesFromManifest(manifest: SyncManifest | null): number {
@@ -936,7 +937,7 @@ async function loadRepositoryBootstrap(): Promise<RepositoryBootstrapState> {
     schemaVersion: cacheVersion,
     timeAxis: rawManifest.timeAxis || {
       minYear: 862,
-      maxYear: 2019,
+      maxYear: 2000,
       resolution: 'adaptive_year_month_day',
       overlapRule: 'inclusive_interval',
     },

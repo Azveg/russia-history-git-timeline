@@ -162,8 +162,15 @@ function generateCatalogMarkdown() {
       for (const rawNode of parsed.nodes) {
         if (!isPlainObject(rawNode) || typeof rawNode.id !== 'string' || !rawNode.title) continue;
         const { startYear, endYear } = parseYears(rawNode);
-        if (startYear < minYear) minYear = startYear;
-        if (endYear > maxYear) maxYear = endYear;
+        const taskStr = typeof rawNode.task === 'string' ? rawNode.task : '';
+        const isBio =
+          taskStr.endsWith('_BIO') ||
+          taskStr.startsWith('PEOPLE_') ||
+          taskStr.startsWith('PERSONS_');
+        if (!isBio) {
+          if (startYear < minYear) minYear = startYear;
+          if (endYear > maxYear) maxYear = endYear;
+        }
 
         if (Array.isArray(rawNode.linksTo)) {
           explicitLinksCount += rawNode.linksTo.length;

@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
+import { buildCompareDeepLink } from '../hooks/useTimelineUrlSync';
 import { DossierModalHeader } from './DossierModalHeader';
 import { downloadMarkdownFile, formatComparisonReportToMarkdown } from '../utils/markdownExport';
 import {
@@ -640,6 +641,9 @@ export function ComparePeriodsModal({
         <DossierModalHeader
           lastHistoryItem={lastHistoryItem}
           onNavigateBack={onNavigateBack}
+          shareUrl={buildCompareDeepLink(comparePair)}
+          shareLinkTitle="Скопировать прямую ссылку на сравнение"
+          shareLinkAriaLabel="Скопировать прямую ссылку на сравнение периодов"
           onExportMarkdown={() => {
             const { filename, content } = formatComparisonReportToMarkdown(report);
             downloadMarkdownFile(filename, content);

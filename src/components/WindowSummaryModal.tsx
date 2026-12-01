@@ -29,6 +29,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { DossierModalHeader } from './DossierModalHeader';
 import { EraAnalyticalProfileSection } from './EraAnalyticalProfileSection';
+import { buildCanonicalDeepLink } from '../utils/citation';
 import { downloadMarkdownFile, formatWindowDossierToMarkdown } from '../utils/markdownExport';
 import {
   ERA_SPHERE_META,
@@ -850,6 +851,9 @@ export function WindowSummaryModal({
         <DossierModalHeader
           lastHistoryItem={lastHistoryItem}
           onNavigateBack={onNavigateBack}
+          shareUrl={buildCanonicalDeepLink('window', `${yearFrom}-${yearTo}`)}
+          shareLinkTitle="Скопировать прямую ссылку на срез окна"
+          shareLinkAriaLabel="Скопировать прямую ссылку на срез окна"
           onExportMarkdown={() => {
             const { filename, content } = formatWindowDossierToMarkdown(summary, branches, {
               includeCampaignDetails,

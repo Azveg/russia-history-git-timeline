@@ -129,8 +129,24 @@ export const FilterPanel = memo(function FilterPanel({
   const [highlightedPersonIdx, setHighlightedPersonIdx] = useState(-1);
   const [draftBranchA, setDraftBranchA] = useState(branchPairFilter?.branchA ?? '');
   const [draftBranchB, setDraftBranchB] = useState(branchPairFilter?.branchB ?? '');
+  const [isWelcomeDismissed, setIsWelcomeDismissed] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage.getItem('atlas-welcome-dismissed-v1') === '1';
+    } catch {
+      return false;
+    }
+  });
   const searchWrapperRef = useRef<HTMLDivElement | null>(null);
   const slicesRailRef = useRef<HTMLDivElement | null>(null);
+
+  const dismissWelcomeStrip = () => {
+    setIsWelcomeDismissed(true);
+    try {
+      window.localStorage.setItem('atlas-welcome-dismissed-v1', '1');
+    } catch {
+      // ignore storage errors in private mode
+    }
+  };
 
   useEffect(() => {
     setDraftBranchA(branchPairFilter?.branchA ?? '');
@@ -417,6 +433,57 @@ export const FilterPanel = memo(function FilterPanel({
           )}
         </div>
       </div>
+
+      {/* Компактная стартовая витрина 3 исследовательских сценариев (скрывается в один клик, ADR-020) */}
+      {!isCampaignMode && !isWelcomeDismissed && isFullRange && !isAdvancedExpanded && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/60 text-2xs font-mono">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+            <span className="text-slate-400 shrink-0">С чего начать:</span>
+            <button
+              type="button"
+              onClick={() => {
+                onSelectYearRange(minYear, maxYear);
+                dismissWelcomeStrip();
+              }}
+              className="px-2 py-1 rounded-md bg-slate-950/80 hover:bg-slate-800 border border-slate-800 text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+            >
+              1. Сквозь века ({minYear}–{maxYear})
+            </button>
+            {primaryHotPreset && (
+              <button
+                type="button"
+                onClick={() => {
+                  dismissWelcomeStrip();
+                  if (onQuickStartHotNode) onQuickStartHotNode(primaryHotPreset);
+                  else onSelectYearRange(primaryHotPreset.from, primaryHotPreset.to);
+                }}
+                className="px-2 py-1 rounded-md bg-amber-500/12 hover:bg-amber-500/22 border border-amber-500/35 text-amber-200 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                2. Узел: {primaryHotPreset.compactLabel}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                dismissWelcomeStrip();
+                onOpenCompareModal();
+              }}
+              className="px-2 py-1 rounded-md bg-sky-500/12 hover:bg-sky-500/22 border border-sky-500/35 text-sky-200 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              3. Сравнить две эпохи
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={dismissWelcomeStrip}
+            aria-label="Скрыть стартовые сценарии"
+            title="Скрыть стартовые сценарии"
+            className="min-w-7 min-h-7 p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Горячие узлы и ряд веков (раскрываются в режиме «Анализ», чтобы не перегружать первый экран) */}
       {!isCampaignMode && isAdvancedExpanded && (

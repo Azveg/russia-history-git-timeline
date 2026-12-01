@@ -42,7 +42,7 @@ describe('ПСИ Академии наук — регрессионная вер
     };
     const gost = formatGostCitation(target, new Date('2026-11-22T12:00:00Z'));
     expect(gost).toContain('— Текст : электронный //');
-    expect(gost).toContain('862–2019');
+    expect(gost).toContain('862–2000');
     expect(gost).toContain('дата обращения: 22.11.2026');
 
     const bibtex = formatBibTeXCitation(target, new Date('2026-11-22T12:00:00Z'));
