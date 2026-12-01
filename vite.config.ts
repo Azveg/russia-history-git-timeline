@@ -1,6 +1,9 @@
-import { buildTimelineModuleIndex } from './scripts/buildTimelineModuleIndex.ts';
+import {
+  buildTimelineModuleIndex,
+  buildTimelinePrebuiltSnapshot,
+  computeDatasetBuildHash,
+} from './scripts/buildTimelineModuleIndex.ts';
 import { buildPages404 } from './scripts/buildPages404.mjs';
-import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
@@ -16,16 +19,10 @@ import {
 
 function computeBuildDataHash(rootDir: string): string {
   const publicDir = path.join(rootDir, 'public');
-  const hash = createHash('sha256');
   const manifestPath = path.join(publicDir, 'data/sync.manifest.json');
-  if (fs.existsSync(manifestPath)) {
-    hash.update(fs.readFileSync(manifestPath, 'utf8'));
-  }
+  const manifestRaw = fs.existsSync(manifestPath) ? fs.readFileSync(manifestPath, 'utf8') : '';
   const index = buildTimelineModuleIndex(publicDir);
-  for (const [file, fileHash] of Object.entries(index.fileHashes ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
-    hash.update(`${file}:${fileHash}\n`);
-  }
-  return hash.digest('hex').slice(0, 12);
+  return index.buildDataHash || computeDatasetBuildHash(manifestRaw, index.fileHashes ?? {});
 }
 
 function resolveBuildSiteUrl(): string {
@@ -65,10 +62,16 @@ function timelineDataModulesIndex(): Plugin {
       });
     },
     generateBundle() {
+      const publicDir = path.join(rootDir, 'public');
       this.emitFile({
         type: 'asset',
         fileName: 'data/modules.index.json',
-        source: JSON.stringify(buildTimelineModuleIndex(path.join(rootDir, 'public'))),
+        source: JSON.stringify(buildTimelineModuleIndex(publicDir)),
+      });
+      this.emitFile({
+        type: 'asset',
+        fileName: 'data/timeline.prebuilt.json',
+        source: JSON.stringify(buildTimelinePrebuiltSnapshot(publicDir)),
       });
     },
   };
@@ -229,6 +232,9 @@ export default defineConfig(({command}) => {
     base: './',
     define: {
       __BUILD_DATA_HASH__: JSON.stringify(buildDataHash),
+    },
+    worker: {
+      format: 'es',
     },
     build: {
       emptyOutDir: true,

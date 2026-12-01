@@ -64,23 +64,16 @@ import {
 } from './engine/regionFilter';
 import {
   buildCampaignBranchMask,
-  buildCommandSearchIndex,
-  buildPersonDossierIndex,
   buildSyncTagIndex,
   buildUnifiedTimelineStream,
   collapseAllParentBranches,
   computeMacroRegionCounts,
-  computeTimelineYearBounds,
   countExpectedLeafBranchesFromManifest,
   doesIntervalBelongToEra,
-  extractBranchesFromStore,
-  extractRulersFromStore,
-  filterEventsForAnalyticsScope,
   findCampaignPackForEvent,
   formatWindowRangeLabel,
   getCoreBranches,
   getDescendantBranchIds,
-  getEnrichedEvents,
   getEventEffectiveEndYear,
   getEventEffectiveStartYear,
   getEventJdnBounds,
@@ -99,6 +92,7 @@ import {
 import { useCampaignSession } from './hooks/useCampaignSession';
 import { useModalNavigation } from './hooks/useModalNavigation';
 import { useTimelineData } from './hooks/useTimelineData';
+import { useTimelineEngineWorker } from './hooks/useTimelineEngineWorker';
 import { parseBranchPairParam, useTimelineUrlSync } from './hooks/useTimelineUrlSync';
 import { useZoomWindow } from './hooks/useZoomWindow';
 import type {
@@ -109,7 +103,6 @@ import type {
   FocusDepth,
   FocusScope,
   MacroRegionId,
-  PersonDossier,
   SpanPreset,
   SyncLinkTypeFilter,
   SyncTagOption,
@@ -117,8 +110,6 @@ import type {
 } from './types/timeline';
 import { preserveViewportScrollAnchor } from './utils/scrollIsolation';
 
-const EMPTY_PERSON_DOSSIERS = new Map<string, PersonDossier>();
-const EMPTY_PERSON_RAW_TO_KEY = new Map<string, string>();
 const EMPTY_SYNC_TAG_OPTIONS: SyncTagOption[] = [];
 
 function mergeMissingCollapsedParents(
@@ -167,10 +158,20 @@ export default function App() {
     isHydrating,
     isRetrying,
     partialLoadWarning,
+    prebuiltSnapshot,
     reloadRepository,
     ensureAllModulesLoaded,
     loadCampaignPack,
   } = useTimelineData({ initialParams });
+
+  const initialModalNeedsPerson = Boolean(
+    initialParams.get('card') ||
+      initialParams.get('ruler') ||
+      initialParams.get('person') ||
+      initialParams.get('era') ||
+      initialParams.get('window') ||
+      initialParams.get('compare'),
+  );
 
   const [isPersonIndexReady, setIsPersonIndexReady] = useState<boolean>(() =>
     Boolean(
@@ -181,6 +182,7 @@ export default function App() {
         initialParams.get('search'),
     ),
   );
+  const [modalNeedsPersonIndex, setModalNeedsPersonIndex] = useState<boolean>(initialModalNeedsPerson);
   const hasInitializedBranchesRef = useRef(false);
 
   const [branchSelection, setBranchSelection] = useState(() =>
@@ -253,10 +255,29 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
-  const branches = useMemo(() => {
-    if (!manifest) return [];
-    return extractBranchesFromStore(manifest, filesMap);
-  }, [manifest, filesMap]);
+  const {
+    branches,
+    rulers,
+    enrichedEvents,
+    coreEnrichedEvents,
+    timelineBounds,
+    personDossiers,
+    personRawToKey,
+    commandSearchIndex,
+    isEngineReady,
+    isEngineComputing,
+    syncSecondaryIndexes,
+  } = useTimelineEngineWorker({
+    manifest,
+    filesMap,
+    campaignPacks,
+    prebuiltSnapshot,
+    initialSecondaryRequest: {
+      activeCampaignId: initialParams.get('campaign')?.trim() || null,
+      computePersonIndex: isPersonIndexReady || initialModalNeedsPerson,
+      computeSearchIndex: false,
+    },
+  });
 
   const expectedTotalBranches = useMemo(
     () => countExpectedLeafBranchesFromManifest(manifest),
@@ -300,41 +321,11 @@ export default function App() {
     }
   }, [branches, isAllBranchesPresetActive]);
 
-  const rulersMetaPath = useMemo(() => {
-    if (!manifest) return null;
-    const rulersMeta = manifest.mountedFiles.find(
-      (m) => m.role === 'trunk' || m.role === 'rulers_branch' || m.fileId === 'rulers',
-    );
-    return rulersMeta && rulersMeta.enabled ? rulersMeta.path : null;
-  }, [manifest]);
-
-  const rulersFile = rulersMetaPath ? filesMap[rulersMetaPath] : undefined;
-
-  const rulers = useMemo(() => {
-    if (!manifest || !rulersMetaPath || !rulersFile) return [];
-    return extractRulersFromStore(manifest, { [rulersMetaPath]: rulersFile });
-  }, [manifest, rulersMetaPath, rulersFile]);
-
-  const enrichedEvents = useMemo(() => {
-    if (!manifest) return [];
-    return getEnrichedEvents(manifest, filesMap, rulers);
-  }, [manifest, filesMap, rulers]);
-
-  const coreEnrichedEvents = useMemo(
-    () => filterEventsForAnalyticsScope(enrichedEvents, { includeCampaignDetails: false }),
-    [enrichedEvents],
-  );
-
   const coreBranches = useMemo(() => getCoreBranches(branches), [branches]);
 
   const resolvedMacroEras = useMemo(
     () => (manifest ? resolveMacroEras(manifest.macroEras) : []),
     [manifest],
-  );
-
-  const timelineBounds = useMemo(
-    () => computeTimelineYearBounds(manifest, rulers, enrichedEvents),
-    [manifest, rulers, enrichedEvents],
   );
 
   const {
@@ -379,6 +370,7 @@ export default function App() {
     includeAtlasContext,
     setIncludeAtlasContext,
     tracedChainFilter,
+    pendingChainSpec,
     setTracedChainFilter,
     activeCampaignPack,
     activeCampaignBranches,
@@ -450,30 +442,11 @@ export default function App() {
   // operate strictly on coreEnrichedEvents so visiting and leaving a campaign never mutates main atlas counts.
   const eventsForPersonAndSearchScope = activeCampaignPack ? enrichedEvents : coreEnrichedEvents;
 
-  // Compute personDossiers whenever ready or needed by search/person filter
-  const [modalNeedsPersonIndex, setModalNeedsPersonIndex] = useState<boolean>(() =>
-    Boolean(
-      initialParams.get('card') ||
-        initialParams.get('ruler') ||
-        initialParams.get('person') ||
-        initialParams.get('era') ||
-        initialParams.get('window') ||
-        initialParams.get('compare'),
-    ),
-  );
-
   const shouldComputePersonIndex =
     isPersonIndexReady ||
     modalNeedsPersonIndex ||
     searchQuery.trim().length >= 2 ||
     selectedPersonKey !== null;
-
-  const { dossiers: personDossiers, rawToKey: personRawToKey } = useMemo(() => {
-    if (!shouldComputePersonIndex || eventsForPersonAndSearchScope.length === 0) {
-      return { dossiers: EMPTY_PERSON_DOSSIERS, rawToKey: EMPTY_PERSON_RAW_TO_KEY };
-    }
-    return buildPersonDossierIndex(eventsForPersonAndSearchScope, rulers);
-  }, [shouldComputePersonIndex, eventsForPersonAndSearchScope, rulers]);
 
   const {
     activeModal,
@@ -527,6 +500,14 @@ export default function App() {
   });
 
   closeAllModalsRef.current = handleCloseAllModals;
+
+  useEffect(() => {
+    syncSecondaryIndexes({
+      activeCampaignId,
+      computePersonIndex: shouldComputePersonIndex,
+      computeSearchIndex: isCommandPaletteOpen,
+    });
+  }, [syncSecondaryIndexes, activeCampaignId, shouldComputePersonIndex, isCommandPaletteOpen]);
 
   useEffect(() => {
     const needsIndex = activeModal.type !== 'NONE' || isCommandPaletteOpen;
@@ -682,7 +663,7 @@ export default function App() {
     selectedMacroRegion,
     selectedSyncTag,
     branchPairFilter,
-    tracedChainFilter,
+    tracedChainFilter: tracedChainFilter ?? pendingChainSpec,
     displayMode,
     activeCampaignId,
     activeDocumentTitle,
@@ -719,6 +700,8 @@ export default function App() {
       !manifest ||
       !isFullyHydrated ||
       isHydrating ||
+      !isEngineReady ||
+      isEngineComputing ||
       loadingCampaignId !== null ||
       partialLoadWarning !== null ||
       failedCampaignIds.length > 0 ||
@@ -1014,26 +997,6 @@ export default function App() {
     effectiveYearFrom,
     effectiveYearTo,
     selectedMacroRegion,
-  ]);
-
-  const commandSearchIndex = useMemo(() => {
-    if (!isCommandPaletteOpen) return null;
-    return buildCommandSearchIndex({
-      eras: resolvedMacroEras,
-      rulers,
-      events: eventsForPersonAndSearchScope,
-      personDossiers,
-      campaignPacks,
-      branches,
-    });
-  }, [
-    isCommandPaletteOpen,
-    resolvedMacroEras,
-    rulers,
-    eventsForPersonAndSearchScope,
-    personDossiers,
-    campaignPacks,
-    branches,
   ]);
 
   const handleSelectCommandItem = (item: CommandSearchItem) => {
@@ -1932,7 +1895,7 @@ export default function App() {
     [yearFrom, yearTo],
   );
 
-  if (loading) {
+  if (loading || (Boolean(manifest) && !loadError && !isEngineReady)) {
     return (
       <div className="min-h-dvh bg-[#050811] text-slate-100">
         <div className="h-[49px] border-b border-slate-800/80 bg-[#050811]/95 px-3 sm:px-6 lg:px-8 flex items-center justify-between">

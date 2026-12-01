@@ -1,11 +1,13 @@
 import { parseBranchSelection } from '../engine/layout/branchSelection';
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import {
+  fetchTimelinePrebuiltSnapshot,
   fetchTimelineRepository,
   hydrateRemainingTimelineModules,
   loadCampaignPackModules,
   type TimelineRepositorySnapshot,
 } from '../engine/repository/timelineRepository';
+import type { TimelinePrebuiltSnapshot } from '../engine/worker/engineSerialization';
 import type { CampaignPackRegistryEntry, SyncManifest, TimelineDataFile } from '../types/timeline';
 
 const EMPTY_FILES: Record<string, TimelineDataFile> = {};
@@ -29,6 +31,7 @@ export interface UseTimelineDataResult {
   isHydrating: boolean;
   isRetrying: boolean;
   partialLoadWarning: string | null;
+  prebuiltSnapshot: TimelinePrebuiltSnapshot | null;
   reloadRepository: () => Promise<void>;
   ensureAllModulesLoaded: (options?: { priority?: boolean }) => Promise<void>;
   loadCampaignPack: (campaignId: string) => Promise<boolean>;
@@ -43,6 +46,8 @@ export function useTimelineData({ initialParams }: UseTimelineDataOptions): UseT
   const [hydrationError, setHydrationError] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
   const [loadingCampaignId, setLoadingCampaignId] = useState<string | null>(null);
+  const [prebuiltSnapshot, setPrebuiltSnapshot] = useState<TimelinePrebuiltSnapshot | null>(null);
+  const requestedPrebuiltHashRef = useRef<string | null>(null);
 
   const ensureAllModulesLoaded = useCallback(async (options?: { priority?: boolean }) => {
     try {
@@ -141,6 +146,33 @@ export function useTimelineData({ initialParams }: UseTimelineDataOptions): UseT
     return () => window.clearTimeout(timer);
   }, [loading, hasUnattemptedModules, ensureAllModulesLoaded]);
 
+  // Фоновая загрузка предкомпилированного снимка ядра (только в build с buildDataHash, с кэшем IndexedDB)
+  useEffect(() => {
+    const isTestEnv =
+      typeof import.meta !== 'undefined' &&
+      (import.meta as { env?: { MODE?: string } }).env?.MODE === 'test';
+    const buildDataHash = snapshot?.buildDataHash;
+    if (isTestEnv || !buildDataHash) return;
+    if (requestedPrebuiltHashRef.current === buildDataHash) return;
+    requestedPrebuiltHashRef.current = buildDataHash;
+
+    let cancelled = false;
+    void fetchTimelinePrebuiltSnapshot({
+      buildDataHash,
+      prebuiltPath: snapshot?.prebuiltPath,
+    }).then((loaded) => {
+      if (!cancelled && loaded && loaded.buildDataHash === buildDataHash) {
+        startTransition(() => {
+          setPrebuiltSnapshot(loaded);
+        });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [snapshot?.buildDataHash, snapshot?.prebuiltPath]);
+
   const reloadRepository = useCallback(async () => {
     const currentSnapshot = snapshotRef.current;
     if (!currentSnapshot) {
@@ -184,6 +216,7 @@ export function useTimelineData({ initialParams }: UseTimelineDataOptions): UseT
     partialLoadWarning: hasFailures && hasLoadedModules
       ? 'Часть исторических данных недоступна. Поиск и аналитика могут показывать неполные результаты.'
       : null,
+    prebuiltSnapshot,
     reloadRepository,
     ensureAllModulesLoaded,
     loadCampaignPack,

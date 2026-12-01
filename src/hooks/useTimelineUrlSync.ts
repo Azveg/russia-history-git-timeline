@@ -37,7 +37,7 @@ export interface UseTimelineUrlSyncOptions extends TimelineUrlModalState {
   selectedMacroRegion?: MacroRegionId;
   selectedSyncTag?: string | null;
   branchPairFilter?: BranchPairFilter | null;
-  tracedChainFilter?: TracedChainFilter | null;
+  tracedChainFilter?: Pick<TracedChainFilter, 'rootEventId' | 'mode'> | null;
   displayMode?: TimelineDisplayMode;
   activeCampaignId?: string | null;
   activeDocumentTitle?: string | null;
@@ -184,7 +184,9 @@ export function parseBranchPairParam(raw: string | null | undefined): BranchPair
   return { branchA: parts[0], branchB: parts[1] };
 }
 
-export function serializeTracedChainParam(chain: TracedChainFilter | null | undefined): string | null {
+export function serializeTracedChainParam(
+  chain: Pick<TracedChainFilter, 'rootEventId' | 'mode'> | null | undefined,
+): string | null {
   if (!chain?.rootEventId) return null;
   return chain.mode === 'all_links' ? `${chain.rootEventId}~all_links` : chain.rootEventId;
 }

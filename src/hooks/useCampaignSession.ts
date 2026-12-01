@@ -135,7 +135,9 @@ export function useCampaignSession({
   const hasAppliedInitialCampaignWindowRef = useRef(false);
 
   useEffect(() => {
-    if (!manifestReady || !pendingChainSpec || enrichedEvents.length === 0 || branches.length === 0) {
+    if (!manifestReady || !pendingChainSpec) return;
+    void ensureAllModulesLoaded({ priority: true });
+    if (enrichedEvents.length === 0 || branches.length === 0) {
       return;
     }
     const result = traceCausalChain(pendingChainSpec.rootEventId, enrichedEvents, branches, {
@@ -158,6 +160,7 @@ export function useCampaignSession({
     enrichedEvents,
     branches,
     activeCampaignId,
+    ensureAllModulesLoaded,
     setFocusedEventId,
   ]);
 
@@ -323,6 +326,7 @@ export function useCampaignSession({
   }
 
   function handleApplyTracedChain(result: CausalChainResult, mode: CausalChainMode) {
+    setPendingChainSpec(null);
     setFocusedEventId(null);
     setTracedChainFilter({
       rootEventId: result.root.id,
@@ -338,6 +342,7 @@ export function useCampaignSession({
   }
 
   function handleClearTracedChain() {
+    setPendingChainSpec(null);
     setTracedChainFilter(null);
     showToast('Изоляция цепочки снята.');
   }
@@ -366,6 +371,7 @@ export function useCampaignSession({
     setActiveCampaignId(null);
     setCampaignEnabledBranchIds(null);
     setIncludeAtlasContext(false);
+    setPendingChainSpec(null);
     setTracedChainFilter(null);
   }
 
@@ -376,6 +382,7 @@ export function useCampaignSession({
     includeAtlasContext,
     setIncludeAtlasContext,
     tracedChainFilter,
+    pendingChainSpec,
     setTracedChainFilter,
     activeCampaignPack,
     activeCampaignBranches,

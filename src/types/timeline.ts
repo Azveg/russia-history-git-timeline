@@ -312,6 +312,8 @@ export interface MountedFileMeta {
 export interface ModulesIndexFile {
   schemaVersion?: string;
   generatedAt?: string;
+  buildDataHash?: string;
+  prebuiltPath?: string;
   files: string[];
   onDemandFiles?: string[];
   campaignPacks?: CampaignPackRegistryEntry[];

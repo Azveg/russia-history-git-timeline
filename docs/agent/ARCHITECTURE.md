@@ -14,6 +14,8 @@
   - `campaigns/campaignPacks.ts` — чистые функции для пакетов детализации кампаний (`isCampaignBranch`, `isCampaignEvent`, `filterEventsForAnalyticsScope`, `buildCampaignBranchMask` с `ATLAS_CONTEXT_BRANCH_IDS`, `findCampaignPackForEvent`).
   - `campaigns/causalChainTracer.ts` — защищённый от циклов BFS-трассировщик причинно-следственных и контекстных цепочек на произвольную глубину (`traceCausalChain`), с разделением на слои истоков (`-N..-1`), следствий (`+1..+N`), синхронный контекст и пометкой внешних узлов атласа (`isExternalAtlas`).
   - `nlp/personExtractor.ts` — нормализация имён, построение индекса деятелей (`buildPersonDossierIndex`) и O(1)-поиск `resolvePersonKey`.
+  - `repository/idbModuleCache.ts` и `repository/timelineRepository.ts` — content-addressed кэширование JSON-модулей в `IndexedDB` по SHA-256 `fileHashes`, защита от гонок и CDN-рассинхрона при обновлениях на GitHub Pages.
+  - `worker/` (`engineWorkerProtocol.ts`, `engineSerialization.ts`, `engineWorkerExecutor.ts`, `timelineEngine.worker.ts`, `engineWorkerClient.ts`) — вынос обогащения репозитория, `personDossiers` и индекса `Ctrl+K` в выделенный Web Worker с безопасным фолбэком в dev/test и гидратацией build-time снимка `data/timeline.prebuilt.json`.
   - `regionFilter.ts` — фасетная фильтрация и подсчёт событий по макрорегионам.
 - `src/components/timeline/` — рендеринг ленты времени, предрасчёт геометрии дорожек (`timelineLayoutPrecompute.ts`), живая читалка (`TimelineLiveReader`), хроника (`TimelineChronicleView`) и панель режима кампании (`CampaignModeBar`).
 - `src/components/` — верхняя панель (`TopControlBar`), поповеры навигации и аналитические модальные окна (включая лениво подгружаемый `CampaignCausalTracerModal`).

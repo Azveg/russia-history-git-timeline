@@ -17,6 +17,14 @@ import type {
   TimelineNode,
 } from '../../types/timeline';
 import { parseKeyFiguresList } from '../nlp/personExtractor.ts';
+import type { TimelinePrebuiltSnapshot } from '../worker/engineSerialization.ts';
+import {
+  getCachedBuildMeta,
+  getCachedModulesBatch,
+  pruneObsoleteIdbCache,
+  putCachedBuildMeta,
+  putCachedModulesBatch,
+} from './idbModuleCache.ts';
 
 export function getGitHash(idStr: string): string {
   let hash = 2166136261;
@@ -703,6 +711,8 @@ export interface TimelineRepositorySnapshot {
   campaignPacks: CampaignPackRegistryEntry[];
   loadedCampaignIds: string[];
   failedCampaignIds: string[];
+  buildDataHash?: string;
+  prebuiltPath?: string;
 }
 
 interface RepositoryBootstrapState {
@@ -718,6 +728,8 @@ interface RepositoryBootstrapState {
   personModules?: ModulesIndexFile['personModules'];
   fileHashes: Record<string, string>;
   fallbackVersion: string;
+  buildDataHash: string;
+  prebuiltPath?: string;
 }
 
 interface RepositoryCache {
@@ -728,9 +740,27 @@ interface RepositoryCache {
 }
 
 let repositoryCache: RepositoryCache = {};
+let repositoryEpoch = 1;
 
 export function clearTimelineRepositoryCache(): void {
+  repositoryEpoch += 1;
   repositoryCache = {};
+}
+
+function isValidParsedModulePayload(
+  parsed: unknown,
+  role: MountedFileMeta['role'] | undefined,
+): parsed is TimelineDataFile {
+  if (!isPlainRecord(parsed) || (!Array.isArray(parsed.nodes) && !Array.isArray(parsed.rulers))) {
+    return false;
+  }
+  if ((role === 'trunk' || role === 'rulers_branch') && !Array.isArray(parsed.rulers)) {
+    return false;
+  }
+  if ((role === 'military_branches' || role === 'thematic_branch') && !Array.isArray(parsed.nodes)) {
+    return false;
+  }
+  return true;
 }
 
 async function fetchDataModuleFile(
@@ -748,17 +778,11 @@ async function fetchDataModuleFile(
       return { normPath, data: null };
     }
     const parsed = (await res.json()) as unknown;
-    if (!isPlainRecord(parsed) || (!Array.isArray(parsed.nodes) && !Array.isArray(parsed.rulers))) {
-      return { normPath, data: null };
-    }
     const role = bootstrap.manifestMetaByNormPath.get(normPath)?.role;
-    if ((role === 'trunk' || role === 'rulers_branch') && !Array.isArray(parsed.rulers)) {
+    if (!isValidParsedModulePayload(parsed, role)) {
       return { normPath, data: null };
     }
-    if ((role === 'military_branches' || role === 'thematic_branch') && !Array.isArray(parsed.nodes)) {
-      return { normPath, data: null };
-    }
-    return { normPath, data: parsed as unknown as TimelineDataFile };
+    return { normPath, data: parsed };
   } catch {
     return { normPath, data: null };
   }
@@ -850,6 +874,8 @@ function buildSnapshotFromFiles(
     campaignPacks: bootstrap.campaignPacks,
     loadedCampaignIds,
     failedCampaignIds,
+    ...(bootstrap.buildDataHash ? { buildDataHash: bootstrap.buildDataHash } : {}),
+    ...(bootstrap.prebuiltPath ? { prebuiltPath: bootstrap.prebuiltPath } : {}),
   };
 }
 
@@ -918,19 +944,83 @@ function sanitizeCampaignPackRegistry(raw: unknown): CampaignPackRegistryEntry[]
   return entries;
 }
 
-async function loadRepositoryBootstrap(): Promise<RepositoryBootstrapState> {
-  const manifestUrl = resolveBootstrapFetchUrl('data/sync.manifest.json');
-  const indexUrl = resolveBootstrapFetchUrl('data/modules.index.json');
-  const bootstrapCache: RequestCache = getBuildDataHash() ? 'default' : 'no-cache';
+interface CachedBootstrapPayload {
+  rawManifest: Partial<SyncManifest>;
+  idxData: ModulesIndexFile | null;
+}
 
+async function fetchBootstrapFromNetwork(
+  manifestUrl: string,
+  indexUrl: string,
+  cacheMode: RequestCache,
+): Promise<{ rawManifest: Partial<SyncManifest>; idxData: ModulesIndexFile | null }> {
   const [manifestRes, indexRes] = await Promise.all([
-    fetch(manifestUrl, { cache: bootstrapCache }),
-    fetch(indexUrl, { cache: bootstrapCache }).catch(() => null),
+    fetch(manifestUrl, { cache: cacheMode }),
+    fetch(indexUrl, { cache: cacheMode }).catch(() => null),
   ]);
   if (!manifestRes.ok) {
     throw new Error(`Не удалось загрузить каталог хронографа (HTTP ${manifestRes.status})`);
   }
   const rawManifest = (await manifestRes.json()) as Partial<SyncManifest>;
+  let idxData: ModulesIndexFile | null = null;
+  try {
+    if (indexRes) {
+      const ct = indexRes.headers.get('content-type') || '';
+      if (indexRes.ok && !ct.includes('text/html')) {
+        idxData = (await indexRes.json()) as ModulesIndexFile;
+      }
+    }
+  } catch {
+    // Фоллбек на явный список из sync.manifest.json
+  }
+  return { rawManifest, idxData };
+}
+
+async function loadRepositoryBootstrap(epoch: number): Promise<RepositoryBootstrapState> {
+  const manifestUrl = resolveBootstrapFetchUrl('data/sync.manifest.json');
+  const indexUrl = resolveBootstrapFetchUrl('data/modules.index.json');
+  const envBuildHash = getBuildDataHash();
+  const bootstrapCache: RequestCache = envBuildHash ? 'default' : 'no-cache';
+
+  let rawManifest: Partial<SyncManifest> | null = null;
+  let idxData: ModulesIndexFile | null = null;
+
+  if (envBuildHash) {
+    const cached = await getCachedBuildMeta<CachedBootstrapPayload>('bootstrap', envBuildHash);
+    if (cached?.rawManifest) {
+      rawManifest = cached.rawManifest;
+      idxData = cached.idxData ?? null;
+    }
+  }
+
+  if (!rawManifest) {
+    const fetched = await fetchBootstrapFromNetwork(manifestUrl, indexUrl, bootstrapCache);
+    rawManifest = fetched.rawManifest;
+    idxData = fetched.idxData;
+
+    // Защита от рассинхрона CDN на GitHub Pages: если в index.json зафиксирован старый buildDataHash,
+    // принудительно перечитываем манифест и индекс с обходом кэша браузера/CDN.
+    const indexBuildHash = typeof idxData?.buildDataHash === 'string' ? idxData.buildDataHash.trim() : '';
+    if (envBuildHash && indexBuildHash && indexBuildHash !== envBuildHash) {
+      try {
+        const retried = await fetchBootstrapFromNetwork(manifestUrl, indexUrl, 'reload');
+        rawManifest = retried.rawManifest;
+        idxData = retried.idxData;
+      } catch {
+        // Сохраняем первый валидный ответ при временной ошибке сети
+      }
+    }
+
+    if (envBuildHash && idxData && (!idxData.buildDataHash || idxData.buildDataHash === envBuildHash)) {
+      void putCachedBuildMeta<CachedBootstrapPayload>(
+        'bootstrap',
+        envBuildHash,
+        { rawManifest, idxData },
+        () => repositoryEpoch === epoch,
+      );
+    }
+  }
+
   const cacheVersion = (rawManifest.schemaVersion || DATA_SCHEMA_CACHE_KEY).trim();
   const manifest: SyncManifest = {
     project: rawManifest.project || 'Исторический хронограф',
@@ -959,38 +1049,42 @@ async function loadRepositoryBootstrap(): Promise<RepositoryBootstrapState> {
   let personModules: ModulesIndexFile['personModules'];
   let fileHashes: Record<string, string> = {};
   let indexVersion = cacheVersion;
+  let prebuiltPath: string | undefined;
 
-  try {
-    if (indexRes) {
-      const ct = indexRes.headers.get('content-type') || '';
-      if (indexRes.ok && !ct.includes('text/html')) {
-        const idxData = (await indexRes.json()) as ModulesIndexFile;
-        if (Array.isArray(idxData?.files)) {
-          discoveredPaths = idxData.files.map(normalizeDataPath).filter(Boolean);
-        }
-        if (Array.isArray(idxData?.disabledFiles)) {
-          disabledPaths = idxData.disabledFiles.filter((file) => typeof file === 'string').map(normalizeDataPath);
-        }
-        if (Array.isArray(idxData?.onDemandFiles)) {
-          onDemandPathsList = idxData.onDemandFiles.filter((file) => typeof file === 'string').map(normalizeDataPath);
-        }
-        campaignPacks = sanitizeCampaignPackRegistry(idxData?.campaignPacks);
-        cardModules = idxData?.cardModules;
-        personModules = idxData?.personModules;
-        if (idxData?.fileHashes && isPlainRecord(idxData.fileHashes)) {
-          Object.entries(idxData.fileHashes).forEach(([rawKey, val]) => {
-            if (typeof val === 'string' && val.trim()) {
-              fileHashes[normalizeDataPath(rawKey)] = val.trim();
-            }
-          });
-        }
-        if (typeof idxData?.generatedAt === 'string' && idxData.generatedAt.trim()) {
-          indexVersion = idxData.generatedAt.trim();
-        }
-      }
+  if (idxData) {
+    if (Array.isArray(idxData.files)) {
+      discoveredPaths = idxData.files.map(normalizeDataPath).filter(Boolean);
     }
-  } catch {
-    // Фоллбек на явный список из sync.manifest.json
+    if (Array.isArray(idxData.disabledFiles)) {
+      disabledPaths = idxData.disabledFiles.filter((file) => typeof file === 'string').map(normalizeDataPath);
+    }
+    if (Array.isArray(idxData.onDemandFiles)) {
+      onDemandPathsList = idxData.onDemandFiles.filter((file) => typeof file === 'string').map(normalizeDataPath);
+    }
+    campaignPacks = sanitizeCampaignPackRegistry(idxData.campaignPacks);
+    cardModules = idxData.cardModules;
+    personModules = idxData.personModules;
+    if (idxData.fileHashes && isPlainRecord(idxData.fileHashes)) {
+      Object.entries(idxData.fileHashes).forEach(([rawKey, val]) => {
+        if (typeof val === 'string' && val.trim()) {
+          fileHashes[normalizeDataPath(rawKey)] = val.trim();
+        }
+      });
+    }
+    if (typeof idxData.generatedAt === 'string' && idxData.generatedAt.trim()) {
+      indexVersion = idxData.generatedAt.trim();
+    }
+    if (typeof idxData.prebuiltPath === 'string' && idxData.prebuiltPath.trim()) {
+      prebuiltPath = normalizeDataPath(idxData.prebuiltPath);
+    }
+  }
+
+  const effectiveBuildHash =
+    envBuildHash ||
+    (typeof idxData?.buildDataHash === 'string' ? idxData.buildDataHash.trim() : '');
+
+  if (Object.keys(fileHashes).length > 0 || effectiveBuildHash) {
+    void pruneObsoleteIdbCache(fileHashes, effectiveBuildHash);
   }
 
   const campaignPackById = new Map<string, CampaignPackRegistryEntry>();
@@ -1043,6 +1137,8 @@ async function loadRepositoryBootstrap(): Promise<RepositoryBootstrapState> {
     personModules,
     fileHashes,
     fallbackVersion: indexVersion,
+    buildDataHash: effectiveBuildHash,
+    prebuiltPath,
   };
 }
 
@@ -1128,26 +1224,58 @@ function yieldToMainThread(): Promise<void> {
 async function loadModuleBatch(
   bootstrap: RepositoryBootstrapState,
   paths: string[],
+  epoch: number,
   previous?: TimelineRepositorySnapshot,
   batchSize = paths.length,
   shouldYield = false,
 ): Promise<TimelineRepositorySnapshot> {
   const files: Record<string, TimelineDataFile> = { ...previous?.files };
   const failedPaths = new Set(previous?.failedModulePaths);
+
+  const idbLookupEntries = paths
+    .filter((normPath) => !failedPaths.has(normPath) && Boolean(bootstrap.fileHashes[normPath]))
+    .map((normPath) => ({ normPath, hash: bootstrap.fileHashes[normPath] }));
+  const idbHits = idbLookupEntries.length > 0 ? await getCachedModulesBatch(idbLookupEntries) : {};
+
   for (let i = 0; i < paths.length; i += batchSize) {
     const batch = paths.slice(i, i + batchSize);
-    const entries = await Promise.all(
-      batch.map((normPath) => fetchDataModuleFile(normPath, bootstrap, failedPaths.has(normPath))),
-    );
+    const pathsToFetch: string[] = [];
 
-    for (const { normPath, data } of entries) {
-      if (data) {
-        files[normPath] = data;
+    for (const normPath of batch) {
+      const cachedData = idbHits[normPath];
+      const role = bootstrap.manifestMetaByNormPath.get(normPath)?.role;
+      if (cachedData && isValidParsedModulePayload(cachedData, role)) {
+        files[normPath] = cachedData;
         failedPaths.delete(normPath);
       } else {
-        failedPaths.add(normPath);
+        pathsToFetch.push(normPath);
       }
     }
+
+    if (pathsToFetch.length > 0) {
+      const entries = await Promise.all(
+        pathsToFetch.map((normPath) => fetchDataModuleFile(normPath, bootstrap, failedPaths.has(normPath))),
+      );
+
+      const toPersist: Array<{ normPath: string; hash: string; data: TimelineDataFile }> = [];
+      for (const { normPath, data } of entries) {
+        if (data) {
+          files[normPath] = data;
+          failedPaths.delete(normPath);
+          const contentHash = bootstrap.fileHashes[normPath];
+          if (contentHash) {
+            toPersist.push({ normPath, hash: contentHash, data });
+          }
+        } else {
+          failedPaths.add(normPath);
+        }
+      }
+
+      if (toPersist.length > 0) {
+        void putCachedModulesBatch(toPersist, () => repositoryEpoch === epoch);
+      }
+    }
+
     if (shouldYield && i + batchSize < paths.length) {
       await yieldToMainThread();
     }
@@ -1163,6 +1291,7 @@ interface HydrationOptions {
 function hydrateSnapshot(
   cache: RepositoryCache,
   current: NonNullable<RepositoryCache['current']>,
+  epoch: number,
   options?: HydrationOptions,
 ): Promise<TimelineRepositorySnapshot> {
   const { bootstrap, snapshot } = current;
@@ -1171,8 +1300,9 @@ function hydrateSnapshot(
 
   const paths = snapshot.missingModulePaths;
   const batchSize = Math.max(1, options?.batchSize ?? (options?.priority ? paths.length : 5));
-  cache.hydration = loadModuleBatch(bootstrap, paths, snapshot, batchSize, !options?.priority)
+  cache.hydration = loadModuleBatch(bootstrap, paths, epoch, snapshot, batchSize, !options?.priority)
     .then((result) => {
+      if (epoch !== repositoryEpoch) return result;
       // Preserve any concurrent on-demand campaign pack modules loaded while core hydration was in flight
       const mergedFiles: Record<string, TimelineDataFile> = {
         ...(cache.current?.snapshot.files ?? {}),
@@ -1188,7 +1318,9 @@ function hydrateSnapshot(
       return mergedSnapshot;
     })
     .finally(() => {
-      cache.hydration = undefined;
+      if (epoch === repositoryEpoch) {
+        cache.hydration = undefined;
+      }
     });
   return cache.hydration;
 }
@@ -1197,13 +1329,14 @@ export async function hydrateRemainingTimelineModules(
   options?: HydrationOptions,
 ): Promise<TimelineRepositorySnapshot | null> {
   const cache = repositoryCache;
-  return cache.current ? hydrateSnapshot(cache, cache.current, options) : null;
+  return cache.current ? hydrateSnapshot(cache, cache.current, repositoryEpoch, options) : null;
 }
 
 export async function loadCampaignPackModules(
   campaignId: string,
 ): Promise<TimelineRepositorySnapshot | null> {
   const cache = repositoryCache;
+  const epoch = repositoryEpoch;
   if (!cache.current) return null;
   const { bootstrap } = cache.current;
   const pack = bootstrap.campaignPackById.get(campaignId);
@@ -1231,10 +1364,12 @@ export async function loadCampaignPackModules(
     const result = await loadModuleBatch(
       bootstrap,
       pathsToFetch,
+      epoch,
       latestSnapshot,
       pathsToFetch.length,
       false,
     );
+    if (epoch !== repositoryEpoch) return result;
     // Merge with any concurrent hydration updates that landed while campaign files were downloading
     const mergedFiles: Record<string, TimelineDataFile> = {
       ...(cache.current?.snapshot.files ?? {}),
@@ -1252,7 +1387,9 @@ export async function loadCampaignPackModules(
     cache.current = { bootstrap, snapshot: mergedSnapshot };
     return mergedSnapshot;
   })().finally(() => {
-    cache.campaignLoads?.delete(campaignId);
+    if (epoch === repositoryEpoch) {
+      cache.campaignLoads?.delete(campaignId);
+    }
   });
 
   cache.campaignLoads.set(campaignId, loadPromise);
@@ -1268,31 +1405,89 @@ export async function fetchTimelineRepository(options?: {
   if (options?.forceRefresh) {
     clearTimelineRepositoryCache();
   }
+  const epoch = repositoryEpoch;
   const cache = repositoryCache;
   const progressive = Boolean(options?.progressive);
   if (cache.current) {
-    return progressive ? cache.current.snapshot : hydrateSnapshot(cache, cache.current, { priority: true });
+    return progressive
+      ? cache.current.snapshot
+      : hydrateSnapshot(cache, cache.current, epoch, { priority: true });
   }
   if (cache.initialLoad) {
     const snapshot = await cache.initialLoad;
     const current = cache.current;
     const hasUnattemptedPaths = snapshot.missingModulePaths.length > snapshot.failedModulePaths.length;
     return !progressive && current && hasUnattemptedPaths
-      ? hydrateSnapshot(cache, current, { priority: true })
+      ? hydrateSnapshot(cache, current, epoch, { priority: true })
       : snapshot;
   }
 
   const requiredSet = options?.requiredBranchIds ? new Set(options.requiredBranchIds) : undefined;
   cache.initialLoad = (async () => {
-    const bootstrap = await loadRepositoryBootstrap();
+    const bootstrap = await loadRepositoryBootstrap(epoch);
     const initialPaths = selectInitialModulePaths(bootstrap, progressive, requiredSet, options?.target);
-    const snapshot = await loadModuleBatch(bootstrap, initialPaths);
-    cache.current = { bootstrap, snapshot };
+    const snapshot = await loadModuleBatch(bootstrap, initialPaths, epoch);
+    if (epoch === repositoryEpoch) {
+      cache.current = { bootstrap, snapshot };
+    }
     return snapshot;
   })().finally(() => {
-    cache.initialLoad = undefined;
+    if (epoch === repositoryEpoch) {
+      cache.initialLoad = undefined;
+    }
   });
   return cache.initialLoad;
+}
+
+/**
+ * Загружает (и кэширует в IndexedDB по buildDataHash) предкомпилированный снимок ядра,
+ * сгенерированный при `vite build`. При несовпадении хэша сборки безопасно возвращает `null`.
+ */
+export async function fetchTimelinePrebuiltSnapshot(options?: {
+  buildDataHash?: string;
+  prebuiltPath?: string;
+}): Promise<TimelinePrebuiltSnapshot | null> {
+  const epoch = repositoryEpoch;
+  const bootstrap = repositoryCache.current?.bootstrap;
+  const buildDataHash =
+    options?.buildDataHash?.trim() ||
+    bootstrap?.buildDataHash ||
+    getBuildDataHash();
+  const prebuiltPath =
+    options?.prebuiltPath?.trim() ||
+    bootstrap?.prebuiltPath ||
+    'data/timeline.prebuilt.json';
+
+  if (!buildDataHash || !prebuiltPath) {
+    return null;
+  }
+
+  const cached = await getCachedBuildMeta<TimelinePrebuiltSnapshot>('prebuilt', buildDataHash);
+  if (cached && cached.buildDataHash === buildDataHash && Array.isArray(cached.coreOverlays)) {
+    return cached;
+  }
+
+  try {
+    const url = buildVersionedDataUrl(prebuiltPath, buildDataHash, true);
+    const res = await fetch(url, { cache: 'force-cache' });
+    const ct = res.headers.get('content-type') || '';
+    if (!res.ok || ct.includes('text/html')) {
+      return null;
+    }
+    const parsed = (await res.json()) as unknown;
+    if (
+      !isPlainRecord(parsed) ||
+      parsed.buildDataHash !== buildDataHash ||
+      !Array.isArray(parsed.coreOverlays)
+    ) {
+      return null;
+    }
+    const snapshot = parsed as unknown as TimelinePrebuiltSnapshot;
+    void putCachedBuildMeta('prebuilt', buildDataHash, snapshot, () => repositoryEpoch === epoch);
+    return snapshot;
+  } catch {
+    return null;
+  }
 }
 
 export function extractBranchesFromStore(

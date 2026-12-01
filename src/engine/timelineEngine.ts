@@ -76,6 +76,121 @@ export * from './campaigns/campaignPacks.ts';
 export * from './campaigns/causalChainTracer.ts';
 export * from './reading/readingCollections.ts';
 
+/**
+ * Вычисляет O(N + Y) префиксные суммы синхронности (concurrentCount) и навешивает
+ * ленивый геттер `concurrentEvents` на монотонно отсортированный по startYear список событий.
+ */
+export function attachConcurrentEventMetadata(list: EnrichedEvent[]): void {
+  const totalEvents = list.length;
+  if (totalEvents === 0) return;
+
+  let totalCoreEvents = 0;
+  let minStartYear = Infinity;
+  let maxEndYear = -Infinity;
+  for (let i = 0; i < totalEvents; i++) {
+    const ev = list[i];
+    if (ev.detailScope !== 'campaign') {
+      totalCoreEvents += 1;
+    }
+    if (ev.startYear < minStartYear) minStartYear = ev.startYear;
+    if (ev.endYear > maxEndYear) maxEndYear = ev.endYear;
+  }
+
+  const yearSpan = Number.isFinite(minStartYear) ? maxEndYear - minStartYear + 1 : 0;
+  const usePrefixCount = totalCoreEvents > 0 && yearSpan > 0 && yearSpan <= 20000;
+  let coreStartsPrefix: Int32Array | null = null;
+  let coreEndsPrefix: Int32Array | null = null;
+
+  if (usePrefixCount) {
+    coreStartsPrefix = new Int32Array(yearSpan);
+    coreEndsPrefix = new Int32Array(yearSpan);
+    for (let i = 0; i < totalEvents; i++) {
+      const ev = list[i];
+      if (ev.detailScope === 'campaign') continue;
+      coreStartsPrefix[ev.startYear - minStartYear] += 1;
+      coreEndsPrefix[ev.endYear - minStartYear] += 1;
+    }
+    for (let y = 1; y < yearSpan; y++) {
+      coreStartsPrefix[y] += coreStartsPrefix[y - 1];
+      coreEndsPrefix[y] += coreEndsPrefix[y - 1];
+    }
+  }
+
+  const findStartYearUpperBound = (targetYear: number): number => {
+    let lo = 0;
+    let hi = totalEvents;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (list[mid].startYear <= targetYear) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
+  };
+
+  const isConcurrentPeerAllowed = (ev: EnrichedEvent, other: EnrichedEvent): boolean => {
+    if (other.id === ev.id || other.endYear < ev.startYear) return false;
+    if (ev.detailScope !== 'campaign') {
+      return other.detailScope !== 'campaign';
+    }
+    return other.detailScope !== 'campaign' || other.campaignPackId === ev.campaignPackId;
+  };
+
+  for (let i = 0; i < totalEvents; i++) {
+    const ev = list[i];
+    const isCampaignEvent = ev.detailScope === 'campaign';
+
+    if (!isCampaignEvent && usePrefixCount && coreStartsPrefix && coreEndsPrefix) {
+      const endedBefore =
+        ev.startYear > minStartYear ? coreEndsPrefix[ev.startYear - minStartYear - 1] : 0;
+      const startedUpToEnd = coreStartsPrefix[ev.endYear - minStartYear];
+      const startedAfter = totalCoreEvents - startedUpToEnd;
+      ev.concurrentCount = Math.max(0, totalCoreEvents - 1 - endedBefore - startedAfter);
+    } else {
+      let count = 0;
+      const upper = findStartYearUpperBound(ev.endYear);
+      for (let j = 0; j < upper; j++) {
+        if (isConcurrentPeerAllowed(ev, list[j])) {
+          count += 1;
+        }
+      }
+      ev.concurrentCount = count;
+    }
+
+    Object.defineProperty(ev, 'concurrentEvents', {
+      configurable: true,
+      enumerable: true,
+      get() {
+        const upper = findStartYearUpperBound(ev.endYear);
+        const concurrent: EnrichedEvent[] = [];
+        for (let j = 0; j < upper; j++) {
+          const other = list[j];
+          if (isConcurrentPeerAllowed(ev, other)) {
+            concurrent.push(other);
+          }
+        }
+        Object.defineProperty(ev, 'concurrentEvents', {
+          value: concurrent,
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        });
+        return concurrent;
+      },
+      set(val: EnrichedEvent[]) {
+        Object.defineProperty(ev, 'concurrentEvents', {
+          value: val,
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        });
+      },
+    });
+  }
+}
+
 export function getEnrichedEvents(
   manifest: SyncManifest,
   filesMap: Record<string, TimelineDataFile>,
@@ -589,115 +704,11 @@ export function getEnrichedEvents(
     }
   }
 
-  // O(N + Y) prefix-sum interval counting for exact concurrentCount on every event,
-  // strictly isolating core atlas events from on-demand campaign detail nodes (ADR-008, ADR-018).
   const totalEvents = list.length;
-  let totalCoreEvents = 0;
-  let minStartYear = Infinity;
-  let maxEndYear = -Infinity;
-  for (let i = 0; i < totalEvents; i++) {
-    const ev = list[i];
-    if (ev.detailScope !== 'campaign') {
-      totalCoreEvents += 1;
-    }
-    if (ev.startYear < minStartYear) minStartYear = ev.startYear;
-    if (ev.endYear > maxEndYear) maxEndYear = ev.endYear;
-  }
-
-  const yearSpan = Number.isFinite(minStartYear) ? maxEndYear - minStartYear + 1 : 0;
-  const usePrefixCount = totalCoreEvents > 0 && yearSpan > 0 && yearSpan <= 20000;
-  let coreStartsPrefix: Int32Array | null = null;
-  let coreEndsPrefix: Int32Array | null = null;
-
-  if (usePrefixCount) {
-    coreStartsPrefix = new Int32Array(yearSpan);
-    coreEndsPrefix = new Int32Array(yearSpan);
-    for (let i = 0; i < totalEvents; i++) {
-      const ev = list[i];
-      if (ev.detailScope === 'campaign') continue;
-      coreStartsPrefix[ev.startYear - minStartYear] += 1;
-      coreEndsPrefix[ev.endYear - minStartYear] += 1;
-    }
-    for (let y = 1; y < yearSpan; y++) {
-      coreStartsPrefix[y] += coreStartsPrefix[y - 1];
-      coreEndsPrefix[y] += coreEndsPrefix[y - 1];
-    }
-  }
-
-  // Upper bound in `list` (sorted monotonically by startYear via startPrecision.sortKey)
-  const findStartYearUpperBound = (targetYear: number): number => {
-    let lo = 0;
-    let hi = totalEvents;
-    while (lo < hi) {
-      const mid = (lo + hi) >>> 1;
-      if (list[mid].startYear <= targetYear) {
-        lo = mid + 1;
-      } else {
-        hi = mid;
-      }
-    }
-    return lo;
-  };
-
-  const isConcurrentPeerAllowed = (ev: EnrichedEvent, other: EnrichedEvent): boolean => {
-    if (other.id === ev.id || other.endYear < ev.startYear) return false;
-    if (ev.detailScope !== 'campaign') {
-      return other.detailScope !== 'campaign';
-    }
-    return other.detailScope !== 'campaign' || other.campaignPackId === ev.campaignPackId;
-  };
+  attachConcurrentEventMetadata(list);
 
   for (let i = 0; i < totalEvents; i++) {
     const ev = list[i];
-    const isCampaignEvent = ev.detailScope === 'campaign';
-
-    if (!isCampaignEvent && usePrefixCount && coreStartsPrefix && coreEndsPrefix) {
-      const endedBefore =
-        ev.startYear > minStartYear ? coreEndsPrefix[ev.startYear - minStartYear - 1] : 0;
-      const startedUpToEnd = coreStartsPrefix[ev.endYear - minStartYear];
-      const startedAfter = totalCoreEvents - startedUpToEnd;
-      ev.concurrentCount = Math.max(0, totalCoreEvents - 1 - endedBefore - startedAfter);
-    } else {
-      let count = 0;
-      const upper = findStartYearUpperBound(ev.endYear);
-      for (let j = 0; j < upper; j++) {
-        if (isConcurrentPeerAllowed(ev, list[j])) {
-          count += 1;
-        }
-      }
-      ev.concurrentCount = count;
-    }
-
-    // Lazily materialize ev.concurrentEvents only when actually accessed (e.g. CardDetailModal or Focus mode)
-    Object.defineProperty(ev, 'concurrentEvents', {
-      configurable: true,
-      enumerable: true,
-      get() {
-        const upper = findStartYearUpperBound(ev.endYear);
-        const concurrent: EnrichedEvent[] = [];
-        for (let j = 0; j < upper; j++) {
-          const other = list[j];
-          if (isConcurrentPeerAllowed(ev, other)) {
-            concurrent.push(other);
-          }
-        }
-        Object.defineProperty(ev, 'concurrentEvents', {
-          value: concurrent,
-          writable: true,
-          enumerable: true,
-          configurable: true,
-        });
-        return concurrent;
-      },
-      set(val: EnrichedEvent[]) {
-        Object.defineProperty(ev, 'concurrentEvents', {
-          value: val,
-          writable: true,
-          enumerable: true,
-          configurable: true,
-        });
-      },
-    });
 
     const links: ExplicitLinkInfo[] = [];
     const retroLinks: RetrospectiveLinkInfo[] = [];

@@ -2,14 +2,23 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  buildCommandSearchIndex,
   buildPersonDossierIndex,
   collectBranchesFromDataFile,
+  extractBranchesFromStore,
   extractRulersFromStore,
   getEnrichedEvents,
   isBranchFile,
   isPlainRecord,
   isRulersFile,
+  resolveMacroEras,
 } from '../src/engine/timelineEngine.ts';
+import {
+  buildPrebuiltCoreOverlays,
+  serializeCommandSearchIndex,
+  serializePersonDossierIndex,
+  type TimelinePrebuiltSnapshot,
+} from '../src/engine/worker/engineSerialization.ts';
 import type {
   CampaignPackBranchSummary,
   CampaignPackRegistryEntry,
@@ -34,8 +43,24 @@ interface CampaignPackAccumulator {
   eventCount: number;
 }
 
-export function buildTimelineModuleIndex(publicDir: string): ModulesIndexFile {
-  const manifest = JSON.parse(fs.readFileSync(path.join(publicDir, 'data/sync.manifest.json'), 'utf8')) as SyncManifest;
+export function computeDatasetBuildHash(
+  manifestRaw: string,
+  fileHashes: Record<string, string>,
+): string {
+  const hash = crypto.createHash('sha256');
+  if (manifestRaw) {
+    hash.update(manifestRaw);
+  }
+  for (const [file, fileHash] of Object.entries(fileHashes).sort(([a], [b]) => a.localeCompare(b))) {
+    hash.update(`${file}:${fileHash}\n`);
+  }
+  return hash.digest('hex').slice(0, 12);
+}
+
+function collectTimelineBuildContext(publicDir: string) {
+  const manifestPath = path.join(publicDir, 'data/sync.manifest.json');
+  const manifestRaw = fs.readFileSync(manifestPath, 'utf8');
+  const manifest = JSON.parse(manifestRaw) as SyncManifest;
   const declaredFiles = new Map((manifest.mountedFiles ?? []).map((meta) => [
     meta.path.trim().replace(/^(?:\.\/|\/)+/, ''), meta,
   ]));
@@ -154,12 +179,14 @@ export function buildTimelineModuleIndex(publicDir: string): ModulesIndexFile {
     }];
   });
 
-  // Person index in modules.index.json only maps core modules so person deep-links stay fast
+  // Person index & prebuilt snapshot only include core modules (on_demand campaign packs stay isolated, ADR-008/018)
   const coreMountedFiles = mountedFiles.filter((m) => m.loadPolicy !== 'on_demand');
-  const effectiveManifest = { ...manifest, mountedFiles: coreMountedFiles };
+  const effectiveManifest: SyncManifest = { ...manifest, mountedFiles: coreMountedFiles };
+  const branches = extractBranchesFromStore(effectiveManifest, files);
   const rulers = extractRulersFromStore(effectiveManifest, files);
   const events = getEnrichedEvents(effectiveManifest, files, rulers);
-  const { dossiers } = buildPersonDossierIndex(events, rulers);
+  const personIndex = buildPersonDossierIndex(events, rulers);
+  const { dossiers } = personIndex;
   const personModules = Array.from(dossiers, ([key, dossier]): [string, string[]] => {
     const paths = new Set(dossier.events.flatMap((event) => {
       const module = cardModules.get(event.id);
@@ -185,9 +212,13 @@ export function buildTimelineModuleIndex(publicDir: string): ModulesIndexFile {
       branches: Array.from(acc.branchesById.values()),
     }));
 
+  const buildDataHash = computeDatasetBuildHash(manifestRaw, fileHashes);
   const onDemandSet = new Set(onDemandFiles);
-  return {
+
+  const indexFile: ModulesIndexFile = {
     schemaVersion: manifest.schemaVersion,
+    buildDataHash,
+    prebuiltPath: 'data/timeline.prebuilt.json',
     files: Object.keys(files).filter((filePath) => !onDemandSet.has(filePath)),
     ...(onDemandFiles.length > 0 ? { onDemandFiles: onDemandFiles.sort() } : {}),
     ...(campaignPacks.length > 0 ? { campaignPacks } : {}),
@@ -195,5 +226,53 @@ export function buildTimelineModuleIndex(publicDir: string): ModulesIndexFile {
     fileHashes,
     cardModules: Object.fromEntries(cardModules),
     personModules: Object.fromEntries(personModules),
+  };
+
+  return {
+    manifest: effectiveManifest,
+    branches,
+    rulers,
+    events,
+    personIndex,
+    campaignPacks,
+    buildDataHash,
+    indexFile,
+  };
+}
+
+export function buildTimelineModuleIndex(publicDir: string): ModulesIndexFile {
+  return collectTimelineBuildContext(publicDir).indexFile;
+}
+
+/**
+ * Генерирует предкомпилированный снимок ядра для `vite build`:
+ * оверлеи обогащения событий (без дублирования длинных текстов), индекс персон и морфологический индекс поиска.
+ */
+export function buildTimelinePrebuiltSnapshot(publicDir: string): TimelinePrebuiltSnapshot {
+  const {
+    manifest,
+    branches,
+    rulers,
+    events,
+    personIndex,
+    campaignPacks,
+    buildDataHash,
+  } = collectTimelineBuildContext(publicDir);
+
+  const searchIndex = buildCommandSearchIndex({
+    eras: resolveMacroEras(manifest.macroEras),
+    rulers,
+    events,
+    personDossiers: personIndex.dossiers,
+    campaignPacks,
+    branches,
+  });
+
+  return {
+    schemaVersion: manifest.schemaVersion,
+    buildDataHash,
+    coreOverlays: buildPrebuiltCoreOverlays(events),
+    personIndex: serializePersonDossierIndex(personIndex),
+    searchIndex: serializeCommandSearchIndex(searchIndex),
   };
 }
