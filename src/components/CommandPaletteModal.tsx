@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  BookMarked,
   BookOpen,
   Compass,
   Crown,
@@ -31,6 +32,7 @@ const FILTER_TABS: Array<{ id: CommandSearchCategory | 'all'; label: string }> =
   { id: 'events', label: 'События' },
   { id: 'people', label: 'Деятели' },
   { id: 'campaigns', label: 'Кампании' },
+  { id: 'reading', label: 'Книги' },
 ];
 
 function renderCategoryIcon(category: CommandSearchCategory) {
@@ -41,6 +43,8 @@ function renderCategoryIcon(category: CommandSearchCategory) {
       return <Crown className="w-3.5 h-3.5 text-amber-300 shrink-0" />;
     case 'campaigns':
       return <Flame className="w-3.5 h-3.5 text-rose-400 shrink-0" />;
+    case 'reading':
+      return <BookMarked className="w-3.5 h-3.5 text-amber-300 shrink-0" />;
     case 'people':
       return <User className="w-3.5 h-3.5 text-sky-400 shrink-0" />;
     case 'events':
@@ -140,7 +144,7 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
             }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Найти эпоху, правителя, событие, деятеля, год или кампанию…"
+            placeholder="Найти эпоху, правителя, событие, деятеля, книгу, год или кампанию…"
             aria-label="Поиск по всему историческому атласу"
             className="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none"
           />

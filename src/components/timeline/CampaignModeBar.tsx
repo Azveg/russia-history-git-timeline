@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  BookMarked,
   BookOpen,
   Check,
   Eye,
@@ -11,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { memo } from 'react';
+import { getReadingRouteForCampaign } from '../../engine/reading/readingCollections';
 import type {
   BranchDefinition,
   CampaignPackRegistryEntry,
@@ -28,6 +30,7 @@ interface CampaignModeBarProps {
   onEnableAllCampaignBranches: () => void;
   onToggleAtlasContext: () => void;
   onOpenAnchorCard?: (eventId: string) => void;
+  onOpenReadingCollection?: (collectionId: string) => void;
   onOpenCausalTracer?: () => void;
   onReopenTracedChain?: () => void;
   onClearTracedChain?: () => void;
@@ -45,11 +48,13 @@ export const CampaignModeBar = memo(function CampaignModeBar({
   onEnableAllCampaignBranches,
   onToggleAtlasContext,
   onOpenAnchorCard,
+  onOpenReadingCollection,
   onOpenCausalTracer,
   onReopenTracedChain,
   onClearTracedChain,
   onExitCampaign,
 }: CampaignModeBarProps) {
+  const readingRoute = getReadingRouteForCampaign(pack.id);
   const leafBranches = campaignBranches.filter((b) => !b.isGroup);
   const displayBranches =
     leafBranches.length > 0
@@ -139,6 +144,18 @@ export const CampaignModeBar = memo(function CampaignModeBar({
             >
               <BookOpen className="w-3.5 h-3.5 text-amber-400/85 shrink-0" />
               <span>Обзорная карточка</span>
+            </button>
+          )}
+
+          {readingRoute && onOpenReadingCollection && (
+            <button
+              type="button"
+              onClick={() => onOpenReadingCollection(readingRoute.id)}
+              className="h-8 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-mono text-slate-200 hover:text-amber-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap tabular-nums"
+              title={`Открыть структурированный маршрут чтения по кампании «${pack.title}» (${readingRoute.steps.length} шагов)`}
+            >
+              <BookMarked className="w-3.5 h-3.5 text-amber-400/85 shrink-0" />
+              <span>Подборка книг ({readingRoute.steps.length})</span>
             </button>
           )}
 

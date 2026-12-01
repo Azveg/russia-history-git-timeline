@@ -90,6 +90,8 @@ const zeroInlineStyleModals = [
   'src/components/DossierModalHeader.tsx',
   'src/components/CommandPaletteModal.tsx',
   'src/components/EraAnalyticalProfileSection.tsx',
+  'src/components/ReadingCollectionsModal.tsx',
+  'src/components/ContextualReadingSection.tsx',
 ];
 
 for (const modalPath of zeroInlineStyleModals) {

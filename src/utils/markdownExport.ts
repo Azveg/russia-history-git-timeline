@@ -10,13 +10,20 @@ import {
   isLiteraryWorkNode,
   isScienceDiscoveryNode,
 } from '../engine/calendar/jdnCalendar';
+import {
+  READING_CATEGORY_META,
+  READING_COLLECTION_KIND_META,
+  getReadingRecommendationsForEvent,
+} from '../engine/reading/readingCollections';
 import type {
   BranchDefinition,
   EnrichedEvent,
   EraFigureGroupId,
   PeriodComparisonReport,
   PersonDossier,
+  ReadingBookEntry,
   ResolvedMacroEra,
+  ResolvedReadingCollection,
   SourceEntry,
 } from '../types/timeline';
 import {
@@ -434,6 +441,40 @@ export function formatCardToMarkdown({
     card.concurrentEvents.forEach((ev) => {
       const bLabel = branchLabels.get(ev.task) ?? ev.task;
       lines.push(`- **${ev.period}** — ${ev.title} (${bLabel})`);
+    });
+    lines.push('');
+  }
+
+  const readingRecs = getReadingRecommendationsForEvent(card.id);
+  if (readingRecs.primaryRoute) {
+    const route = readingRecs.primaryRoute;
+    lines.push(`## ${route.title} (${route.steps.length} шагов)`);
+    lines.push('');
+    lines.push(route.description);
+    lines.push('');
+    route.steps.forEach((step) => {
+      const stepNum = String(step.stepNumber).padStart(2, '0');
+      lines.push(`### Шаг ${stepNum}. ${step.title} (${step.periodLabel})`);
+      lines.push('');
+      step.books.forEach((book) => {
+        const catLabel = READING_CATEGORY_META[book.category]?.shortLabel ?? book.genreLabel;
+        lines.push(
+          `- **${book.author} — «${book.title}»** (${book.publicationYear} · ${catLabel}): ${book.annotation}`,
+        );
+        if (book.editorialNote) {
+          lines.push(`  *Примечание:* ${book.editorialNote}`);
+        }
+      });
+      lines.push('');
+    });
+  } else if (readingRecs.books.length > 0) {
+    lines.push(`## Рекомендуемая литература по теме (${readingRecs.books.length})`);
+    lines.push('');
+    readingRecs.books.forEach((book) => {
+      const catLabel = READING_CATEGORY_META[book.category]?.shortLabel ?? book.genreLabel;
+      lines.push(
+        `- **${book.author} — «${book.title}»** (${book.publicationYear} · ${catLabel}): ${book.annotation}`,
+      );
     });
     lines.push('');
   }
@@ -1034,3 +1075,135 @@ export function formatComparisonReportToMarkdown(
     content: `${lines.join('\n').trim()}\n`,
   };
 }
+
+export function formatReadingCollectionToMarkdown(
+  collection: ResolvedReadingCollection,
+  now: Date = new Date(),
+): MarkdownExportPayload {
+  const kindLabel = READING_COLLECTION_KIND_META[collection.kind].label;
+  const lines: string[] = [];
+
+  lines.push(`# ${collection.title}`);
+  lines.push('');
+  lines.push('## Паспорт подборки');
+  lines.push('');
+  lines.push(`- **Формат:** ${kindLabel}`);
+  lines.push(`- **Охватываемый период:** ${collection.period}`);
+  lines.push(`- **Этапов:** ${collection.steps.length}`);
+  lines.push(`- **Книг в подборке:** ${collection.uniqueBooks.length}`);
+  lines.push('');
+  lines.push(collection.description);
+  lines.push('');
+
+  lines.push('## Состав и маршрут чтения');
+  lines.push('');
+  collection.steps.forEach((step) => {
+    const stepNum = String(step.stepNumber).padStart(2, '0');
+    lines.push(`### Шаг ${step.stepNumber}. ${step.title} (${stepNum})`);
+    lines.push('');
+    lines.push(`*${step.periodLabel}* — ${step.subtitle}`);
+    if (step.note) {
+      lines.push('');
+      lines.push(`> ${step.note}`);
+    }
+    lines.push('');
+    step.books.forEach((book) => {
+      const catLabel = READING_CATEGORY_META[book.category]?.label ?? book.genreLabel;
+      const origPart = book.originalTitle ? ` (*${book.originalTitle}*)` : '';
+      lines.push(`- **${book.author} — «${book.title}»**${origPart}`);
+      lines.push(`  *${catLabel} · ${book.genreLabel} · изд. ${book.publicationYear} · охватывает ${book.coveredPeriod}*`);
+      lines.push(`  ${book.annotation}`);
+      if (book.editorialNote) {
+        lines.push(`  *Историографическое примечание:* ${book.editorialNote}`);
+      }
+      lines.push(`  *ГОСТ:* ${book.citation}`);
+    });
+    lines.push('');
+  });
+
+  appendSourcesAndCitation(
+    lines,
+    undefined,
+    {
+      kind: 'reading',
+      id: collection.id,
+      title: collection.title,
+      period: collection.period,
+      sectionLabel: kindLabel,
+    },
+    now,
+  );
+
+  return {
+    filename: sanitizeMarkdownFilename(`reading-${collection.id}`),
+    content: `${lines.join('\n').trim()}\n`,
+  };
+}
+
+export function formatReadingSliceToMarkdown(
+  options: {
+    title: string;
+    activeFilters: Array<{ label: string; value: string }>;
+    books: ReadingBookEntry[];
+    matchingCollections?: ResolvedReadingCollection[];
+  },
+  now: Date = new Date(),
+): MarkdownExportPayload {
+  const lines: string[] = [];
+
+  lines.push(`# ${options.title}`);
+  lines.push('');
+  lines.push('## Параметры среза');
+  lines.push('');
+  if (options.activeFilters.length > 0) {
+    for (const item of options.activeFilters) {
+      lines.push(`- **${item.label}:** ${item.value}`);
+    }
+  } else {
+    lines.push('- **Охват:** Весь книжный каталог атласа');
+  }
+  lines.push(`- **Найдено книг:** ${options.books.length}`);
+  if (options.matchingCollections && options.matchingCollections.length > 0) {
+    lines.push(
+      `- **Связанные подборки:** ${options.matchingCollections
+        .map((c) => c.shortTitle)
+        .join(', ')}`,
+    );
+  }
+  lines.push('');
+
+  lines.push('## Список книг');
+  lines.push('');
+  options.books.forEach((book, idx) => {
+    const catLabel = READING_CATEGORY_META[book.category]?.label ?? book.genreLabel;
+    const origPart = book.originalTitle ? ` (*${book.originalTitle}*)` : '';
+    lines.push(`${idx + 1}. **${book.author} — «${book.title}»**${origPart}`);
+    lines.push(
+      `   *${catLabel} · ${book.genreLabel} · изд. ${book.publicationYear} · охватывает ${book.coveredPeriod}*`,
+    );
+    lines.push(`   ${book.annotation}`);
+    if (book.editorialNote) {
+      lines.push(`   *Историографическое примечание:* ${book.editorialNote}`);
+    }
+    lines.push(`   *ГОСТ:* ${book.citation}`);
+    lines.push('');
+  });
+
+  appendSourcesAndCitation(
+    lines,
+    undefined,
+    {
+      kind: 'reading',
+      id: 'catalog-slice',
+      title: options.title,
+      sectionLabel: 'Срез книжного каталога',
+    },
+    now,
+  );
+
+  return {
+    filename: sanitizeMarkdownFilename('reading-catalog-slice'),
+    content: `${lines.join('\n').trim()}\n`,
+  };
+}
+

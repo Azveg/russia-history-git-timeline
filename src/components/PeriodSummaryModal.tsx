@@ -21,6 +21,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { SourcesApparatusSection } from './AcademicCitationBar';
+import { ContextualReadingSection } from './ContextualReadingSection';
 import { DossierModalHeader } from './DossierModalHeader';
 import { buildCanonicalDeepLink } from '../utils/citation';
 import { downloadMarkdownFile, formatRulerDossierToMarkdown } from '../utils/markdownExport';
@@ -28,6 +29,7 @@ import { RulerKinshipSection } from './RulerKinshipSection';
 import {
   formatCalendarDetailBadge,
   getLeafBranches,
+  getReadingRecommendationsForRuler,
   getRulerPeriodSummaryData,
   parsePreciseDate,
 } from '../engine/timelineEngine';
@@ -54,6 +56,7 @@ interface PeriodSummaryModalProps {
   onOpenPersonModal?: (personKey: string) => void;
   onFilterByRuler: (rulerId: string) => void;
   onCompareWithRuler?: (rulerId: string) => void;
+  onOpenReadingCollection?: (collectionId: string, focusBookId?: string) => void;
 }
 
 type ModalTabId = 'biography' | 'people' | 'events' | 'analytics';
@@ -170,6 +173,7 @@ export function PeriodSummaryModal({
   onOpenPersonModal,
   onFilterByRuler,
   onCompareWithRuler,
+  onOpenReadingCollection,
 }: PeriodSummaryModalProps) {
   const [activeTab, setActiveTab] = useState<ModalTabId>('biography');
   const { handleTabKeyDown, tabProps, panelProps } = useDossierTabs(activeTab);
@@ -230,6 +234,15 @@ export function PeriodSummaryModal({
     if (!ruler) return null;
     return getRulerPeriodSummaryData(ruler, enrichedEvents, branches, personDossiers, rulers);
   }, [ruler, enrichedEvents, branches, personDossiers, rulers]);
+
+  const readingRecommendations = useMemo(
+    () => (ruler ? getReadingRecommendationsForRuler(ruler.id) : null),
+    [ruler],
+  );
+  const eventById = useMemo(
+    () => new Map(enrichedEvents.map((ev) => [ev.id, ev])),
+    [enrichedEvents],
+  );
 
   const branchMap = useMemo(() => new Map(branches.map((b) => [b.id, b])), [branches]);
   const leafBranches = useMemo(
@@ -1371,6 +1384,19 @@ export function PeriodSummaryModal({
                       </div>
                     </CollapsibleSection>
                   )}
+                </div>
+              )}
+
+              {readingRecommendations && readingRecommendations.books.length > 0 && (
+                <div className="pt-2">
+                  <ContextualReadingSection
+                    recommendations={readingRecommendations}
+                    allEventsById={eventById}
+                    onSelectCard={(ev) => onSelectCard(ev.id)}
+                    onOpenReadingCollection={onOpenReadingCollection}
+                    defaultExpanded={false}
+                    headingOverride="Рекомендуемая литература и тематические подборки"
+                  />
                 </div>
               )}
             </div>

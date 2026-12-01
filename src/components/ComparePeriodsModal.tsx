@@ -106,6 +106,40 @@ const SPHERE_ACCENT: Record<EraEventSphereId, string> = {
   science: 'text-emerald-300',
 };
 
+const TRAILING_YEAR_PARENS_RE =
+  /\s*\((?:до\s+|ок\.\s+)?\d{3,4}(?:\s*[–—-]\s*\d{3,4})?\s*(?:гг?\.?)?\)\s*$/i;
+
+export function formatCompactRulerOptionLabel(
+  ruler: Pick<RulerPeriod, 'shortRuler' | 'ruler' | 'reignPeriod' | 'startYear' | 'endYear'>,
+): string {
+  const rawName = (ruler.shortRuler || ruler.ruler || '').trim();
+  const cleanName = rawName.replace(TRAILING_YEAR_PARENS_RE, '').trim() || rawName;
+  const period =
+    Number.isFinite(ruler.startYear) && Number.isFinite(ruler.endYear)
+      ? ruler.startYear === ruler.endYear
+        ? `${ruler.startYear}`
+        : `${ruler.startYear}–${ruler.endYear}`
+      : (ruler.reignPeriod || '').replace(/\s*\([^)]*\)/g, '').trim();
+  return period ? `${cleanName} (${period})` : cleanName;
+}
+
+export function formatCompactEraOptionLabel(
+  era: Pick<
+    ReturnType<typeof resolveMacroEras>[number],
+    'displayShortTitle' | 'title' | 'period' | 'startYear' | 'endYear'
+  >,
+): string {
+  const name = (era.displayShortTitle || era.title || '').trim();
+  const period =
+    (era.period || '').trim() ||
+    (Number.isFinite(era.startYear) && Number.isFinite(era.endYear)
+      ? era.startYear === era.endYear
+        ? `${era.startYear}`
+        : `${era.startYear}–${era.endYear}`
+      : '');
+  return period ? `${name} (${period})` : name;
+}
+
 interface TargetSelectorProps {
   sideLabel: 'A' | 'B';
   accentClass: string;
@@ -224,7 +258,7 @@ function TargetSelector({
         >
           {rulers.map((r) => (
             <option key={r.id} value={r.id}>
-              {r.shortRuler} ({r.reignPeriod}) — {r.reignTitle}
+              {formatCompactRulerOptionLabel(r)}
             </option>
           ))}
         </select>
@@ -239,7 +273,7 @@ function TargetSelector({
         >
           {eras.map((era) => (
             <option key={era.id} value={era.id}>
-              {era.displayShortTitle} · {era.title} ({era.period})
+              {formatCompactEraOptionLabel(era)}
             </option>
           ))}
         </select>

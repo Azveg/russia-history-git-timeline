@@ -715,12 +715,95 @@ export type ComparisonTarget =
   | { kind: 'window'; from: number; to: number; label?: string };
 
 export interface ModalHistoryItem {
-  type: 'card' | 'ruler' | 'era' | 'person' | 'window' | 'compare' | 'tracer' | 'campaigns';
-  kind?: 'card' | 'ruler' | 'era' | 'person' | 'window' | 'compare' | 'tracer' | 'campaigns';
+  type:
+    | 'card'
+    | 'ruler'
+    | 'era'
+    | 'person'
+    | 'window'
+    | 'compare'
+    | 'tracer'
+    | 'campaigns'
+    | 'reading';
+  kind?:
+    | 'card'
+    | 'ruler'
+    | 'era'
+    | 'person'
+    | 'window'
+    | 'compare'
+    | 'tracer'
+    | 'campaigns'
+    | 'reading';
   id: string;
   label: string;
   windowRange?: { from: number; to: number };
   comparePair?: { left: ComparisonTarget; right: ComparisonTarget };
+  readingCollectionId?: string;
+}
+
+export type ReadingBookCategory = 'monograph' | 'memoir' | 'fiction' | 'popular_history';
+
+export type ReadingBookScope = 'russia' | 'world' | 'both';
+
+export interface ReadingBookEntry {
+  id: string;
+  author: string;
+  title: string;
+  originalTitle?: string;
+  publicationYear: string;
+  coveredPeriod: string;
+  coveredStartYear: number;
+  coveredEndYear: number;
+  category: ReadingBookCategory;
+  genreLabel: string;
+  scope: ReadingBookScope;
+  annotation: string;
+  editorialNote?: string;
+  citation: string;
+  pairedBookIds?: string[];
+  linkedAtlasCardId?: string;
+  eventIds: string[];
+  campaignIds?: string[];
+  eraIds: string[];
+  rulerIds?: string[];
+}
+
+export interface ReadingCollectionStep {
+  stepNumber: number;
+  title: string;
+  periodLabel: string;
+  subtitle: string;
+  bookIds: string[];
+  note?: string;
+  highlightEventIds?: string[];
+}
+
+export type ReadingCollectionKind = 'campaign_route' | 'era_route' | 'thematic';
+
+export interface ReadingCollection {
+  id: string;
+  kind: ReadingCollectionKind;
+  title: string;
+  shortTitle: string;
+  period: string;
+  coveredStartYear: number;
+  coveredEndYear: number;
+  description: string;
+  campaignId?: string;
+  anchorEventId?: string;
+  eraIds: string[];
+  rulerIds?: string[];
+  steps: ReadingCollectionStep[];
+}
+
+export interface ResolvedReadingStep extends ReadingCollectionStep {
+  books: ReadingBookEntry[];
+}
+
+export interface ResolvedReadingCollection extends Omit<ReadingCollection, 'steps'> {
+  steps: ResolvedReadingStep[];
+  uniqueBooks: ReadingBookEntry[];
 }
 
 export interface ReignCrossBranchLink {

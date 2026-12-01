@@ -1,5 +1,6 @@
-import { ArrowRight, Check, Loader2, RotateCcw, Search, Swords, X } from 'lucide-react';
+import { ArrowRight, BookMarked, Check, Loader2, RotateCcw, Search, Swords, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
+import { getReadingRouteForCampaign } from '../engine/reading/readingCollections';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import type { CampaignPackRegistryEntry, ModalHistoryItem } from '../types/timeline';
 import { DossierModalHeader } from './DossierModalHeader';
@@ -13,6 +14,7 @@ interface CampaignCatalogModalProps {
   onClose: () => void;
   onNavigateBack?: () => void;
   onOpenCampaign: (campaignId: string) => void;
+  onOpenReadingCollection?: (collectionId: string) => void;
   onExitCampaign: () => void;
 }
 
@@ -25,6 +27,7 @@ export function CampaignCatalogModal({
   onClose,
   onNavigateBack,
   onOpenCampaign,
+  onOpenReadingCollection,
   onExitCampaign,
 }: CampaignCatalogModalProps) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -167,6 +170,7 @@ export function CampaignCatalogModal({
                 const isPackLoading = loadingCampaignId === pack.id;
                 const isPackLoaded = loadedCampaignIds.includes(pack.id);
                 const branchLabels = pack.branches.map((b) => b.label).join(' · ');
+                const readingRoute = getReadingRouteForCampaign(pack.id);
 
                 return (
                   <article
@@ -184,6 +188,16 @@ export function CampaignCatalogModal({
                         <span className="text-slate-400 tabular-nums">
                           {pack.branches.length} веток · {pack.eventCount} операций
                         </span>
+                        {readingRoute && (
+                          <>
+                            <span aria-hidden="true" className="text-slate-600">
+                              ·
+                            </span>
+                            <span className="text-slate-400 tabular-nums">
+                              маршрут чтения: {readingRoute.steps.length} шагов
+                            </span>
+                          </>
+                        )}
                         {isActive ? (
                           <>
                             <span aria-hidden="true" className="text-slate-600">
@@ -221,7 +235,18 @@ export function CampaignCatalogModal({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {readingRoute && onOpenReadingCollection && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenReadingCollection(readingRoute.id)}
+                          className="px-3 py-2 rounded-xl border border-slate-700/80 bg-slate-900 hover:bg-slate-800 hover:border-amber-500/45 text-slate-200 hover:text-amber-200 text-xs font-mono font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap tabular-nums"
+                          title={`Открыть маршрут чтения по кампании «${pack.title}» (${readingRoute.steps.length} шагов)`}
+                        >
+                          <BookMarked className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                          <span>Книги ({readingRoute.steps.length})</span>
+                        </button>
+                      )}
                       {isActive ? (
                         <button
                           type="button"

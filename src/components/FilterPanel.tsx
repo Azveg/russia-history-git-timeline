@@ -10,6 +10,7 @@ import {
   GitCompare,
   GitCompareArrows,
   Layers,
+  Library,
   Link2,
   MapPin,
   RotateCcw,
@@ -56,6 +57,8 @@ interface FilterPanelProps {
   activeCampaignTitle?: string | null;
   campaignPacksCount?: number;
   onOpenCampaignCatalogModal?: () => void;
+  readingCollectionsCount?: number;
+  onOpenReadingCollections?: (collectionId?: string) => void;
   isOverlapMapExpanded?: boolean;
   overlapLanesCount?: number;
   onToggleOverlapMap?: () => void;
@@ -103,6 +106,8 @@ export const FilterPanel = memo(function FilterPanel({
   activeCampaignTitle = null,
   campaignPacksCount = 0,
   onOpenCampaignCatalogModal,
+  readingCollectionsCount = 0,
+  onOpenReadingCollections,
   isOverlapMapExpanded = false,
   overlapLanesCount,
   onToggleOverlapMap,
@@ -819,6 +824,18 @@ export const FilterPanel = memo(function FilterPanel({
                 >
                   <Swords className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <span>Режим кампаний ({campaignPacksCount})</span>
+                </button>
+              )}
+
+              {onOpenReadingCollections && readingCollectionsCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onOpenReadingCollections()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 hover:border-amber-400/60 text-xs font-mono font-semibold text-amber-100 transition-colors cursor-pointer whitespace-nowrap tabular-nums"
+                  title="Открыть тематические книжные подборки и структурированные маршруты чтения атласа"
+                >
+                  <Library className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span>Книжные подборки ({readingCollectionsCount})</span>
                 </button>
               )}
             </div>

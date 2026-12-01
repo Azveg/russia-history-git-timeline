@@ -25,6 +25,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { SourcesApparatusSection } from './AcademicCitationBar';
+import { ContextualReadingSection } from './ContextualReadingSection';
 import { DossierModalHeader } from './DossierModalHeader';
 import { buildCanonicalDeepLink } from '../utils/citation';
 import { downloadMarkdownFile, formatCardToMarkdown } from '../utils/markdownExport';
@@ -32,6 +33,7 @@ import { classifyEventMacroRegions, getMacroRegionOption } from '../engine/regio
 import {
   findMacroEraForYear,
   formatCalendarDetailBadge,
+  getReadingRecommendationsForEvent,
   isBiographyNode,
   isLiteraryWorkNode,
   isScienceDiscoveryNode,
@@ -75,6 +77,7 @@ interface CardDetailModalProps {
   linkedCampaignPack?: CampaignPackRegistryEntry | null;
   onOpenCampaign?: (campaignId: string) => void;
   onOpenCausalTracer?: (eventId: string) => void;
+  onOpenReadingCollection?: (collectionId: string, focusBookId?: string) => void;
 }
 
 type CardModalTabId = 'details' | 'links' | 'concurrent';
@@ -128,6 +131,7 @@ export function CardDetailModal({
   linkedCampaignPack = null,
   onOpenCampaign,
   onOpenCausalTracer,
+  onOpenReadingCollection,
 }: CardDetailModalProps) {
   const [activeTab, setActiveTab] = useState<CardModalTabId>('details');
   const { handleTabKeyDown, tabProps, panelProps } = useDossierTabs(activeTab);
@@ -172,6 +176,10 @@ export function CardDetailModal({
   const eventById = useMemo(
     () => new Map(enrichedEvents.map((ev) => [ev.id, ev])),
     [enrichedEvents],
+  );
+  const readingRecommendations = useMemo(
+    () => (card ? getReadingRecommendationsForEvent(card.id) : null),
+    [card],
   );
 
   const explicitOtherIdSet = useMemo(
@@ -1328,6 +1336,18 @@ export function CardDetailModal({
                   <p className="text-xs text-slate-400">{card.ruler || 'Нет данных'}</p>
                 )}
               </section>
+
+              {readingRecommendations &&
+                (readingRecommendations.primaryRoute ||
+                  readingRecommendations.books.length > 0) && (
+                  <ContextualReadingSection
+                    recommendations={readingRecommendations}
+                    currentEventId={card.id}
+                    allEventsById={eventById}
+                    onSelectCard={(ev) => onSelectCard(ev.id)}
+                    onOpenReadingCollection={onOpenReadingCollection}
+                  />
+                )}
 
               {card.sources && card.sources.length > 0 && (
                 <SourcesApparatusSection
