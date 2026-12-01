@@ -124,8 +124,8 @@ describe('Wave A: 5-lane cold start «Стержень истории» & overvi
     expect(overviewMap.DIPLOMACY_TREATIES).toBe(true);
     expect(overviewMap.WORLD_GEOPOLITICS).toBe(true);
 
-    expect(overviewMap.LITERATURE_BOOKS).toBe(false);
-    expect(overviewMap.PEOPLE_SCIENCE).toBe(false);
+    expect(overviewMap.WRITERS_WORKS).toBe(false);
+    expect(overviewMap.SCIENTISTS_BIO).toBe(false);
 
     const repoSrc = readFileSync(
       resolve(process.cwd(), 'src/engine/repository/timelineRepository.ts'),
@@ -201,9 +201,9 @@ describe('Wave A: Full research permalinks, copy-link header & mobile reader swi
     expect(encodedCompare).toBe('era:ERA_6~window:1941-1945');
     expect(parseComparePairParam(encodedCompare)).toEqual(comparePair);
     expect(parseComparePairParam('invalid-value')).toBeNull();
-    expect(buildCompareDeepLink(comparePair)).toContain(
-      `compare=${encodeURIComponent(encodedCompare)}`,
-    );
+    const compareDeepLink = buildCompareDeepLink(comparePair);
+    const compareQuery = compareDeepLink.split('?')[1] ?? '';
+    expect(new URLSearchParams(compareQuery).get('compare')).toBe(encodedCompare);
 
     const branchPair = { branchA: 'REFORMS_ECO', branchB: 'DIPLOMACY_TREATIES' };
     const encodedBranchPair = serializeBranchPairParam(branchPair);
