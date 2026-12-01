@@ -1320,9 +1320,9 @@ export const OverlapMapSection = memo(function OverlapMapSection({
               onPointerDown={(e) => handleTrackPointerDown(e, 'left')}
               onKeyDown={(e) => handleScrubberKeyDown(e, 'left')}
               title={`Изменить начало окна (${windowRangeLabel})`}
-              className="w-2.5 h-full bg-amber-400/90 hover:bg-amber-300 cursor-ew-resize touch-none flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+              className="relative z-10 w-2.5 h-full bg-amber-400/90 hover:bg-amber-300 cursor-ew-resize touch-none flex items-center justify-center before:content-[''] before:absolute before:-inset-x-3 before:-inset-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
             >
-              <span className="w-0.5 h-4 bg-slate-950 rounded-full" />
+              <span className="w-0.5 h-4 bg-slate-950 rounded-full pointer-events-none" />
             </div>
 
             {/* Правый ползунок */}
@@ -1336,9 +1336,9 @@ export const OverlapMapSection = memo(function OverlapMapSection({
               onPointerDown={(e) => handleTrackPointerDown(e, 'right')}
               onKeyDown={(e) => handleScrubberKeyDown(e, 'right')}
               title={`Изменить конец окна (${windowRangeLabel})`}
-              className="w-2.5 h-full bg-amber-400/90 hover:bg-amber-300 cursor-ew-resize touch-none flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+              className="relative z-10 w-2.5 h-full bg-amber-400/90 hover:bg-amber-300 cursor-ew-resize touch-none flex items-center justify-center before:content-[''] before:absolute before:-inset-x-3 before:-inset-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
             >
-              <span className="w-0.5 h-4 bg-slate-950 rounded-full" />
+              <span className="w-0.5 h-4 bg-slate-950 rounded-full pointer-events-none" />
             </div>
           </div>
         </div>
@@ -1565,9 +1565,9 @@ export const OverlapMapSection = memo(function OverlapMapSection({
             >
               <div className="space-y-2.5">
                 {/* Адаптивная или линейная шкала с врезками сжатых пауз и выделением мышью (Drag-to-Zoom) */}
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 sm:gap-3">
                   <div
-                    className="w-40 shrink-0 text-[11px] font-mono text-slate-400 uppercase tracking-wider truncate"
+                    className="sticky left-0 z-20 w-28 sm:w-40 shrink-0 py-1 pr-2 bg-[#0b1325]/95 backdrop-blur-xs border-r border-slate-800/70 text-2xs font-mono text-slate-400 uppercase tracking-wider truncate"
                     title={`${scaleMode === 'adaptive' ? 'Адаптивная шкала' : 'Линейная шкала'}: ${windowRangeLabel}`}
                   >
                     {scaleMode === 'adaptive' ? 'Шкала' : 'Линейно'} ({windowRangeCompact})
@@ -1629,13 +1629,13 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                 {/* Лента правителей с точной JDN-позицией и подстроками при наложении */}
                 {rulersActive && (
                   <div
-                    className={`flex gap-3 ${
+                    className={`flex gap-2 sm:gap-3 ${
                       packedRulerLayout.rowCount > 1 ? 'items-start' : 'items-center'
                     }`}
                   >
                     <div
-                      className={`w-40 shrink-0 flex items-center gap-2 text-xs font-mono text-amber-300 font-semibold ${
-                        packedRulerLayout.rowCount > 1 ? 'pt-2' : ''
+                      className={`sticky left-0 z-20 w-28 sm:w-40 shrink-0 pr-2 bg-[#0b1325]/95 backdrop-blur-xs border-r border-slate-800/70 flex items-center gap-2 text-xs font-mono text-amber-300 font-semibold ${
+                        packedRulerLayout.rowCount > 1 ? 'pt-2 pb-1' : 'py-1'
                       }`}
                     >
                       <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />
@@ -1738,11 +1738,11 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                   return (
                     <div
                       key={branch.id}
-                      className={`flex gap-3 ${rowCount > 1 ? 'items-start' : 'items-center'}`}
+                      className={`flex gap-2 sm:gap-3 ${rowCount > 1 ? 'items-start' : 'items-center'}`}
                     >
                       <div
-                        className={`w-40 shrink-0 flex items-center justify-between gap-1.5 text-xs font-mono text-slate-300 ${
-                          rowCount > 1 ? 'pt-1.5' : ''
+                        className={`sticky left-0 z-20 w-28 sm:w-40 shrink-0 pr-2 bg-[#0b1325]/95 backdrop-blur-xs border-r border-slate-800/70 flex items-center justify-between gap-1.5 text-xs font-mono text-slate-300 ${
+                          rowCount > 1 ? 'pt-1.5 pb-1' : 'py-1'
                         }`}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">

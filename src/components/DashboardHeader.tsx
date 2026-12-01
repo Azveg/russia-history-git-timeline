@@ -23,20 +23,20 @@ export const DashboardHeader = memo(function DashboardHeader({
   maxYear = 2019,
 }: DashboardHeaderProps) {
   return (
-    <header className="relative border-b border-slate-800/80 bg-gradient-to-b from-slate-900/70 via-[#060a15] to-[#050811]">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5 relative z-10">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 lg:gap-4">
+    <header className="relative border-b border-slate-800/80 bg-gradient-to-b from-slate-900/70 via-[#070d1b] to-[#050811]">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 relative z-10">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1.5 lg:gap-4">
           <div className="min-w-0 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-amber-300/90">
+            <div className="flex flex-wrap items-center gap-1.5 text-2xs font-mono text-amber-300/90">
               <BookOpenCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />
               <span>Исторический атлас-хронограф · {minYear}–{maxYear} гг.</span>
             </div>
 
-            <h1 className="font-serif text-lg sm:text-xl lg:text-[26px] font-bold tracking-tight text-white leading-tight text-balance">
+            <h1 className="font-serif text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-white leading-tight text-balance">
               История России и мира в параллельных линиях времени
             </h1>
 
-            <p className="hidden sm:block mt-0.5 text-slate-400 text-xs leading-snug max-w-2xl truncate">
+            <p className="hidden xl:block mt-0.5 text-slate-400 text-xs leading-snug max-w-2xl truncate">
               Синхронная хронология правлений, войн, реформ, дипломатии, литературы и научных открытий.
             </p>
           </div>

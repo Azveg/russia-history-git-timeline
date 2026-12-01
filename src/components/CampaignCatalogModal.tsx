@@ -59,7 +59,7 @@ export function CampaignCatalogModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#050811]/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 animate-fade-in"
+      className="fixed inset-0 z-50 bg-[#050811]/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
       onClick={onClose}
     >
       <div
@@ -68,7 +68,7 @@ export function CampaignCatalogModal({
         aria-modal="true"
         aria-labelledby="campaign-catalog-modal-title"
         tabIndex={-1}
-        className="w-full max-w-4xl max-h-[90vh] bg-[#0b1325] border border-slate-700/85 rounded-2xl shadow-2xl flex flex-col overflow-hidden focus:outline-none animate-modal"
+        className="w-full max-w-4xl max-h-[90dvh] bg-[#0b1325] border border-slate-700/85 rounded-2xl shadow-2xl flex flex-col overflow-hidden focus:outline-none animate-modal"
         onClick={(e) => e.stopPropagation()}
       >
         <DossierModalHeader
@@ -146,7 +146,7 @@ export function CampaignCatalogModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-2">
+        <div className="flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 sm:px-6 py-2">
           {filteredPacks.length === 0 ? (
             <div className="py-12 text-center space-y-3">
               <p className="text-sm text-slate-300">

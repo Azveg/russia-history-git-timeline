@@ -91,14 +91,14 @@ export function DossierModalHeader({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           {onExportMarkdown && (
             <button
               type="button"
               onClick={handleExportClick}
               aria-label={exportMarkdownAriaLabel}
               title={exportedRecently ? 'Файл Markdown (.md) скачан' : exportMarkdownTitle}
-              className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
+              className={`w-10 h-10 sm:w-9 sm:h-9 rounded-lg border flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
                 exportedRecently
                   ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
                   : 'bg-slate-800 hover:bg-slate-700 border-slate-700/80 text-slate-300 hover:text-amber-300'
@@ -116,7 +116,7 @@ export function DossierModalHeader({
             type="button"
             onClick={onClose}
             aria-label={closeAriaLabel}
-            className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-white flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+            className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-white flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
           >
             <X className="w-4 h-4" />
           </button>

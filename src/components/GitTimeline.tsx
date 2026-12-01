@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
+import { getPreferredScrollBehavior } from '../utils/scrollBehavior';
 import { chronicleEraAnchor, timelineEventAnchor } from './timeline/timelineAnchors';
 import {
   BookOpen,
@@ -174,7 +175,7 @@ function MobileReaderDialog({ children, onClose }: {
 }) {
   const dialogRef = useModalFocusTrap(onClose);
   useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 1024px)');
+    const desktop = window.matchMedia('(min-width: 1280px)');
     const closeOnDesktop = () => { if (desktop.matches) onClose(); };
     desktop.addEventListener('change', closeOnDesktop);
     return () => desktop.removeEventListener('change', closeOnDesktop);
@@ -626,7 +627,7 @@ export const GitTimeline = memo(function GitTimeline({
     const el = document.getElementById(domId);
     if (!el) return;
     pendingScrollDomIdRef.current = null;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'center' });
   }, [displayMode, highlightedJumpId, visibleRowCount, stream]);
 
   // Progressive infinite expansion as user scrolls down (non-blocking via startTransition)
@@ -663,7 +664,7 @@ export const GitTimeline = memo(function GitTimeline({
 
       const el = document.getElementById(domId);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'center' });
       } else {
         const targetIdx = rowIndexByDomIdRef.current.get(domId);
         if (targetIdx !== undefined) {
@@ -986,7 +987,7 @@ export const GitTimeline = memo(function GitTimeline({
       return;
     }
     document.getElementById(timelineEventAnchor(pendingChronicleEventId, 'chronicle'))
-      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      ?.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'center' });
     setPendingChronicleEventId(null);
   }, [displayMode, pendingChronicleEventId, chronicleData.chapters, chronicleSphere, collapsedChronicleEras]);
 
@@ -1112,7 +1113,7 @@ export const GitTimeline = memo(function GitTimeline({
         if (first) setSelectedReaderEventId(first.id);
         setCollapsedChronicleEras((previous) => ({ ...previous, [entry.era.id]: false }));
         document.getElementById(chronicleEraAnchor(entry.era.id))
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          ?.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'start' });
         return;
       }
 
@@ -1123,7 +1124,7 @@ export const GitTimeline = memo(function GitTimeline({
       if (entry.firstDomId) {
         const el = document.getElementById(entry.firstDomId);
         if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'center' });
         } else if (entry.firstStreamIdx !== null) {
           pendingScrollDomIdRef.current = entry.firstDomId;
           setVisibleRowCount((prev) =>
@@ -1143,8 +1144,8 @@ export const GitTimeline = memo(function GitTimeline({
   const remainingRowsCount = Math.max(0, stream.length - renderedStream.length);
 
   return (
-    <div className="min-w-0 w-full lg:grid lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_396px] lg:gap-4 xl:gap-5 lg:items-start pb-16 lg:pb-0">
-      <div className="min-w-0">
+    <div className="min-w-0 w-full xl:grid xl:grid-cols-[minmax(0,1fr)_384px] 2xl:grid-cols-[minmax(0,1fr)_408px] xl:gap-5 xl:items-start pb-20 xl:pb-0">
+      <div className="min-w-0 @container/timeline">
         <div className="sticky top-[var(--top-bar-height,49px)] z-30 bg-[#050811]/95 backdrop-blur-md border border-slate-800/90 rounded-t-2xl shadow-md">
           <div className="px-3 sm:px-5 py-2 flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-3 overflow-x-auto no-scrollbar min-w-0">
@@ -1820,7 +1821,7 @@ export const GitTimeline = memo(function GitTimeline({
         </div>
       </div>
 
-      {/* Липкая правая колонка: живая читалка события + компактный срез хронографа (lg+) */}
+      {/* Липкая правая колонка: живая читалка события + компактный срез хронографа (xl+) */}
       <aside
         aria-label="Живая читалка события и срез хронографа"
         onMouseEnter={() => cancelScheduledHoverClear()}
@@ -1829,7 +1830,7 @@ export const GitTimeline = memo(function GitTimeline({
             scheduleClearHoverEvent();
           }
         }}
-        className="hidden lg:flex lg:flex-col lg:gap-3.5 lg:sticky lg:top-[calc(var(--top-bar-height,49px)+0.875rem)] lg:max-h-[calc(100vh-var(--top-bar-height,49px)-1.75rem)] lg:overflow-y-auto no-scrollbar"
+        className="hidden xl:flex xl:flex-col xl:gap-3.5 xl:sticky xl:top-[calc(var(--top-bar-height,49px)+0.875rem)] xl:max-h-[calc(100dvh-var(--top-bar-height,49px)-1.75rem)] xl:overflow-hidden"
       >
         <TimelineLiveReader
           event={activeReaderEvent}
@@ -1989,7 +1990,7 @@ export const GitTimeline = memo(function GitTimeline({
               ? { bottom: window.innerHeight - hoveredCardTooltip.rect.top + 8 }
               : { top: hoveredCardTooltip.rect.bottom + 8 }),
           }}
-          className="fixed z-50 pointer-events-none rounded-xl border border-slate-700/95 bg-[#080e1d]/98 backdrop-blur-md shadow-2xl p-3 text-left"
+          className="xl:hidden fixed z-50 pointer-events-none rounded-xl border border-slate-700/95 bg-[#090e1c]/98 backdrop-blur-md shadow-2xl p-3 text-left"
         >
           {hoveredCardTooltip.mode === 'full' ? (
             <>
@@ -2134,17 +2135,17 @@ export const GitTimeline = memo(function GitTimeline({
         </div>
       )}
 
-      {/* Компактная нижняя панель и выдвижная читалка для планшетов и смартфонов (< lg) */}
+      {/* Компактная нижняя панель и выдвижная читалка для планшетов и смартфонов (< xl) */}
       {activeReaderEvent && (
         <>
-          <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-800 bg-[#050811]/95 backdrop-blur-md px-3 py-2 flex items-center justify-between gap-2 shadow-2xl">
-            <div className="flex items-center gap-1 shrink-0">
+          <div className="xl:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-800 bg-[#050811]/95 backdrop-blur-md px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-2 shadow-2xl">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 disabled={!hasReaderPrev}
                 onClick={() => handleStepReader(-1)}
                 aria-label="Предыдущее событие"
-                className={`p-1.5 rounded-lg border transition-colors ${
+                className={`min-w-10 min-h-10 p-2 rounded-lg border inline-flex items-center justify-center transition-colors ${
                   hasReaderPrev
                     ? 'bg-slate-900 border-slate-700 text-slate-200 hover:text-white cursor-pointer'
                     : 'bg-slate-950 border-slate-800/60 text-slate-600 cursor-not-allowed'
@@ -2157,7 +2158,7 @@ export const GitTimeline = memo(function GitTimeline({
                 disabled={!hasReaderNext}
                 onClick={() => handleStepReader(1)}
                 aria-label="Следующее событие"
-                className={`p-1.5 rounded-lg border transition-colors ${
+                className={`min-w-10 min-h-10 p-2 rounded-lg border inline-flex items-center justify-center transition-colors ${
                   hasReaderNext
                     ? 'bg-slate-900 border-slate-700 text-slate-200 hover:text-white cursor-pointer'
                     : 'bg-slate-950 border-slate-800/60 text-slate-600 cursor-not-allowed'

@@ -326,7 +326,7 @@ export function CampaignCausalTracerModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-5xl max-h-[92vh] rounded-2xl bg-[#0b1325] border border-slate-700/80 shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-5xl max-h-[92dvh] rounded-2xl bg-[#0b1325] border border-slate-700/80 shadow-2xl flex flex-col overflow-hidden animate-modal">
         <DossierModalHeader
           lastHistoryItem={lastHistoryItem}
           onNavigateBack={onNavigateBack}
@@ -381,7 +381,7 @@ export function CampaignCausalTracerModal({
         />
 
         {/* Прокручиваемое тело трассировщика */}
-        <div ref={bodyRef} className="px-5 sm:px-6 pt-5 pb-6 overflow-y-auto space-y-5 flex-1">
+        <div ref={bodyRef} className="px-5 sm:px-6 pt-5 pb-6 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] space-y-5 flex-1">
           {/* Локальная кнопка шага назад при переключении корня внутри трассировщика */}
           {prevLocalEvent && (
             <div className="flex items-center justify-between gap-2 text-xs font-mono">

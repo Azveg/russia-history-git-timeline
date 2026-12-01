@@ -792,7 +792,7 @@ export function EraSummaryModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-5xl max-h-[92vh] rounded-2xl bg-[#0b1325] border border-amber-500/40 shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-5xl max-h-[92dvh] rounded-2xl bg-[#0b1325] border border-amber-500/40 shadow-2xl flex flex-col overflow-hidden animate-modal">
         {/* Шапка досье макро-периода */}
         <DossierModalHeader
           lastHistoryItem={lastHistoryItem}
@@ -868,7 +868,7 @@ export function EraSummaryModal({
         />
 
         {/* Прокручиваемое тело досье */}
-        <div ref={bodyRef} className="px-5 sm:px-6 pt-5 pb-6 overflow-y-auto flex-1 space-y-5">
+        <div ref={bodyRef} className="px-5 sm:px-6 pt-5 pb-6 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] flex-1 space-y-5">
           {/* Название, нейтральная характеристика и политические центры */}
           <div className="space-y-2.5">
             <h3
@@ -878,7 +878,7 @@ export function EraSummaryModal({
               {resolvedEra.title}
             </h3>
 
-            <p className="text-sm sm:text-[15px] text-slate-300 leading-relaxed max-w-3xl">
+            <p className="text-sm sm:text-[15px] text-slate-300 leading-relaxed max-w-[72ch]">
               {resolvedEra.thesis}
             </p>
 

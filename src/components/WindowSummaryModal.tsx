@@ -845,7 +845,7 @@ export function WindowSummaryModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-5xl max-h-[92vh] rounded-2xl bg-[#0b1325] border border-amber-500/40 shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-5xl max-h-[92dvh] rounded-2xl bg-[#0b1325] border border-amber-500/40 shadow-2xl flex flex-col overflow-hidden animate-modal">
         {/* Шапка досье произвольного окна */}
         <DossierModalHeader
           lastHistoryItem={lastHistoryItem}
@@ -916,7 +916,7 @@ export function WindowSummaryModal({
         />
 
         {/* Прокручиваемое тело досье */}
-        <div ref={bodyRef} className="px-5 sm:px-6 pt-5 pb-6 overflow-y-auto flex-1 space-y-5">
+        <div ref={bodyRef} className="px-5 sm:px-6 pt-5 pb-6 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] flex-1 space-y-5">
           {/* Заголовок, пересекаемые эпохи и политические центры */}
           <div className="space-y-2">
             <h3

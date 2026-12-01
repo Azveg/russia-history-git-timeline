@@ -497,7 +497,7 @@ export function PeriodSummaryModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-4xl max-h-[92vh] rounded-2xl bg-[#0b1325] border border-amber-500/35 shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-4xl max-h-[92dvh] rounded-2xl bg-[#0b1325] border border-amber-500/35 shadow-2xl flex flex-col overflow-hidden animate-modal">
         {/* Верхняя навигационная шапка модального окна */}
         <DossierModalHeader
           lastHistoryItem={lastHistoryItem}
@@ -684,7 +684,7 @@ export function PeriodSummaryModal({
         </div>
 
         {/* Прокручиваемое тело активной вкладки */}
-        <div ref={bodyRef} className="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+        <div ref={bodyRef} className="p-5 sm:p-6 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] space-y-6 flex-1">
           {/* ============================================================== */}
           {/* ВКЛАДКА 1: БИОГРАФИЯ, КЛЮЧЕВЫЕ ДЕЛА И ИТОГИ                    */}
           {/* ============================================================== */}

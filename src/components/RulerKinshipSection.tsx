@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { getPreferredScrollBehavior } from '../utils/scrollBehavior';
 import type {
   ResolvedRulerRelative,
   RulerKinshipGroup,
@@ -94,7 +95,7 @@ export function RulerKinshipSection({
       const next = prev === rel.id ? null : rel.id;
       if (next) {
         requestAnimationFrame(() => {
-          miniCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          miniCardRef.current?.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'nearest' });
         });
       }
       return next;

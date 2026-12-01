@@ -247,7 +247,7 @@ export function EraSelectorPopover({
                 type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label="Закрыть меню макро-периодов"
-                className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white cursor-pointer"
+                className="min-w-8 min-h-8 p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white inline-flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -264,7 +264,7 @@ export function EraSelectorPopover({
                   <CalendarRange className="w-3 h-3 text-amber-400" />
                   <span>Быстрые срезы веков и узлов:</span>
                 </div>
-                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar scroll-fade-x pb-0.5 pr-4">
                   {EPOCH_SLICE_PRESETS.map((preset) => {
                     const isActive = yearFrom === preset.from && yearTo === preset.to;
                     return (
@@ -296,11 +296,20 @@ export function EraSelectorPopover({
 
           <div
             ref={listRef}
-            className="max-h-[54vh] overflow-y-auto overscroll-contain divide-y divide-slate-800/60 p-1.5 space-y-0.5"
+            className="max-h-[54dvh] overflow-y-auto overscroll-contain divide-y divide-slate-800/60 p-1.5 space-y-0.5"
           >
             {filteredEras.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400">
-                По запросу «{searchQuery}» макро-периодов не найдено.
+              <div className="p-6 text-center space-y-2 text-xs text-slate-400">
+                <p>По запросу «{searchQuery}» макро-периодов не найдено.</p>
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="text-xs font-mono text-amber-300 hover:text-amber-200 underline underline-offset-4 cursor-pointer"
+                  >
+                    Сбросить поиск
+                  </button>
+                )}
               </div>
             ) : (
               filteredEras.map((era) => {

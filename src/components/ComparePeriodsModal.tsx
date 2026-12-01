@@ -635,7 +635,7 @@ export function ComparePeriodsModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-6xl max-h-[92vh] rounded-2xl bg-[#0b1325] border border-sky-500/40 shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-6xl max-h-[92dvh] rounded-2xl bg-[#0b1325] border border-sky-500/40 shadow-2xl flex flex-col overflow-hidden animate-modal">
         {/* Единая шапка досье */}
         <DossierModalHeader
           lastHistoryItem={lastHistoryItem}
@@ -678,7 +678,7 @@ export function ComparePeriodsModal({
         />
 
         {/* Прокручиваемое тело */}
-        <div ref={bodyRef} className="px-5 sm:px-6 pt-5 pb-6 overflow-y-auto space-y-5 flex-1">
+        <div ref={bodyRef} className="px-5 sm:px-6 pt-5 pb-6 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] space-y-5 flex-1">
           {/* Готовые сопоставления */}
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
             <span className="text-slate-400 shrink-0 inline-flex items-center gap-1">
@@ -781,11 +781,9 @@ export function ComparePeriodsModal({
                 </h5>
 
                 <div className="rounded-xl border border-slate-800 bg-slate-900/45 overflow-hidden">
-                  <div className="grid grid-cols-12 px-4 py-2 bg-slate-900/90 border-b border-slate-800 text-[11px] font-mono text-slate-400 uppercase tracking-wider">
-                    <div className="col-span-5 sm:col-span-6">Показатель</div>
-                    <div className="col-span-3 sm:col-span-2 text-right text-amber-300">
-                      Период A
-                    </div>
+                  <div className="hidden sm:grid sm:grid-cols-12 px-4 py-2 bg-slate-900/90 border-b border-slate-800 text-2xs font-mono text-slate-400 uppercase tracking-wider">
+                    <div className="col-span-6">Показатель</div>
+                    <div className="col-span-2 text-right text-amber-300">Период A</div>
                     <div className="col-span-2 text-right text-sky-300">Период B</div>
                     <div className="col-span-2 text-right">Δ (B − A)</div>
                   </div>
@@ -793,23 +791,28 @@ export function ComparePeriodsModal({
                     {metricRows.map((row) => (
                       <div
                         key={row.label}
-                        className="grid grid-cols-12 px-4 py-2.5 items-center text-xs hover:bg-slate-900/60"
+                        className="px-3.5 sm:px-4 py-2.5 flex flex-col gap-1.5 sm:grid sm:grid-cols-12 sm:gap-0 sm:items-center text-xs hover:bg-slate-900/60"
                       >
-                        <div className="col-span-5 sm:col-span-6 text-slate-200 pr-2">
+                        <div className="sm:col-span-6 text-slate-200 sm:pr-2 font-medium sm:font-normal">
                           {row.label}
                         </div>
-                        <div className="col-span-3 sm:col-span-2 text-right font-mono font-bold text-amber-200 tabular-nums">
-                          {row.leftVal}
-                        </div>
-                        <div className="col-span-2 text-right font-mono font-bold text-sky-200 tabular-nums">
-                          {row.rightVal}
-                        </div>
-                        <div
-                          className={`col-span-2 text-right font-mono font-semibold tabular-nums ${
-                            row.numericDelta ? row.numericDelta.toneClass : 'text-slate-600'
-                          }`}
-                        >
-                          {row.numericDelta ? row.numericDelta.text : '—'}
+                        <div className="grid grid-cols-3 gap-2 sm:contents">
+                          <div className="sm:col-span-2 sm:text-right font-mono font-bold text-amber-200 tabular-nums">
+                            <span className="sm:hidden text-[10px] font-normal text-slate-400 mr-1">A:</span>
+                            {row.leftVal}
+                          </div>
+                          <div className="sm:col-span-2 text-center sm:text-right font-mono font-bold text-sky-200 tabular-nums">
+                            <span className="sm:hidden text-[10px] font-normal text-slate-400 mr-1">B:</span>
+                            {row.rightVal}
+                          </div>
+                          <div
+                            className={`sm:col-span-2 text-right font-mono font-semibold tabular-nums ${
+                              row.numericDelta ? row.numericDelta.toneClass : 'text-slate-600'
+                            }`}
+                          >
+                            <span className="sm:hidden text-[10px] font-normal text-slate-400 mr-1">Δ:</span>
+                            {row.numericDelta ? row.numericDelta.text : '—'}
+                          </div>
                         </div>
                       </div>
                     ))}

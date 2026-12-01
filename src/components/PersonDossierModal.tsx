@@ -167,7 +167,7 @@ export function PersonDossierModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-4xl max-h-[92vh] rounded-2xl bg-[#0b1325] border border-sky-500/35 shadow-2xl flex flex-col overflow-hidden animate-modal">
+      <div className="w-full max-w-4xl max-h-[92dvh] rounded-2xl bg-[#0b1325] border border-sky-500/35 shadow-2xl flex flex-col overflow-hidden animate-modal">
         {/* Двухстрочная навигационная шапка досье */}
         <DossierModalHeader
           lastHistoryItem={lastHistoryItem}
@@ -217,7 +217,7 @@ export function PersonDossierModal({
         />
 
         {/* Тело модального окна */}
-        <div ref={bodyRef} className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
+        <div ref={bodyRef} className="p-5 sm:p-6 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] space-y-5 flex-1">
           {/* Заголовок и тихая строка метаданных без декоративных капсул */}
           <div className="space-y-2.5 pb-4 border-b border-slate-800/80">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -259,7 +259,7 @@ export function PersonDossierModal({
             </div>
 
             {dossier.bioCard?.subtitle?.trim() && (
-              <p className="max-w-3xl text-sm text-slate-300 leading-relaxed">
+              <p className="max-w-[72ch] text-sm text-slate-300 leading-relaxed">
                 {dossier.bioCard.subtitle.trim()}
               </p>
             )}

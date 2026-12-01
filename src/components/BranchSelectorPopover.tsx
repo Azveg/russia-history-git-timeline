@@ -423,7 +423,7 @@ export function BranchSelectorPopover({
                   type="button"
                   disabled={allGroupsExpanded}
                   onClick={handleExpandAllGroups}
-                  className="px-2 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none border border-slate-700/80 text-[10px] text-slate-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  className="min-h-7 px-2 py-1 rounded bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none border border-slate-700/80 text-2xs text-slate-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
                   title="Развернуть все группы веток"
                 >
                   <ChevronsUpDown className="w-3 h-3 text-amber-300" />
@@ -433,7 +433,7 @@ export function BranchSelectorPopover({
                   type="button"
                   disabled={!anyGroupExpanded}
                   onClick={handleCollapseAllGroups}
-                  className="px-2 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none border border-slate-700/80 text-[10px] text-slate-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  className="min-h-7 px-2 py-1 rounded bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none border border-slate-700/80 text-2xs text-slate-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
                   title="Свернуть все группы веток"
                 >
                   <ChevronsDownUp className="w-3 h-3 text-slate-400" />
@@ -445,11 +445,20 @@ export function BranchSelectorPopover({
 
           <div
             ref={listRef}
-            className="max-h-[52vh] overflow-y-auto overscroll-contain divide-y divide-slate-800/70"
+            className="max-h-[56dvh] overflow-y-auto overscroll-contain divide-y divide-slate-800/70"
           >
             {groupedCategories.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400">
-                По запросу «{searchQuery}» веток не найдено.
+              <div className="p-6 text-center space-y-2 text-xs text-slate-400">
+                <p>По запросу «{searchQuery}» веток не найдено.</p>
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="text-xs font-mono text-amber-300 hover:text-amber-200 underline underline-offset-4 cursor-pointer"
+                  >
+                    Сбросить запрос
+                  </button>
+                )}
               </div>
             ) : (
               groupedCategories.map((group) => {
@@ -502,7 +511,7 @@ export function BranchSelectorPopover({
                           onClick={() => onToggleCategory(branchIds, true)}
                           aria-label={`Включить все ветки группы «${group.label}»`}
                           title={`Включить все ветки группы «${group.label}»`}
-                          className="p-1 rounded-md bg-slate-900/90 hover:bg-amber-500/20 disabled:opacity-30 disabled:pointer-events-none border border-slate-800 hover:border-amber-500/45 text-amber-300 transition-colors cursor-pointer"
+                          className="min-w-8 min-h-8 sm:min-w-7 sm:min-h-7 p-1.5 rounded-md bg-slate-900/90 hover:bg-amber-500/20 disabled:opacity-30 disabled:pointer-events-none border border-slate-800 hover:border-amber-500/45 text-amber-300 inline-flex items-center justify-center transition-colors cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </button>
@@ -512,7 +521,7 @@ export function BranchSelectorPopover({
                           onClick={() => onToggleCategory(branchIds, false)}
                           aria-label={`Скрыть все ветки группы «${group.label}»`}
                           title={`Скрыть все ветки группы «${group.label}»`}
-                          className="p-1 rounded-md bg-slate-900/90 hover:bg-rose-500/15 disabled:opacity-30 disabled:pointer-events-none border border-slate-800 hover:border-rose-400/45 text-slate-300 hover:text-rose-200 transition-colors cursor-pointer"
+                          className="min-w-8 min-h-8 sm:min-w-7 sm:min-h-7 p-1.5 rounded-md bg-slate-900/90 hover:bg-rose-500/15 disabled:opacity-30 disabled:pointer-events-none border border-slate-800 hover:border-rose-400/45 text-slate-300 hover:text-rose-200 inline-flex items-center justify-center transition-colors cursor-pointer"
                         >
                           <EyeOff className="w-3.5 h-3.5" />
                         </button>

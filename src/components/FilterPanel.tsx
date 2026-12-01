@@ -29,6 +29,7 @@ import type {
   SyncLinkTypeFilter,
   SyncTagOption,
 } from '../types/timeline';
+import { getPreferredScrollBehavior } from '../utils/scrollBehavior';
 import { EPOCH_SLICE_PRESETS, type EpochSlicePreset } from './EraSelectorPopover';
 
 interface FilterPanelProps {
@@ -91,7 +92,7 @@ export const FilterPanel = memo(function FilterPanel({
   syncTagOptions,
   selectedSyncTag,
   selectedMacroRegion,
-  macroRegionCounts,
+  macroRegionCounts: _macroRegionCounts,
   branchPairFilter,
   showAuditTools = false,
   auditUnlinkedMode,
@@ -282,8 +283,8 @@ export const FilterPanel = memo(function FilterPanel({
             }}
             placeholder={
               isCampaignMode
-                ? 'Поиск по операциям кампании, командующим, фронтам, итогам…'
-                : 'Поиск по событиям, предпосылкам, итогам, личностям (Витте, Сперанский...), договорам...'
+                ? 'Фильтр операций текущей кампании (командующие, фронты, итоги)…'
+                : 'Фильтр карточек текущего окна (название, деятель, договор, тег)…'
             }
             aria-autocomplete="list"
             aria-expanded={showPersonSuggestions}
@@ -354,41 +355,6 @@ export const FilterPanel = memo(function FilterPanel({
         </div>
 
         <div className="flex flex-wrap items-center justify-between lg:justify-end gap-1.5 shrink-0">
-          {/* Фильтр по географическому макрорегиону (только для общего атласа) */}
-          {!isCampaignMode && (
-            <div className="flex items-center gap-1 bg-slate-950/85 border border-slate-800 rounded-xl px-2 py-1">
-              <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <select
-                aria-label="Фильтр по макрорегиону"
-                value={selectedMacroRegion}
-                onChange={(e) => onSelectMacroRegion(e.target.value as MacroRegionId)}
-                className={`bg-transparent text-xs font-mono transition-colors cursor-pointer focus:outline-none max-w-[190px] sm:max-w-[225px] ${
-                  selectedMacroRegion !== 'all'
-                    ? 'text-amber-200 font-semibold'
-                    : 'text-slate-300'
-                }`}
-                title="Фильтр исторических событий по географическому макрорегиону"
-              >
-                {MACRO_REGION_OPTIONS.map((opt) => (
-                  <option key={opt.id} value={opt.id} className="bg-slate-950 text-slate-100">
-                    {opt.label} ({macroRegionCounts[opt.id] ?? 0})
-                  </option>
-                ))}
-              </select>
-              {selectedMacroRegion !== 'all' && (
-                <button
-                  type="button"
-                  onClick={() => onSelectMacroRegion('all')}
-                  aria-label="Сбросить фильтр по макрорегиону"
-                  title="Сбросить фильтр по макрорегиону"
-                  className="p-0.5 rounded text-amber-300 hover:text-white cursor-pointer shrink-0"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          )}
-
           <div className="flex lg:hidden items-center gap-1.5 bg-slate-950/80 border border-slate-800 rounded-xl px-2.5 py-1 text-xs font-mono">
             <span className="text-slate-400">Окно:</span>
             <input
@@ -452,14 +418,14 @@ export const FilterPanel = memo(function FilterPanel({
         </div>
       </div>
 
-      {/* Вторая строка: 4 акцентных «горячих» узла быстрого старта + тихий ряд веков (скрыты в режиме кампании) */}
-      {!isCampaignMode && (
+      {/* Горячие узлы и ряд веков (раскрываются в режиме «Анализ», чтобы не перегружать первый экран) */}
+      {!isCampaignMode && isAdvancedExpanded && (
         <div className="flex items-center gap-1.5 pt-1.5 border-t border-slate-800/60 min-w-0">
           <div
             ref={slicesRailRef}
-            className="flex-1 min-w-0 flex items-center gap-1.5 flex-nowrap overflow-x-auto no-scrollbar scroll-smooth py-0.5"
+            className="flex-1 min-w-0 flex items-center gap-1.5 flex-nowrap overflow-x-auto no-scrollbar scroll-fade-x py-0.5 pr-4"
           >
-            <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-amber-300 shrink-0 whitespace-nowrap mr-0.5">
+            <span className="inline-flex items-center gap-1 text-2xs font-mono font-semibold text-amber-300 shrink-0 whitespace-nowrap mr-0.5">
               <Flame className="w-3.5 h-3.5 text-amber-400 shrink-0" />
               <span className="hidden sm:inline">Горячие узлы:</span>
             </span>
@@ -477,13 +443,13 @@ export const FilterPanel = memo(function FilterPanel({
                     onSelectYearRange(preset.from, preset.to);
                   }
                   e.currentTarget.scrollIntoView({
-                    behavior: 'smooth',
+                    behavior: getPreferredScrollBehavior(),
                     block: 'nearest',
                     inline: 'center',
                   });
                 }}
                 title={`${preset.label}${preset.subtitle ? ` — ${preset.subtitle}` : ''}`}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-mono border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-lg text-2xs font-mono border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   isActive
                     ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold shadow-sm'
                     : 'bg-amber-500/12 border-amber-500/35 text-amber-100 hover:bg-amber-500/22 hover:border-amber-400/60 font-semibold'
@@ -496,7 +462,7 @@ export const FilterPanel = memo(function FilterPanel({
 
           <span className="w-px h-4 bg-slate-800 mx-1 shrink-0" aria-hidden="true" />
 
-          <span className="text-[11px] font-mono text-slate-400 shrink-0 whitespace-nowrap hidden md:inline">
+          <span className="text-2xs font-mono text-slate-400 shrink-0 whitespace-nowrap hidden md:inline">
             Века:
           </span>
 
@@ -509,13 +475,13 @@ export const FilterPanel = memo(function FilterPanel({
                 onClick={(e) => {
                   onSelectYearRange(preset.from, preset.to);
                   e.currentTarget.scrollIntoView({
-                    behavior: 'smooth',
+                    behavior: getPreferredScrollBehavior(),
                     block: 'nearest',
                     inline: 'center',
                   });
                 }}
                 title={preset.label}
-                className={`px-2 py-1 rounded-lg text-[11px] font-mono transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-2 py-1 rounded-lg text-2xs font-mono transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   isActive
                     ? 'bg-slate-800/90 text-amber-200 font-semibold'
                     : 'bg-transparent text-slate-400 hover:bg-slate-800/60 hover:text-slate-100'
@@ -530,17 +496,17 @@ export const FilterPanel = memo(function FilterPanel({
         <div className="hidden sm:inline-flex items-center gap-0.5 shrink-0">
           <button
             type="button"
-            onClick={() => slicesRailRef.current?.scrollBy({ left: -240, behavior: 'smooth' })}
+            onClick={() => slicesRailRef.current?.scrollBy({ left: -240, behavior: getPreferredScrollBehavior() })}
             aria-label="Прокрутить срезы эпох влево"
-            className="p-1 rounded-lg bg-transparent text-slate-400 hover:text-white hover:bg-slate-800/70 transition-colors cursor-pointer"
+            className="min-w-7 min-h-7 p-1 rounded-lg bg-transparent text-slate-400 hover:text-white hover:bg-slate-800/70 inline-flex items-center justify-center transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            onClick={() => slicesRailRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}
+            onClick={() => slicesRailRef.current?.scrollBy({ left: 240, behavior: getPreferredScrollBehavior() })}
             aria-label="Прокрутить срезы эпох вправо"
-            className="p-1 rounded-lg bg-transparent text-slate-400 hover:text-white hover:bg-slate-800/70 transition-colors cursor-pointer"
+            className="min-w-7 min-h-7 p-1 rounded-lg bg-transparent text-slate-400 hover:text-white hover:bg-slate-800/70 inline-flex items-center justify-center transition-colors cursor-pointer"
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -637,38 +603,7 @@ export const FilterPanel = memo(function FilterPanel({
                   type="button"
                   onClick={() => onSelectSyncTag(null)}
                   aria-label="Сбросить фильтр по сюжету"
-                  className="p-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-400 hover:text-white cursor-pointer shrink-0"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            {/* Географический макрорегион */}
-            <div className="flex items-center gap-1.5 min-w-[200px] flex-1 sm:flex-initial">
-              <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <select
-                aria-label="Фильтр по макрорегиону"
-                value={selectedMacroRegion}
-                onChange={(e) => onSelectMacroRegion(e.target.value as MacroRegionId)}
-                className={`w-full sm:w-[235px] rounded-lg border px-2.5 py-1.5 text-xs font-mono transition-colors cursor-pointer focus:outline-none focus:border-amber-400 ${
-                  selectedMacroRegion !== 'all'
-                    ? 'bg-amber-500/15 border-amber-400/70 text-amber-100 font-semibold'
-                    : 'bg-slate-950/85 border-slate-800 text-slate-300'
-                }`}
-              >
-                {MACRO_REGION_OPTIONS.map((opt) => (
-                  <option key={opt.id} value={opt.id} className="bg-slate-950 text-slate-100">
-                    {opt.label} ({macroRegionCounts[opt.id] ?? 0})
-                  </option>
-                ))}
-              </select>
-              {selectedMacroRegion !== 'all' && (
-                <button
-                  type="button"
-                  onClick={() => onSelectMacroRegion('all')}
-                  aria-label="Сбросить фильтр по макрорегиону"
-                  className="p-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-400 hover:text-white cursor-pointer shrink-0"
+                  className="min-w-8 min-h-8 p-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-400 hover:text-white inline-flex items-center justify-center cursor-pointer shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>

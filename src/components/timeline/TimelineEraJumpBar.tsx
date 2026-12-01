@@ -17,7 +17,7 @@ export const TimelineEraJumpBar = memo(function TimelineEraJumpBar({
 
   return (
     <div
-      className="px-3 sm:px-5 py-1.5 border-t border-slate-800/80 bg-[#060b16]/95 flex items-center gap-2 overflow-x-auto no-scrollbar"
+      className="px-3 sm:px-5 py-1.5 border-t border-slate-800/80 bg-[#070d1b]/95 flex items-center gap-2 overflow-x-auto no-scrollbar scroll-fade-x pr-6"
       role="navigation"
       aria-label="Быстрый переход по эпохам окна"
     >

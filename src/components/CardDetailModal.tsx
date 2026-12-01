@@ -517,7 +517,7 @@ export function CardDetailModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-4xl max-h-[92vh] rounded-2xl bg-[#0b1325] border border-slate-700/80 shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-4xl max-h-[92dvh] rounded-2xl bg-[#0b1325] border border-slate-700/80 shadow-2xl flex flex-col overflow-hidden animate-modal">
         {/* Шапка карточки */}
         <DossierModalHeader
           lastHistoryItem={lastHistoryItem}
@@ -635,7 +635,7 @@ export function CardDetailModal({
         />
 
         {/* Прокручиваемое тело */}
-        <div ref={bodyRef} className="px-5 sm:px-6 pt-5 pb-6 overflow-y-auto space-y-5 flex-1">
+        <div ref={bodyRef} className="px-5 sm:px-6 pt-5 pb-6 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] space-y-5 flex-1">
           {/* Заголовок, период и краткая характеристика */}
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
@@ -1226,7 +1226,7 @@ export function CardDetailModal({
                     ? 'Историко-литературная справка и контекст'
                     : 'Историческая справка и контекст'}
                 </h4>
-                <p className="text-sm sm:text-[15px] text-slate-200 leading-relaxed whitespace-pre-line max-w-3xl">
+                <p className="text-sm sm:text-[15px] text-slate-200 leading-relaxed whitespace-pre-line max-w-[72ch]">
                   {card.details}
                 </p>
               </section>

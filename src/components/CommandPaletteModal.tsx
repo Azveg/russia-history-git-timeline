@@ -73,6 +73,8 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
     [groups],
   );
 
+  const listRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
@@ -80,6 +82,13 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
   useEffect(() => {
     setActiveFlatIndex(0);
   }, [query, categoryFilter]);
+
+  useEffect(() => {
+    const activeEl = listRef.current?.querySelector<HTMLElement>(
+      `[data-palette-idx="${activeFlatIndex}"]`,
+    );
+    activeEl?.scrollIntoView({ block: 'nearest' });
+  }, [activeFlatIndex]);
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     if (flatItems.length === 0) return;
@@ -104,7 +113,7 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/80 backdrop-blur-sm px-3 pt-14 sm:pt-20 pb-6"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/80 backdrop-blur-sm px-3 pt-12 sm:pt-20 pb-6"
       role="presentation"
       onClick={onClose}
     >
@@ -115,7 +124,7 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
         aria-label="Быстрый поиск по атласу"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
-        className="w-full max-w-2xl bg-[#0b1325] border border-slate-700/90 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-modal"
+        className="w-full max-w-2xl bg-[#0b1325] border border-slate-700/90 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[82dvh] animate-modal"
       >
         {/* Поле ввода */}
         <div className="px-4 py-3 border-b border-slate-800/90 bg-[#050811]/90 flex items-center gap-3">
@@ -123,6 +132,12 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="command-palette-listbox"
+            aria-activedescendant={
+              flatItems[activeFlatIndex] ? `cmd-opt-${activeFlatIndex}` : undefined
+            }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Найти эпоху, правителя, событие, деятеля, год или кампанию…"
@@ -137,7 +152,7 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
                 inputRef.current?.focus();
               }}
               aria-label="Очистить запрос"
-              className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              className="min-w-8 min-h-8 p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -146,7 +161,7 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
             type="button"
             onClick={onClose}
             aria-label="Закрыть окно быстрого поиска"
-            className="w-7 h-7 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -154,7 +169,7 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
 
         {/* Фильтр категорий */}
         <div
-          className="px-4 py-2 border-b border-slate-800/75 bg-slate-950/60 flex items-center gap-1 overflow-x-auto"
+          className="px-4 py-2 border-b border-slate-800/75 bg-slate-950/60 flex items-center gap-1 overflow-x-auto no-scrollbar scroll-fade-x pr-6"
           role="group"
           aria-label="Категории быстрого поиска"
         >
@@ -179,9 +194,15 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
         </div>
 
         {/* Результаты */}
-        <div className="overflow-y-auto flex-1 divide-y divide-slate-800/75">
+        <div
+          id="command-palette-listbox"
+          ref={listRef}
+          role="listbox"
+          aria-label="Результаты быстрого поиска"
+          className="overflow-y-auto overscroll-contain flex-1 divide-y divide-slate-800/75"
+        >
           {groups.length === 0 ? (
-            <div className="px-6 py-12 text-center space-y-2">
+            <div className="px-6 py-12 text-center space-y-2.5">
               <Swords className="w-5 h-5 text-slate-600 mx-auto" />
               <p className="text-sm text-slate-300">
                 По запросу «{query}» совпадений не найдено.
@@ -189,6 +210,29 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
               <p className="text-xs text-slate-400">
                 Попробуйте год (например, 1812 или 1917), фамилию деятеля, название эпохи или договора.
               </p>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                {categoryFilter !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => setCategoryFilter('all')}
+                    className="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 text-xs font-mono cursor-pointer"
+                  >
+                    Искать во всех категориях
+                  </button>
+                )}
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery('');
+                      inputRef.current?.focus();
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-mono cursor-pointer"
+                  >
+                    Сбросить запрос
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             groups.map((group) => (
@@ -213,7 +257,11 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
                     return (
                       <button
                         key={item.id}
+                        id={`cmd-opt-${currentIdx}`}
+                        data-palette-idx={currentIdx}
                         type="button"
+                        role="option"
+                        aria-selected={isSelected}
                         onMouseEnter={() => setActiveFlatIndex(currentIdx)}
                         onClick={() => {
                           onSelectItem(item);

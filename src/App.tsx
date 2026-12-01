@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react';
 import { Suspense, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DashboardHeader } from './components/DashboardHeader';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -8,6 +9,7 @@ import { HiddenLinksNotice } from './components/HiddenLinksNotice';
 import { CampaignModeBar } from './components/timeline/CampaignModeBar';
 import { TopControlBar } from './components/TopControlBar';
 import { lazyWithRetry } from './utils/lazyWithRetry';
+import { getPreferredScrollBehavior } from './utils/scrollBehavior';
 
 const loadCardDetailModal = () =>
   import('./components/CardDetailModal').then((m) => ({ default: m.CardDetailModal }));
@@ -1406,7 +1408,7 @@ export default function App() {
     window.setTimeout(() => {
       const el = document.getElementById(target.id);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'center' });
       }
     }, 80);
   }
@@ -1591,7 +1593,7 @@ export default function App() {
       window.setTimeout(() => {
         const el = document.getElementById(`row-${anchorId}`);
         if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'center' });
         }
       }, 90);
     } else {
@@ -1621,7 +1623,7 @@ export default function App() {
         if (el) {
           const rect = el.getBoundingClientRect();
           if (rect.top < 54 || rect.top > window.innerHeight * 0.7) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'center' });
           }
         }
       }, 40);
@@ -1823,7 +1825,7 @@ export default function App() {
     window.setTimeout(() => {
       const el = document.getElementById('hidden-links-notice');
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'center' });
       }
     }, 40);
   }, []);
@@ -1902,17 +1904,28 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#050811] text-slate-100 p-6 sm:p-10 max-w-7xl mx-auto space-y-6">
-        <div className="h-12 bg-slate-900/80 border border-slate-800 rounded-xl animate-pulse" />
-        <div className="h-44 bg-slate-900/60 border border-slate-800 rounded-2xl animate-pulse" />
-        <div className="h-96 bg-slate-900/50 border border-slate-800 rounded-2xl animate-pulse" />
+      <div className="min-h-dvh bg-[#050811] text-slate-100">
+        <div className="h-[49px] border-b border-slate-800/80 bg-[#050811]/95 px-3 sm:px-6 lg:px-8 flex items-center justify-between">
+          <div className="h-7 w-72 max-w-[60vw] bg-slate-900/80 border border-slate-800/80 rounded-lg animate-pulse" />
+          <div className="h-7 w-40 bg-slate-900/80 border border-slate-800/80 rounded-lg animate-pulse" />
+        </div>
+        <div className="border-b border-slate-800/80 bg-[#070d1b]/60 px-3 sm:px-6 lg:px-8 py-3">
+          <div className="max-w-7xl mx-auto h-10 bg-slate-900/70 border border-slate-800/70 rounded-xl animate-pulse" />
+        </div>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 space-y-3.5">
+          <div className="h-12 bg-[#0b1325]/80 border border-slate-800/80 rounded-2xl animate-pulse" />
+          <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_384px] xl:gap-5">
+            <div className="h-[60dvh] bg-[#0b1325]/60 border border-slate-800/80 rounded-2xl animate-pulse" />
+            <div className="hidden xl:block h-[60dvh] bg-[#0b1325]/60 border border-slate-800/80 rounded-2xl animate-pulse" />
+          </div>
+        </div>
       </div>
     );
   }
 
   if (loadError || !manifest) {
     return (
-      <div className="min-h-screen bg-[#050811] text-slate-100 flex items-center justify-center p-6">
+      <div className="min-h-dvh bg-[#050811] text-slate-100 flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-slate-900 border border-rose-500/40 rounded-2xl p-6 text-center space-y-4">
           <h2 className="text-lg font-bold text-white">Не удалось загрузить данные хронографа</h2>
           <p role="alert" className="text-sm text-slate-300">
@@ -1932,10 +1945,14 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#050811] text-slate-100">
+    <div className="min-h-dvh bg-[#050811] text-slate-100">
       {toastMessage && (
-        <div className="fixed bottom-5 left-5 z-[70] bg-slate-900 border border-amber-500/50 text-slate-100 px-4 py-3 rounded-xl shadow-2xl font-mono text-xs flex items-center gap-2.5 max-w-md">
-          <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] xl:bottom-5 left-3 right-3 sm:left-5 sm:right-auto z-[70] bg-[#090e1c]/98 border border-amber-500/50 text-slate-100 px-4 py-3 rounded-xl shadow-2xl font-mono text-xs flex items-center gap-2.5 max-w-md"
+        >
+          <Info className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
           <span>{toastMessage}</span>
         </div>
       )}

@@ -255,7 +255,7 @@ export const EraAnalyticalProfileSection = memo(function EraAnalyticalProfileSec
             <svg
               viewBox={`0 0 ${chartWidth} ${chartHeight + 24}`}
               className="w-full min-w-[360px] h-32 select-none"
-              role="img"
+              role="group"
               aria-label={`График интенсивности событий в периоде ${periodLabel}`}
             >
               {/* Базовая линия */}
@@ -301,10 +301,20 @@ export const EraAnalyticalProfileSection = memo(function EraAnalyticalProfileSec
                 return (
                   <g
                     key={bucket.index}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={isSelected}
+                    aria-label={`${bucket.label}: ${bucket.total} событий. Нажмите Enter для детализации`}
                     onClick={() =>
                       setSelectedBucketIdx((prev) => (prev === idx ? null : idx))
                     }
-                    className="cursor-pointer"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedBucketIdx((prev) => (prev === idx ? null : idx));
+                      }
+                    }}
+                    className="cursor-pointer focus:outline-none"
                   >
                     <title>
                       {`${bucket.label}: ${bucket.total} соб. (войны ${bucket.sphereCounts.wars}, реформы ${bucket.sphereCounts.reforms}, дипломатия ${bucket.sphereCounts.diplomacy}, мир ${bucket.sphereCounts.world}, наука ${bucket.sphereCounts.science})`}

@@ -46,6 +46,7 @@ import type {
   TimeScaleMode,
   YearRangeStep,
 } from '../types/timeline';
+import { isApplePlatform } from '../utils/scrollBehavior';
 import { BranchSelectorPopover } from './BranchSelectorPopover';
 import { EPOCH_SLICE_PRESETS, EraSelectorPopover } from './EraSelectorPopover';
 import { RulerSelectorPopover } from './RulerSelectorPopover';
@@ -541,7 +542,7 @@ export const TopControlBar = memo(function TopControlBar({
                 <div
                   role="menu"
                   aria-label="Фильтр по макрорегионам"
-                  className="fixed xl:absolute left-3 right-3 xl:left-0 xl:right-auto top-[calc(var(--top-bar-height,49px)+6px)] xl:top-full xl:mt-2 max-w-md xl:max-w-none xl:w-80 mx-auto xl:mx-0 bg-[#090e1c] border border-slate-700/90 rounded-2xl shadow-2xl z-50 p-1.5 space-y-1 max-h-[75vh] overflow-y-auto animate-modal"
+                  className="fixed xl:absolute left-3 right-3 xl:left-0 xl:right-auto top-[calc(var(--top-bar-height,49px)+6px)] xl:top-full xl:mt-2 max-w-md xl:max-w-none xl:w-80 mx-auto xl:mx-0 bg-[#090e1c] border border-slate-700/90 rounded-2xl shadow-2xl z-50 p-1.5 space-y-1 max-h-[75dvh] overflow-y-auto overscroll-contain animate-modal"
                 >
                   <div className="px-2.5 py-1 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400 border-b border-slate-800/80">
                     <span>Макрорегион · {yearFrom}–{yearTo} гг.</span>
@@ -628,7 +629,7 @@ export const TopControlBar = memo(function TopControlBar({
                     ? `Вернуться к предыдущему масштабу: ${lastStepLabel} (шагов в истории: ${zoomHistoryCount})`
                     : 'История масштабирования пуста'
                 }
-                className={`p-1.5 rounded-md inline-flex items-center justify-center transition-colors ${
+                className={`min-w-8 min-h-8 sm:min-w-7 sm:min-h-7 p-1.5 rounded-md inline-flex items-center justify-center transition-colors ${
                   zoomHistoryCount > 0
                     ? 'text-amber-300 hover:bg-slate-800/70 hover:text-amber-200 cursor-pointer'
                     : 'text-slate-600 cursor-not-allowed'
@@ -649,7 +650,7 @@ export const TopControlBar = memo(function TopControlBar({
                     ? `Отдалить масштаб ×2 (текущее окно: ${timeBreadcrumb.rangeText})`
                     : `Уже открыт весь период (${minYear}–${maxYear})`
                 }
-                className={`p-1.5 rounded-md inline-flex items-center justify-center transition-colors ${
+                className={`min-w-8 min-h-8 sm:min-w-7 sm:min-h-7 p-1.5 rounded-md inline-flex items-center justify-center transition-colors ${
                   canZoomOut
                     ? 'text-slate-300 hover:bg-slate-800/70 hover:text-white cursor-pointer'
                     : 'text-slate-600 cursor-not-allowed'
@@ -668,7 +669,7 @@ export const TopControlBar = memo(function TopControlBar({
                     ? `Приблизить масштаб ×2 (вплоть до 7 дней)`
                     : 'Достигнуто максимальное приближение (1 неделя / 7 дней)'
                 }
-                className={`p-1.5 rounded-md inline-flex items-center justify-center transition-colors ${
+                className={`min-w-8 min-h-8 sm:min-w-7 sm:min-h-7 p-1.5 rounded-md inline-flex items-center justify-center transition-colors ${
                   canZoomIn
                     ? 'text-slate-300 hover:bg-slate-800/70 hover:text-amber-200 cursor-pointer'
                     : 'text-slate-600 cursor-not-allowed'
@@ -691,7 +692,7 @@ export const TopControlBar = memo(function TopControlBar({
                 onClick={() => onOpenWindowModal?.(yearFrom, yearTo)}
                 disabled={!onOpenWindowModal}
                 title={timeBreadcrumb.detailTitle}
-                className={`px-2 py-1 inline-flex items-center gap-1.5 min-w-0 whitespace-nowrap transition-colors ${
+                className={`min-h-8 sm:min-h-7 px-2 py-1 inline-flex items-center gap-1.5 min-w-0 whitespace-nowrap transition-colors ${
                   onOpenWindowModal
                     ? 'hover:text-white cursor-pointer'
                     : 'cursor-default'
@@ -731,7 +732,7 @@ export const TopControlBar = memo(function TopControlBar({
                       ? `Сбросить фильтр и вернуть период кампании (${minYear}–${maxYear})`
                       : `Сбросить фильтр и вернуть все века (${minYear}–${maxYear})`
                   }
-                  className="pr-1.5 pl-1 py-1 border-l border-amber-500/25 text-amber-300/85 hover:text-white hover:bg-amber-500/20 rounded-r-lg transition-colors cursor-pointer shrink-0"
+                  className="min-w-8 min-h-8 sm:min-w-7 sm:min-h-7 px-2 py-1 border-l border-amber-500/25 text-amber-300/85 hover:text-white hover:bg-amber-500/20 rounded-r-lg inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -806,12 +807,15 @@ export const TopControlBar = memo(function TopControlBar({
               <button
                 type="button"
                 onClick={onOpenCommandPalette}
-                aria-label="Быстрый поиск по атласу (Ctrl+K / ⌘K)"
-                title="Быстрый поиск по эпохам, правителям, событиям и деятелям (Ctrl+K / ⌘K)"
-                className="px-2 py-1.5 rounded-lg border border-transparent text-[11px] font-mono font-semibold inline-flex items-center gap-1.5 text-slate-300 hover:bg-slate-800/70 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                aria-label="Глобальный поиск по всему атласу (Ctrl+K / ⌘K)"
+                title="Глобальный поиск по всем веткам, эпохам, правителям, событиям и деятелям (Ctrl+K / ⌘K)"
+                className="min-h-8 sm:min-h-7 px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-800/80 bg-slate-900/55 text-2xs font-mono font-semibold inline-flex items-center gap-1.5 text-slate-300 hover:bg-slate-800/85 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Search className="w-3.5 h-3.5 text-amber-400/85 shrink-0" />
-                <span className="hidden 2xl:inline text-[10px] text-slate-400">⌘K</span>
+                <span className="hidden md:inline text-slate-300">Поиск</span>
+                <kbd className="hidden lg:inline text-[10px] text-slate-400 font-mono">
+                  {isApplePlatform() ? '⌘K' : 'Ctrl+K'}
+                </kbd>
               </button>
             )}
 
@@ -821,8 +825,8 @@ export const TopControlBar = memo(function TopControlBar({
                 type="button"
                 onClick={() => setIsViewMenuOpen((prev) => !prev)}
                 aria-expanded={isViewMenuOpen}
-                aria-haspopup="menu"
-                className={`px-2 sm:px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-semibold inline-flex items-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                aria-haspopup="dialog"
+                className={`min-h-8 sm:min-h-7 px-2 sm:px-2.5 py-1.5 rounded-lg border text-2xs font-mono font-semibold inline-flex items-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
                   isViewMenuOpen
                     ? 'bg-slate-800/95 border-amber-400/60 text-white'
                     : hasCustomViewSettings
@@ -846,9 +850,10 @@ export const TopControlBar = memo(function TopControlBar({
 
               {isViewMenuOpen && (
                 <div
-                  role="menu"
-                  aria-label="Настройки вида"
-                  className="fixed xl:absolute left-3 right-3 xl:left-auto xl:right-0 top-[calc(var(--top-bar-height,49px)+6px)] xl:top-full xl:mt-2 max-w-sm xl:max-w-none xl:w-80 mx-auto xl:mx-0 bg-[#090e1c] border border-slate-700/90 rounded-2xl shadow-2xl z-50 p-2.5 space-y-2.5 animate-modal"
+                  role="dialog"
+                  aria-modal="false"
+                  aria-label="Настройки отображения ленты"
+                  className="fixed xl:absolute left-3 right-3 xl:left-auto xl:right-0 top-[calc(var(--top-bar-height,49px)+6px)] xl:top-full xl:mt-2 max-w-sm xl:max-w-none xl:w-80 mx-auto xl:mx-0 bg-[#090e1c] border border-slate-700/90 rounded-2xl shadow-2xl z-50 p-2.5 space-y-2.5 max-h-[80dvh] overflow-y-auto overscroll-contain animate-modal"
                 >
                   <div>
                     <div className="px-1.5 pb-1.5 text-[10px] font-mono text-slate-400">
@@ -927,8 +932,7 @@ export const TopControlBar = memo(function TopControlBar({
                   <div className="border-t border-slate-800/80 pt-2">
                     <button
                       type="button"
-                      role="menuitemcheckbox"
-                      aria-checked={showEndNodes}
+                      aria-pressed={showEndNodes}
                       onClick={onToggleShowEndNodes}
                       className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
                         showEndNodes

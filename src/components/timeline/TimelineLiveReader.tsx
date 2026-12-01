@@ -153,7 +153,9 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
       }}
       aria-label="Живая читалка выбранного события"
       className={`rounded-2xl border border-amber-500/30 bg-[#0b1325]/98 shadow-xl overflow-hidden flex flex-col ${
-        variant === 'sheet' ? 'max-h-[78vh]' : ''
+        variant === 'sheet'
+          ? 'max-h-[82dvh] pb-[env(safe-area-inset-bottom)]'
+          : 'min-h-0 flex-1'
       }`}
     >
       {/* Верхняя панель листания Предыдущее / Следующее */}
@@ -165,7 +167,7 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
             onClick={() => onStep(-1)}
             aria-label="Предыдущее событие"
             title="Предыдущее событие (Alt+← или K)"
-            className={`px-2 py-1 rounded-lg border text-xs font-mono inline-flex items-center gap-1 transition-colors ${
+            className={`min-h-8 px-2 py-1 rounded-lg border text-xs font-mono inline-flex items-center gap-1 transition-colors ${
               hasPrev
                 ? 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200 hover:text-amber-200 cursor-pointer'
                 : 'bg-slate-950 border-slate-800/70 text-slate-600 cursor-not-allowed'
@@ -181,7 +183,7 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
             onClick={() => onStep(1)}
             aria-label="Следующее событие"
             title="Следующее событие (Alt+→ или J)"
-            className={`px-2 py-1 rounded-lg border text-xs font-mono inline-flex items-center gap-1 transition-colors ${
+            className={`min-h-8 px-2 py-1 rounded-lg border text-xs font-mono inline-flex items-center gap-1 transition-colors ${
               hasNext
                 ? 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200 hover:text-amber-200 cursor-pointer'
                 : 'bg-slate-950 border-slate-800/70 text-slate-600 cursor-not-allowed'
@@ -193,6 +195,14 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {variant !== 'sheet' && (
+            <span
+              className="hidden xl:inline font-mono text-[10px] text-slate-500"
+              title="Клавиши быстрого листания: J (далее) / K (назад)"
+            >
+              J / K
+            </span>
+          )}
           {totalCount > 0 && currentIndex >= 0 && (
             <span className="font-mono text-[11px] text-slate-400 tabular-nums">
               {currentIndex + 1} / {totalCount}
@@ -203,9 +213,9 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
               type="button"
               onClick={onCloseMobileSheet}
               aria-label="Свернуть читалку"
-              className="p-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white cursor-pointer"
+              className="min-w-9 min-h-9 p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white inline-flex items-center justify-center cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>
@@ -296,7 +306,7 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
       </div>
 
       {/* Прокручиваемое тело активной вкладки */}
-      <div className="p-4 overflow-y-auto flex-1 space-y-3.5 max-h-[52vh]">
+      <div className="p-4 overflow-y-auto overscroll-contain flex-1 min-h-0 space-y-3.5">
         {activeTab === 'essence' && (
           <div {...panelProps('essence')} className="space-y-3.5">
             {event.subtitle && (
@@ -600,16 +610,21 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
+              aria-pressed={isFocused}
               onClick={() => onToggleFocusEvent(event.id)}
-              className={`px-2 py-1.5 rounded-lg border text-xs font-mono inline-flex items-center gap-1 transition-colors cursor-pointer ${
+              className={`min-h-9 sm:min-h-8 px-2.5 py-1.5 rounded-lg border text-xs font-mono inline-flex items-center gap-1 transition-colors cursor-pointer ${
                 isFocused
                   ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold'
                   : 'bg-slate-900 border-slate-700/80 text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300'
               }`}
-              title="Оставить на ленте только это событие и его связи"
+              title={
+                isFocused
+                  ? 'Снять изоляцию и вернуть все события окна'
+                  : 'Оставить на ленте только это событие и его связи'
+              }
             >
               <Crosshair className="w-3.5 h-3.5 shrink-0" />
-              <span>{isFocused ? 'Фокус' : 'Фокус'}</span>
+              <span>{isFocused ? 'В фокусе' : 'Фокус'}</span>
             </button>
 
             {onOpenCausalTracer && linkItems.length > 0 && (
