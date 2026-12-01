@@ -74,6 +74,7 @@ export * from './search/commandSearch.ts';
 export * from './regionFilter.ts';
 export * from './campaigns/campaignPacks.ts';
 export * from './campaigns/causalChainTracer.ts';
+export * from './reading/readingCollections.ts';
 
 export function getEnrichedEvents(
   manifest: SyncManifest,

@@ -1,7 +1,7 @@
 import type { PersonDossier, SourceEntry, SourceEntryType } from '../types/timeline';
 
 export type CitationFormat = 'gost' | 'bibtex';
-export type DeepLinkKind = 'card' | 'ruler' | 'person' | 'era' | 'window' | 'campaign';
+export type DeepLinkKind = 'card' | 'ruler' | 'person' | 'era' | 'window' | 'campaign' | 'reading';
 
 export interface CitationTarget {
   kind: DeepLinkKind;

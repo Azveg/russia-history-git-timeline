@@ -16,7 +16,19 @@ import {
   tokenizeSearchText,
 } from './russianMorphologyAndAliases.ts';
 
-export type CommandSearchCategory = 'eras' | 'rulers' | 'events' | 'people' | 'campaigns';
+import {
+  getAllReadingBooks,
+  getAllReadingCollections,
+  getCollectionsContainingBook,
+} from '../reading/readingCollections.ts';
+
+export type CommandSearchCategory =
+  | 'eras'
+  | 'rulers'
+  | 'events'
+  | 'people'
+  | 'campaigns'
+  | 'reading';
 
 export interface CommandSearchItem {
   id: string;
@@ -54,12 +66,14 @@ export const COMMAND_SEARCH_CATEGORY_LABELS: Record<CommandSearchCategory, strin
   events: 'События и вехи',
   people: 'Исторические деятели',
   campaigns: 'Военные кампании',
+  reading: 'Книги и подборки',
 };
 
 const CATEGORY_ORDER: CommandSearchCategory[] = [
   'eras',
   'rulers',
   'campaigns',
+  'reading',
   'events',
   'people',
 ];
@@ -92,6 +106,7 @@ export function buildCommandSearchIndex(params: {
     events: [],
     people: [],
     campaigns: [],
+    reading: [],
   };
 
   for (const era of eras) {
@@ -239,10 +254,67 @@ export function buildCommandSearchIndex(params: {
     });
   });
 
+  const readingCollections = getAllReadingCollections();
+  for (const col of readingCollections) {
+    const yearsText = `${col.coveredStartYear} ${col.coveredEndYear} ${col.period}`;
+    const stepsText = col.steps.map((s) => `${s.title} ${s.subtitle}`).join(' ');
+    const searchTitleNorm = normalizeSearchText(`${col.title} ${col.shortTitle}`);
+    const searchFullNorm = normalizeSearchText(
+      `${col.title} ${col.shortTitle} ${col.description} ${stepsText} ${yearsText} книга подборка маршрут чтение`,
+    );
+    const semantics = buildSearchSemantics(searchTitleNorm, searchFullNorm);
+    byCategory.reading.push({
+      id: `reading-col:${col.id}`,
+      category: 'reading',
+      title: col.title,
+      subtitle: col.description,
+      meta: `${col.period} · ${col.uniqueBooks.length} кн.`,
+      targetId: col.id,
+      yearSort: col.coveredStartYear,
+      searchTitleNorm,
+      searchFullNorm,
+      yearsText,
+      ...semantics,
+    });
+  }
+
+  const readingBooks = getAllReadingBooks();
+  for (const book of readingBooks) {
+    const parentCollections = getCollectionsContainingBook(book.id);
+    const primaryCol =
+      parentCollections.find((c) => c.kind === 'campaign_route') ??
+      parentCollections.find((c) => c.kind === 'era_route') ??
+      parentCollections[0];
+    const primaryColId = primaryCol?.id ?? 'all';
+    const yearsText = `${book.coveredStartYear} ${book.coveredEndYear} ${book.coveredPeriod} ${book.publicationYear}`;
+    const title = `${book.author} — «${book.title}»`;
+    const searchTitleNorm = normalizeSearchText(
+      `${book.author} ${book.title} ${book.originalTitle ?? ''}`,
+    );
+    const searchFullNorm = normalizeSearchText(
+      `${book.author} ${book.title} ${book.originalTitle ?? ''} ${book.genreLabel} ${book.annotation} ${book.editorialNote ?? ''} ${book.citation} ${yearsText}`,
+    );
+    const semantics = buildSearchSemantics(searchTitleNorm, searchFullNorm);
+    byCategory.reading.push({
+      id: `reading-book:${book.id}`,
+      category: 'reading',
+      title,
+      subtitle: book.annotation,
+      meta: `${book.coveredPeriod} · ${book.genreLabel}`,
+      targetId: `${primaryColId}::${book.id}`,
+      yearSort: book.coveredStartYear,
+      searchTitleNorm,
+      searchFullNorm,
+      yearsText,
+      ...semantics,
+    });
+  }
+
   const items: CommandSearchItem[] = [
     ...byCategory.eras,
     ...byCategory.rulers,
     ...byCategory.campaigns,
+    ...byCategory.reading,
     ...byCategory.events,
     ...byCategory.people,
   ];

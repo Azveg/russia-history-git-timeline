@@ -6,8 +6,8 @@
 ## Текущий снимок состояния
 
 - **Последнее обновление**: 2026-12-01
-- **Последняя среда / агент**: Antigravity
-- **Статус проверок**: завершена реализация **Волны A** (`ADR-019`–`ADR-022`) + резервирование контракта Волн B–D в `BRANCH_SPEC.md`; в песочнице без установленных `node`/`npm` прогнаны Python-проверки инвариантов, валидности JSON-корпуса (`862–2000`), модульных границ и `.ts`-импортов; полный прогон `npm run verify` требуется в CI/Node-окружении.
+- **Последняя среда / агент**: AI Studio
+- **Статус проверок**: `bash scripts/install-ci-dependencies.sh` (`sync:lock-integrity -- --check`, `npm ci`, `npm audit --audit-level=high`) и полный `npm run verify` пройдены без ошибок (144/144 теста).
 - **Актуальные ограничения**:
   - Не возвращать текстовые плашки на кнопку «Вид» и соседние фильтры `TopControlBar`.
   - Не добавлять инлайн-`style={...}` в обновлённых досье-модалках, `DossierModalHeader`, `CommandPaletteModal`, `EraAnalyticalProfileSection` и панелях оси времени (`TimelineEraJumpBar`, `TimelineChronicleView`, `TimelineLiveReader`, `CampaignModeBar`, `CampaignCausalTracerModal`, `CampaignCatalogModal`).
@@ -17,6 +17,10 @@
 - **Открытые задачи**: Волна B (справочники `public/data/entities/{persons,places}.json`, `significance`, `primaryExcerpt`, `historiographyDebate`, семантический зум), Волна C (векторная картография), Волна D (пакеты кампаний `ww2` → `1812–1814` → `1604–1618` и опциональные AI-сборки).
 
 ## Последние решённые задачи
+
+### 2026-12-01 · AI Studio · Синхронизация package-lock.json для CI и восстановление сборки после Волны A
+- **CI-зависимости и lockfile**: пересобран `package-lock.json` в полное соответствие с `package.json` (`v2.3.0`, включая `@fontsource/golos-text`, `react@^19.3.1`, `@vitejs/plugin-react@^6.3.0`) и закреплены `resolved` + `sha512` `integrity` для всех 72 пакетов через `npm run sync:lock-integrity`; `bash scripts/install-ci-dependencies.sh` проходит чисто (0 уязвимостей).
+- **Сборка и каталог**: восстановлены реэкспорт `./reading/readingCollections.ts` в `timelineEngine.ts`, категория `reading` в `commandSearch.ts` (с морфологической индексацией Волны A) и тип `'reading'` в `DeepLinkKind` (`citation.ts`), а также синхронизирован `BRANCH_CATALOG.md` (`npm run sync:catalog`).
 
 ### 2026-12-01 · Antigravity · Реализация Волны A дорожной карты (ADR-019..ADR-022)
 - **Рамка `862–2000` и старт «Стержень истории» (`ADR-019`, `ADR-020`)**: `computeTimelineYearBounds` (`periodAnalytics.ts`) и `sync-branch-catalog.mjs` отделяют биографические узлы от оси событий, зафиксирован горизонт `862–2000` в манифесте, `BRANCH_CATALOG.md`, SEO-шаблонах, цитировании ГОСТ и текстах интерфейса; пресет по умолчанию «Стержень истории» (`subLaneLayout.ts`, `TopControlBar.tsx`, `timelineRepository.ts`) открывает 5 линий (`MAIN_RULERS`, `WAR_ALL`, `REFORMS_ECO`, `DIPLOMACY_TREATIES`, `WORLD_ALL`), в `FilterPanel.tsx` добавлена сворачиваемая панель первых сценариев, а в `OverlapMapSection.tsx` — SVG-спарклайн плотности и метки границ эпох.
@@ -33,7 +37,3 @@
 ### 2026-11-23 · AI Studio · Минимальное окно до 1 недели (7 дней) и синхронная подгодовая фильтрация
 - Снят порог в 2 года: в `adaptiveOverlapScale.ts` добавлены JDN-утилиты (`MIN_WINDOW_DAYS = 7`, зум ×2, сдвиг по дням, пресеты `1 год / Месяц / Неделя` с умным центрированием, ISO-форматирование и `doesEventMatchSubYearWindow`), в `buildUnifiedTimelineStream` реализована синхронная фильтрация карты и ленты с дневными `TIME_TICK` и подсчётом `omittedYearOnlyCount`, а в `useTimelineUrlSync.ts` — поддержка `?from=YYYY-MM-DD&to=YYYY-MM-DD`.
 - В `OverlapMapSection.tsx` и `TopControlBar.tsx` добавлены пресеты `1 год | Месяц | Неделя`, выделение интервала мышью на шкале (`Drag-to-Zoom` / `Shift+drag`), точный ввод дат `С / По`, быстрый переход к неделе в поповере среза и спокойный переключатель скрытых годовых записей без точного дня; покрыто `subYearWindow.test.ts` (`ADR-017`).
-
-### 2026-11-22 · AI Studio · Адаптивная шкала плотности «Карты полос» (дни/месяцы/десятилетия, сжатие пауз, подстроки)
-- Создан движок `src/engine/layout/adaptiveOverlapScale.ts` (реэкспорт в `timelineEngine.ts`, экспорт JDN-хелперов в `jdnCalendar.ts`): биективная кусочно-линейная суточная шкала (`jdnToPct` ↔ `pctToScanSample`), адаптивные метки (дни/месяцы/годы/десятилетия), сжатие пустых пауз (`≤ 6` врезок, `≤ 22%` ширины) и раскладка перекрытий `packIntervalsIntoSubRows`.
-- Обновлена `OverlapMapSection.tsx`: переключатель **«Адаптивная | Линейная»** (адаптивная по умолчанию), тонкие пунктирные врезки пустых пауз с длительностью и кликом для фокуса, компактные подстроки для параллельных событий и правлений, точный суточный сканлайн-срез с пометкой `ст. ст.` (1582–1918), однолетний фокус по столбцам гистограммы; покрыто `adaptiveOverlapScale.test.ts` (`ADR-016`).
