@@ -216,7 +216,7 @@ describe('timelineRepository — cache busting, sanitization, progressive loader
       fetchTimelineRepository({ progressive: true }),
       fetchTimelineRepository({ progressive: false }),
     ]);
-    expect(Object.keys(partial.files)).toHaveLength(4);
+    expect(Object.keys(partial.files)).toHaveLength(5);
     expect(full.isFullyHydrated).toBe(true);
     expect(Object.keys(full.files)).toHaveLength(modulePaths.length);
     expect(fetchData).toHaveBeenCalledTimes(modulePaths.length + 2);
@@ -271,9 +271,9 @@ describe('timelineRepository — cache busting, sanitization, progressive loader
     });
     expect(initial.files[artsPath]).toBeDefined();
     expect(initial.files[moduleForPerson]).toBeDefined();
-    expect(Object.keys(initial.files)).toHaveLength(6);
+    expect(Object.keys(initial.files)).toHaveLength(7);
     expect(initial.isFullyHydrated).toBe(false);
-    expect(fetchData).toHaveBeenCalledTimes(8);
+    expect(fetchData).toHaveBeenCalledTimes(9);
   });
 
   it('honors modules disabled by the generated index without requesting them', async () => {
