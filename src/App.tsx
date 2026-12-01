@@ -6,6 +6,7 @@ import type { EpochSlicePreset } from './components/EraSelectorPopover';
 import { FilterPanel } from './components/FilterPanel';
 import { GitTimeline } from './components/GitTimeline';
 import { HiddenLinksNotice } from './components/HiddenLinksNotice';
+import { PwaStatusBanner } from './components/PwaStatusBanner';
 import { CampaignModeBar } from './components/timeline/CampaignModeBar';
 import type { TimelineDisplayMode } from './components/timeline/timelineChronicleModel';
 import { TopControlBar } from './components/TopControlBar';
@@ -2002,6 +2003,8 @@ export default function App() {
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         isCampaignMode={Boolean(activeCampaignPack)}
       />
+
+      <PwaStatusBanner />
 
       {partialLoadWarning && (
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm text-amber-200 sm:px-6 lg:px-8">

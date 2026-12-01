@@ -3,6 +3,7 @@ import {
   buildTimelinePrebuiltSnapshot,
   computeDatasetBuildHash,
 } from './scripts/buildTimelineModuleIndex.ts';
+import { buildServiceWorkerScript } from './scripts/buildServiceWorker.ts';
 import { buildPages404 } from './scripts/buildPages404.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -167,6 +168,24 @@ function timelineSeoSnapshotPlugin(): Plugin {
   };
 }
 
+function timelinePwaServiceWorkerPlugin(buildDataHash: string): Plugin {
+  return {
+    name: 'timeline-pwa-service-worker',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const bundleAssetPaths = Object.keys(bundle);
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sw.js',
+        source: buildServiceWorkerScript({
+          buildDataHash,
+          bundleAssetPaths,
+        }),
+      });
+    },
+  };
+}
+
 function sanitizePublicArtifactsPlugin(isDevServer: boolean): Plugin {
   const rootDir = process.cwd();
   const forbiddenDirs = [
@@ -269,6 +288,7 @@ export default defineConfig(({command}) => {
       tailwindcss(),
       timelineDataModulesIndex(),
       timelineSeoSnapshotPlugin(),
+      timelinePwaServiceWorkerPlugin(buildDataHash),
     ],
     resolve: {
       alias: {
