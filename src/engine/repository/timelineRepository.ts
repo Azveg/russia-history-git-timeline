@@ -21,6 +21,7 @@ import type { TimelinePrebuiltSnapshot } from '../worker/engineSerialization.ts'
 import {
   getCachedBuildMeta,
   getCachedModulesBatch,
+  isIndexedDbCacheAvailable,
   pruneObsoleteIdbCache,
   putCachedBuildMeta,
   putCachedModulesBatch,
@@ -985,7 +986,7 @@ async function loadRepositoryBootstrap(epoch: number): Promise<RepositoryBootstr
   let rawManifest: Partial<SyncManifest> | null = null;
   let idxData: ModulesIndexFile | null = null;
 
-  if (envBuildHash) {
+  if (envBuildHash && isIndexedDbCacheAvailable()) {
     const cached = await getCachedBuildMeta<CachedBootstrapPayload>('bootstrap', envBuildHash);
     if (cached?.rawManifest) {
       rawManifest = cached.rawManifest;
@@ -1235,7 +1236,10 @@ async function loadModuleBatch(
   const idbLookupEntries = paths
     .filter((normPath) => !failedPaths.has(normPath) && Boolean(bootstrap.fileHashes[normPath]))
     .map((normPath) => ({ normPath, hash: bootstrap.fileHashes[normPath] }));
-  const idbHits = idbLookupEntries.length > 0 ? await getCachedModulesBatch(idbLookupEntries) : {};
+  const idbHits =
+    idbLookupEntries.length > 0 && isIndexedDbCacheAvailable()
+      ? await getCachedModulesBatch(idbLookupEntries)
+      : {};
 
   for (let i = 0; i < paths.length; i += batchSize) {
     const batch = paths.slice(i, i + batchSize);
@@ -1462,9 +1466,11 @@ export async function fetchTimelinePrebuiltSnapshot(options?: {
     return null;
   }
 
-  const cached = await getCachedBuildMeta<TimelinePrebuiltSnapshot>('prebuilt', buildDataHash);
-  if (cached && cached.buildDataHash === buildDataHash && Array.isArray(cached.coreOverlays)) {
-    return cached;
+  if (isIndexedDbCacheAvailable()) {
+    const cached = await getCachedBuildMeta<TimelinePrebuiltSnapshot>('prebuilt', buildDataHash);
+    if (cached && cached.buildDataHash === buildDataHash && Array.isArray(cached.coreOverlays)) {
+      return cached;
+    }
   }
 
   try {
