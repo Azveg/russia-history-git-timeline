@@ -258,9 +258,15 @@ describe('PWA Manifest, Service Worker & non-forced update lifecycle (v2.5.0 Par
   });
 
   it('notifies about staged SW updates without forced reload and reloads only after applyUpdate()', async () => {
-    let updateFoundHandler: (() => void) | null = null;
-    let stateChangeHandler: (() => void) | null = null;
-    let controllerChangeHandler: (() => void) | null = null;
+    const handlers: {
+      updateFound: (() => void) | null;
+      stateChange: (() => void) | null;
+      controllerChange: (() => void) | null;
+    } = {
+      updateFound: null,
+      stateChange: null,
+      controllerChange: null,
+    };
 
     const postMessageSpy = vi.fn();
     const reloadSpy = vi.fn();
@@ -270,10 +276,10 @@ describe('PWA Manifest, Service Worker & non-forced update lifecycle (v2.5.0 Par
       state: 'installing',
       postMessage: postMessageSpy,
       addEventListener(_type, listener) {
-        stateChangeHandler = listener;
+        handlers.stateChange = listener;
       },
       removeEventListener() {
-        stateChangeHandler = null;
+        handlers.stateChange = null;
       },
     };
 
@@ -282,10 +288,10 @@ describe('PWA Manifest, Service Worker & non-forced update lifecycle (v2.5.0 Par
       installing: null,
       update: vi.fn(async () => undefined),
       addEventListener(_type, listener) {
-        updateFoundHandler = listener;
+        handlers.updateFound = listener;
       },
       removeEventListener() {
-        updateFoundHandler = null;
+        handlers.updateFound = null;
       },
     };
 
@@ -293,10 +299,10 @@ describe('PWA Manifest, Service Worker & non-forced update lifecycle (v2.5.0 Par
       controller: { scriptURL: './sw.js' },
       register: vi.fn(async () => registration),
       addEventListener(_type, listener) {
-        controllerChangeHandler = listener;
+        handlers.controllerChange = listener;
       },
       removeEventListener() {
-        controllerChangeHandler = null;
+        handlers.controllerChange = null;
       },
     };
 
@@ -310,23 +316,23 @@ describe('PWA Manifest, Service Worker & non-forced update lifecycle (v2.5.0 Par
 
     // Новая версия скачалась и перешла в installed (waiting)
     registration.installing = installingWorker;
-    updateFoundHandler?.();
+    handlers.updateFound?.();
     installingWorker.state = 'installed';
     registration.waiting = installingWorker;
-    stateChangeHandler?.();
+    handlers.stateChange?.();
 
     expect(onUpdateAvailableSpy).toHaveBeenCalledTimes(1);
     expect(postMessageSpy).not.toHaveBeenCalled();
     expect(reloadSpy).not.toHaveBeenCalled();
 
     // Даже если сторонний controllerchange пришёл без согласия пользователя — страница НЕ перезагружается
-    controllerChangeHandler?.();
+    handlers.controllerChange?.();
     expect(reloadSpy).not.toHaveBeenCalled();
 
     // Пользователь явно нажал «Обновить сейчас»
     expect(pwa.applyUpdate()).toBe(true);
     expect(postMessageSpy).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
-    controllerChangeHandler?.();
+    handlers.controllerChange?.();
     expect(reloadSpy).toHaveBeenCalledTimes(1);
 
     pwa.dispose();
