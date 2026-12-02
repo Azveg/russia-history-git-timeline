@@ -1,4 +1,16 @@
-import { CalendarRange, ChevronDown, ExternalLink, Filter, RotateCcw, ScrollText, Search, Sparkles, X } from 'lucide-react';
+import {
+  CalendarRange,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Filter,
+  RotateCcw,
+  ScrollText,
+  Search,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { doesIntervalBelongToEra, resolveMacroEras } from '../engine/timelineEngine';
 import type { EnrichedEvent, MacroEra } from '../types/timeline';
@@ -74,6 +86,10 @@ interface EraSelectorPopoverProps {
   maxYear: number;
   onSelectEra: (eraId: string) => void;
   onSelectYearRange?: (from: number, to: number) => void;
+  onShiftWindow?: (direction: -1 | 1) => void;
+  canShiftLeft?: boolean;
+  canShiftRight?: boolean;
+  shiftStepLabel?: string;
   onOpenEraModal: (eraId: string) => void;
 }
 
@@ -87,6 +103,10 @@ export function EraSelectorPopover({
   maxYear,
   onSelectEra,
   onSelectYearRange,
+  onShiftWindow,
+  canShiftLeft = false,
+  canShiftRight = false,
+  shiftStepLabel = '',
   onOpenEraModal,
 }: EraSelectorPopoverProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -259,36 +279,105 @@ export function EraSelectorPopover({
             </div>
 
             {onSelectYearRange && (
-              <div className="pt-1.5 border-t border-slate-800/70">
-                <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-400 mb-1.5">
-                  <CalendarRange className="w-3 h-3 text-amber-400" />
-                  <span>Быстрые срезы веков и узлов:</span>
-                </div>
-                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar scroll-fade-x pb-0.5 pr-4">
-                  {EPOCH_SLICE_PRESETS.map((preset) => {
-                    const isActive = yearFrom === preset.from && yearTo === preset.to;
-                    return (
+              <div className="pt-1.5 border-t border-slate-800/70 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-400">
+                    <CalendarRange className="w-3 h-3 text-amber-400" />
+                    <span>Точное окно лет:</span>
+                  </div>
+                  <div className="inline-flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-lg px-1.5 py-0.5 text-[11px] font-mono">
+                    {onShiftWindow && (
                       <button
-                        key={`era-popover-slice-${preset.label}`}
                         type="button"
-                        onClick={() => {
-                          onSelectYearRange(preset.from, preset.to);
-                          setIsOpen(false);
-                        }}
-                        title={preset.label}
-                        className={`px-2 py-1 rounded-md text-[10px] font-mono border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                          isActive
-                            ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold'
-                            : preset.hot
-                              ? 'bg-amber-500/10 border-amber-500/30 text-amber-200 hover:bg-amber-500/20'
-                              : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600 hover:text-white'
+                        onClick={() => onShiftWindow(-1)}
+                        disabled={!canShiftLeft}
+                        aria-label="Сдвинуть окно времени влево"
+                        title={
+                          canShiftLeft
+                            ? `Сдвинуть окно назад на ${shiftStepLabel}`
+                            : 'Достигнута нижняя граница хронологии'
+                        }
+                        className={`p-0.5 rounded transition-colors ${
+                          canShiftLeft
+                            ? 'text-slate-300 hover:bg-slate-800 hover:text-amber-300 cursor-pointer'
+                            : 'text-slate-700 cursor-not-allowed'
                         }`}
                       >
-                        {preset.hot && !isActive && <Sparkles className="w-2.5 h-2.5 inline mr-1 text-amber-400" />}
-                        {preset.compactLabel}
+                        <ChevronLeft className="w-3.5 h-3.5" />
                       </button>
-                    );
-                  })}
+                    )}
+                    <input
+                      type="number"
+                      min={minYear}
+                      max={maxYear}
+                      value={yearFrom}
+                      aria-label="Год начала"
+                      onChange={(e) => onSelectYearRange(Number(e.target.value), yearTo)}
+                      className="w-14 bg-slate-950 border border-slate-800 rounded px-1 py-0.5 text-amber-300 font-bold text-center tabular-nums focus:outline-none focus:border-amber-500"
+                    />
+                    <span className="text-slate-400">—</span>
+                    <input
+                      type="number"
+                      min={minYear}
+                      max={maxYear}
+                      value={yearTo}
+                      aria-label="Год окончания"
+                      onChange={(e) => onSelectYearRange(yearFrom, Number(e.target.value))}
+                      className="w-14 bg-slate-950 border border-slate-800 rounded px-1 py-0.5 text-amber-300 font-bold text-center tabular-nums focus:outline-none focus:border-amber-500"
+                    />
+                    {onShiftWindow && (
+                      <button
+                        type="button"
+                        onClick={() => onShiftWindow(1)}
+                        disabled={!canShiftRight}
+                        aria-label="Сдвинуть окно времени вправо"
+                        title={
+                          canShiftRight
+                            ? `Сдвинуть окно вперёд на ${shiftStepLabel}`
+                            : 'Достигнута верхняя граница хронологии'
+                        }
+                        className={`p-0.5 rounded transition-colors ${
+                          canShiftRight
+                            ? 'text-slate-300 hover:bg-slate-800 hover:text-amber-300 cursor-pointer'
+                            : 'text-slate-700 cursor-not-allowed'
+                        }`}
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-400 mb-1.5">
+                    <span>Быстрые срезы веков и узлов:</span>
+                  </div>
+                  <div className="flex items-center gap-1 overflow-x-auto no-scrollbar scroll-fade-x pb-0.5 pr-4">
+                    {EPOCH_SLICE_PRESETS.map((preset) => {
+                      const isActive = yearFrom === preset.from && yearTo === preset.to;
+                      return (
+                        <button
+                          key={`era-popover-slice-${preset.label}`}
+                          type="button"
+                          onClick={() => {
+                            onSelectYearRange(preset.from, preset.to);
+                            setIsOpen(false);
+                          }}
+                          title={preset.label}
+                          className={`px-2 py-1 rounded-md text-[10px] font-mono border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                            isActive
+                              ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold'
+                              : preset.hot
+                                ? 'bg-amber-500/10 border-amber-500/30 text-amber-200 hover:bg-amber-500/20'
+                                : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600 hover:text-white'
+                          }`}
+                        >
+                          {preset.hot && !isActive && <Sparkles className="w-2.5 h-2.5 inline mr-1 text-amber-400" />}
+                          {preset.compactLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}

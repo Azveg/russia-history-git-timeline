@@ -216,3 +216,56 @@ describe('Editorial TimelineStreamRow v3 card anatomy («Событие в це�
     expect(gitTimelineSrc).toContain('onOpenCampaign={onOpenCampaign}');
   });
 });
+
+describe('Bands slice UX fixes: unified ruler/event preview, popover scroll isolation, and TopControlBar non-overlap', () => {
+  it('routes single-click on rulers in OverlapMapSection to TimelineLiveReader and double-click / arrow to PeriodSummaryModal', () => {
+    const overlapSrc = readSrc('src/components/OverlapMapSection.tsx');
+    const readerSrc = readSrc('src/components/timeline/TimelineLiveReader.tsx');
+    const gitTimelineSrc = readSrc('src/components/GitTimeline.tsx');
+    const appSrc = readSrc('src/App.tsx');
+
+    expect(overlapSrc).toContain('selectedRulerId');
+    expect(overlapSrc).toContain('onSelectRuler');
+    expect(overlapSrc).toContain('onDoubleClick={() => onOpenPeriodModal(r.id)}');
+    expect(overlapSrc).toContain('Открыть полное досье правления');
+
+    expect(readerSrc).toContain('selectedRuler');
+    expect(readerSrc).toContain('Живая читалка выбранного правления');
+    expect(readerSrc).toContain('Досье →');
+    expect(readerSrc).toContain('Окно правления');
+    expect(readerSrc).not.toMatch(/\bstyle\s*=\s*\{/);
+
+    expect(gitTimelineSrc).toContain('selectedReaderRulerId');
+    expect(gitTimelineSrc).toContain('handleSelectReaderRuler');
+    expect(appSrc).toContain('selectedRulerId={selectedRulerId}');
+    expect(appSrc).toContain('onSelectRuler={onSelectRuler}');
+  });
+
+  it('isolates wheel and overscroll chaining strictly inside the pinned scanline popover', () => {
+    const scrollUtilSrc = readSrc('src/utils/scrollIsolation.ts');
+    const overlapSrc = readSrc('src/components/OverlapMapSection.tsx');
+
+    expect(scrollUtilSrc).toContain('export function usePopoverScrollContainment');
+    expect(scrollUtilSrc).toContain('{ passive: false }');
+    expect(overlapSrc).toContain('usePopoverScrollContainment');
+    expect(overlapSrc).toContain('pinnedSlicePopoverRef');
+    expect(overlapSrc).toContain('pinnedSliceBodyRef');
+    expect(overlapSrc).toContain('overflow-y-auto overscroll-contain');
+  });
+
+  it('prevents TopControlBar filter overlap on any time window by relocating custom year inputs to EraSelectorPopover and bounding breadcrumb width', () => {
+    const topBarSrc = readSrc('src/components/TopControlBar.tsx');
+    const eraPopoverSrc = readSrc('src/components/EraSelectorPopover.tsx');
+
+    // Overflowing 2xl inline window box removed from TopControlBar and moved into EraSelectorPopover
+    expect(topBarSrc).not.toContain('hidden 2xl:flex');
+    expect(topBarSrc).toContain('xl:shrink-0');
+    expect(topBarSrc).toContain('xl:flex-1');
+    expect(topBarSrc).toContain('xl:max-w-[228px]');
+    expect(topBarSrc).toContain('xl:flex-row');
+
+    expect(eraPopoverSrc).toContain('aria-label="Год начала"');
+    expect(eraPopoverSrc).toContain('aria-label="Год окончания"');
+    expect(eraPopoverSrc).toContain('onShiftWindow');
+  });
+});

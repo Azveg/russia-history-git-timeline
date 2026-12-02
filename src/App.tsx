@@ -1899,7 +1899,13 @@ export default function App() {
   }, [activeModal.type, isCommandPaletteOpen]);
 
   const renderBandsCanvas = useCallback(
-    ({ selectedEventId, onSelectEvent, onShowInGraph }: BandsCanvasRenderContext) => (
+    ({
+      selectedEventId,
+      selectedRulerId,
+      onSelectEvent,
+      onSelectRuler,
+      onShowInGraph,
+    }: BandsCanvasRenderContext) => (
       <Suspense
         fallback={
           <div className="bg-[#070d1b]/95 px-4 py-10 text-center text-xs font-mono text-slate-400">
@@ -1923,8 +1929,10 @@ export default function App() {
           maxYear={effectiveNavBounds.maxYear}
           hoveredEventId={hoveredEventId}
           selectedEventId={selectedEventId}
+          selectedRulerId={selectedRulerId}
           onHoverEvent={setHoveredEventId}
           onSelectEvent={onSelectEvent}
+          onSelectRuler={onSelectRuler}
           onShowInGraph={onShowInGraph}
           onOpenCardModal={handleOpenCardModal}
           onOpenPeriodModal={handleOpenPeriodModal}

@@ -52,6 +52,56 @@ export function useWheelScrollContainment(
 }
 
 /**
+ * Изолирует прокрутку колесом мыши внутри плавающего закреплённого окна (например, среза даты на карте полос):
+ * прокрутка поверх заголовка окна не двигает страницу, а внутри прокручиваемого списка
+ * колесо останавливается на верхней и нижней границах без проброса на основное полотно.
+ */
+export function usePopoverScrollContainment(
+  popoverRef: RefObject<HTMLElement | null>,
+  scrollBodyRef: RefObject<HTMLElement | null>,
+  enabled = true,
+) {
+  useEffect(() => {
+    if (!enabled) return;
+    const popoverEl = popoverRef.current;
+    if (!popoverEl) return;
+
+    function handleWheel(e: WheelEvent) {
+      const bodyEl = scrollBodyRef.current;
+      const targetInsideBody =
+        Boolean(bodyEl) && e.target instanceof Node && bodyEl!.contains(e.target);
+
+      if (!bodyEl || !targetInsideBody) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+
+      if (e.deltaY !== 0 && shouldPreventWheelBoundary(bodyEl, e.deltaY)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+
+      if (e.deltaX !== 0 && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+        if (bodyEl.scrollWidth <= bodyEl.clientWidth + 1) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+      }
+
+      e.stopPropagation();
+    }
+
+    popoverEl.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      popoverEl.removeEventListener('wheel', handleWheel);
+    };
+  }, [popoverRef, scrollBodyRef, enabled]);
+}
+
+/**
  * Блокирует прокрутку фоновой страницы и ограничивает колесо мыши строго перечисленными
  * прокручиваемыми зонами внутри активного модального или выпадающего окна без сброса позиции скролла документа.
  * Более вложенные зоны следует передавать в массиве раньше родительских.

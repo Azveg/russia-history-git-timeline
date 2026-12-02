@@ -2,8 +2,6 @@ import {
   CalendarRange,
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Compass,
   Eye,
   Flag,
@@ -418,7 +416,7 @@ export const TopControlBar = memo(function TopControlBar({
     >
       <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 xl:px-8 py-1.5 xl:py-0 xl:min-h-12 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-1.5 xl:gap-2">
         {/* Строка 1 (на узких/планшетах) / Левая зона (на широких экранах): навигация и фильтры */}
-        <div className="flex flex-wrap xl:flex-nowrap items-center gap-1 sm:gap-1.5 min-w-0">
+        <div className="flex flex-wrap xl:flex-nowrap items-center gap-1 sm:gap-1.5 min-w-0 xl:shrink-0">
           <BranchSelectorPopover
             branchControls={branchControls}
             activeBranches={activeBranches}
@@ -445,6 +443,10 @@ export const TopControlBar = memo(function TopControlBar({
                 maxYear={maxYear}
                 onSelectEra={onSelectEra}
                 onSelectYearRange={onYearRangeChange}
+                onShiftWindow={onShiftWindow}
+                canShiftLeft={canShiftLeft}
+                canShiftRight={canShiftRight}
+                shiftStepLabel={shiftStepLabel}
                 onOpenEraModal={onOpenEraModal}
               />
 
@@ -629,8 +631,8 @@ export const TopControlBar = memo(function TopControlBar({
         </div>
 
         {/* Строка 2 (на узких/планшетах) / Правая зона (на широких экранах): масштаб, интервал, Вид и Анализ */}
-        <div className="flex items-center justify-between xl:justify-end gap-1.5 min-w-0 border-t border-slate-800/70 pt-1.5 xl:border-t-0 xl:pt-0 xl:ml-auto xl:shrink-0">
-          <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
+        <div className="flex items-center justify-between xl:justify-end gap-1.5 min-w-0 xl:flex-1 border-t border-slate-800/70 pt-1.5 xl:border-t-0 xl:pt-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1 xl:flex-initial overflow-hidden">
             {/* Компактный блок шага масштаба назад и зума +/- фиксированной ширины */}
             <div
               className="hidden min-[400px]:inline-flex items-center gap-0.5 text-[11px] font-mono shrink-0"
@@ -699,7 +701,7 @@ export const TopControlBar = memo(function TopControlBar({
 
             {/* Единая хлебная крошка активного временного фильтра (открытие досье окна + сброс × в один клик) */}
             <div
-              className={`inline-flex items-center rounded-lg border text-xs transition-colors min-w-0 ${
+              className={`inline-flex items-center rounded-lg border text-xs transition-colors min-w-0 max-w-full xl:max-w-[228px] overflow-hidden ${
                 timeBreadcrumb.isFiltered
                   ? 'bg-amber-500/12 border-amber-500/35 text-amber-100'
                   : 'bg-slate-900/65 border-slate-800/80 text-slate-300'
@@ -721,14 +723,18 @@ export const TopControlBar = memo(function TopControlBar({
                     timeBreadcrumb.isFiltered ? 'text-amber-300' : 'text-slate-400'
                   }`}
                 />
-                <span className="hidden sm:inline font-sans font-semibold max-w-[116px] md:max-w-[148px] xl:max-w-[132px] truncate">
-                  {timeBreadcrumb.label}
-                </span>
-                <span aria-hidden="true" className="hidden sm:inline text-slate-500 shrink-0">
-                  ·
-                </span>
+                {!exactDateRange && (
+                  <>
+                    <span className="hidden sm:inline font-sans font-semibold max-w-[92px] md:max-w-[120px] xl:max-w-[96px] truncate">
+                      {timeBreadcrumb.label}
+                    </span>
+                    <span aria-hidden="true" className="hidden sm:inline text-slate-500 shrink-0">
+                      ·
+                    </span>
+                  </>
+                )}
                 <span
-                  className={`font-mono font-semibold tabular-nums shrink-0 ${
+                  className={`font-mono font-semibold tabular-nums min-w-0 truncate ${
                     timeBreadcrumb.isFiltered ? 'text-amber-300' : 'text-slate-300'
                   }`}
                 >
@@ -755,65 +761,6 @@ export const TopControlBar = memo(function TopControlBar({
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
-            </div>
-
-            <div className="hidden 2xl:flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-lg px-1.5 py-1 text-[11px] font-mono shrink-0">
-              <button
-                type="button"
-                onClick={() => onShiftWindow(-1)}
-                disabled={!canShiftLeft}
-                aria-label="Сдвинуть окно времени влево"
-                title={
-                  canShiftLeft
-                    ? `Сдвинуть окно назад на ${shiftStepLabel}`
-                    : 'Достигнута нижняя граница хронологии'
-                }
-                className={`p-0.5 rounded transition-colors ${
-                  canShiftLeft
-                    ? 'text-slate-300 hover:bg-slate-800 hover:text-amber-300 cursor-pointer'
-                    : 'text-slate-700 cursor-not-allowed'
-                }`}
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-              <span className="text-slate-400">Окно:</span>
-              <input
-                type="number"
-                min={minYear}
-                max={maxYear}
-                value={yearFrom}
-                aria-label="Год начала"
-                onChange={(e) => onYearRangeChange(Number(e.target.value), yearTo)}
-                className="w-13 bg-slate-950 border border-slate-800 rounded px-1 py-0.5 text-amber-300 font-bold text-center tabular-nums focus:outline-none focus:border-amber-500"
-              />
-              <span className="text-slate-400">—</span>
-              <input
-                type="number"
-                min={minYear}
-                max={maxYear}
-                value={yearTo}
-                aria-label="Год окончания"
-                onChange={(e) => onYearRangeChange(yearFrom, Number(e.target.value))}
-                className="w-13 bg-slate-950 border border-slate-800 rounded px-1 py-0.5 text-amber-300 font-bold text-center tabular-nums focus:outline-none focus:border-amber-500"
-              />
-              <button
-                type="button"
-                onClick={() => onShiftWindow(1)}
-                disabled={!canShiftRight}
-                aria-label="Сдвинуть окно времени вправо"
-                title={
-                  canShiftRight
-                    ? `Сдвинуть окно вперёд на ${shiftStepLabel}`
-                    : 'Достигнута верхняя граница хронологии'
-                }
-                className={`p-0.5 rounded transition-colors ${
-                  canShiftRight
-                    ? 'text-slate-300 hover:bg-slate-800 hover:text-amber-300 cursor-pointer'
-                    : 'text-slate-700 cursor-not-allowed'
-                }`}
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
             </div>
           </div>
 

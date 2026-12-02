@@ -2,6 +2,7 @@ import {
   ArrowDown,
   ArrowUp,
   BookOpen,
+  CalendarRange,
   ChevronLeft,
   ChevronRight,
   Crosshair,
@@ -48,6 +49,8 @@ export interface ReaderLinkItem {
 
 interface TimelineLiveReaderProps {
   event: EnrichedEvent | null;
+  selectedRuler?: RulerPeriod | null;
+  selectedRulerEvents?: EnrichedEvent[];
   sphereId: EraEventSphereId | null;
   branch: BranchDefinition | undefined;
   branches: BranchDefinition[];
@@ -63,6 +66,9 @@ interface TimelineLiveReaderProps {
   onOpenCausalTracer?: (eventId: string) => void;
   onStep: (direction: -1 | 1) => void;
   onSelectEvent: (eventId: string) => void;
+  onSelectRuler?: (rulerId: string) => void;
+  onClearSelectedRuler?: () => void;
+  onSelectYearRange?: (from: number, to: number) => void;
   onJumpToEvent: (eventId: string) => void;
   onOpenCardModal: (eventId: string) => void;
   onOpenPeriodModal: (rulerId: string) => void;
@@ -77,6 +83,8 @@ interface TimelineLiveReaderProps {
 
 export const TimelineLiveReader = memo(function TimelineLiveReader({
   event,
+  selectedRuler = null,
+  selectedRulerEvents = [],
   sphereId,
   branch,
   branches,
@@ -92,6 +100,9 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
   onOpenCausalTracer,
   onStep,
   onSelectEvent,
+  onSelectRuler,
+  onClearSelectedRuler,
+  onSelectYearRange,
   onJumpToEvent,
   onOpenCardModal,
   onOpenPeriodModal,
@@ -129,6 +140,254 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
     if (!event || activeTab !== 'concurrent') return [];
     return event.concurrentEvents;
   }, [event, activeTab]);
+
+  if (selectedRuler) {
+    const rulerIdx = rulers.findIndex((r) => r.id === selectedRuler.id);
+    const hasPrevRuler = Boolean(onSelectRuler && rulerIdx > 0);
+    const hasNextRuler = Boolean(onSelectRuler && rulerIdx >= 0 && rulerIdx < rulers.length - 1);
+    const stepRuler = (direction: -1 | 1) => {
+      if (!onSelectRuler || rulerIdx < 0) return;
+      const target = rulers[rulerIdx + direction];
+      if (target) onSelectRuler(target.id);
+    };
+
+    return (
+      <section
+        aria-label="Живая читалка выбранного правления"
+        className={`rounded-2xl border border-amber-500/30 bg-[#0b1325]/98 shadow-xl overflow-hidden flex flex-col ${
+          variant === 'sheet'
+            ? 'max-h-[82dvh] pb-[env(safe-area-inset-bottom)]'
+            : 'min-h-0 flex-1'
+        }`}
+      >
+        <div className="px-3.5 py-2 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              disabled={!hasPrevRuler}
+              onClick={() => stepRuler(-1)}
+              aria-label="Предыдущее правление"
+              title="Предыдущее правление"
+              className={`min-h-8 px-2 py-1 rounded-lg border text-xs font-mono inline-flex items-center gap-1 transition-colors ${
+                hasPrevRuler
+                  ? 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200 hover:text-amber-200 cursor-pointer'
+                  : 'bg-slate-950 border-slate-800/70 text-slate-600 cursor-not-allowed'
+              }`}
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>Назад</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={!hasNextRuler}
+              onClick={() => stepRuler(1)}
+              aria-label="Следующее правление"
+              title="Следующее правление"
+              className={`min-h-8 px-2 py-1 rounded-lg border text-xs font-mono inline-flex items-center gap-1 transition-colors ${
+                hasNextRuler
+                  ? 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200 hover:text-amber-200 cursor-pointer'
+                  : 'bg-slate-950 border-slate-800/70 text-slate-600 cursor-not-allowed'
+              }`}
+            >
+              <span>Далее</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {event && onClearSelectedRuler && (
+              <button
+                type="button"
+                onClick={onClearSelectedRuler}
+                className="px-2 py-1 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[11px] font-mono text-slate-300 hover:text-amber-200 transition-colors cursor-pointer"
+                title="Вернуться к аннотации выбранного события"
+              >
+                К событию
+              </button>
+            )}
+            {rulers.length > 0 && rulerIdx >= 0 && (
+              <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                {rulerIdx + 1} / {rulers.length}
+              </span>
+            )}
+            {onCloseMobileSheet && (
+              <button
+                type="button"
+                onClick={onCloseMobileSheet}
+                aria-label="Свернуть читалку"
+                className="min-w-9 min-h-9 p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white inline-flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="px-4 py-3 border-b border-slate-800/80 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono text-slate-400">
+            <span className="inline-flex items-center gap-1 text-amber-300 font-bold tabular-nums">
+              <Crown className="w-3 h-3 text-amber-400 shrink-0" />
+              <span>{selectedRuler.reignPeriod}</span>
+            </span>
+            <span aria-hidden="true" className="text-slate-600">
+              ·
+            </span>
+            <span className="text-amber-200/90">Правление</span>
+            {selectedRuler.center && (
+              <>
+                <span aria-hidden="true" className="text-slate-600">
+                  ·
+                </span>
+                <span className="truncate">{selectedRuler.center}</span>
+              </>
+            )}
+          </div>
+
+          <h3 className="font-serif text-lg sm:text-xl font-bold text-white leading-snug text-balance">
+            {selectedRuler.ruler}
+          </h3>
+
+          {(selectedRuler.dynastyOrTitle || selectedRuler.lifeYears) && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
+              {selectedRuler.dynastyOrTitle && <span>{selectedRuler.dynastyOrTitle}</span>}
+              {selectedRuler.dynastyOrTitle && selectedRuler.lifeYears && (
+                <span aria-hidden="true" className="text-slate-600">
+                  ·
+                </span>
+              )}
+              {selectedRuler.lifeYears && (
+                <span className="font-mono text-[11px] tabular-nums">
+                  Годы жизни: {selectedRuler.lifeYears}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="p-4 overflow-y-auto overscroll-contain flex-1 min-h-0 space-y-3.5">
+          {selectedRuler.reignTitle && (
+            <p className="text-xs sm:text-sm font-medium text-slate-200 leading-relaxed">
+              {selectedRuler.reignTitle}
+            </p>
+          )}
+
+          {selectedRuler.reignThesis && (
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed whitespace-pre-line">
+              {selectedRuler.reignThesis}
+            </p>
+          )}
+
+          {selectedRuler.biography && selectedRuler.biography !== selectedRuler.reignThesis && (
+            <p className="text-xs text-slate-400 leading-relaxed whitespace-pre-line">
+              {selectedRuler.biography}
+            </p>
+          )}
+
+          {selectedRuler.keyActions && selectedRuler.keyActions.length > 0 && (
+            <div className="pt-3 border-t border-slate-800/80 space-y-2">
+              <div className="text-[11px] font-mono text-amber-300/90 uppercase tracking-wider">
+                Ключевые деяния ({selectedRuler.keyActions.length})
+              </div>
+              <div className="divide-y divide-slate-800/60">
+                {selectedRuler.keyActions.slice(0, 6).map((act, idx) => (
+                  <div key={`${act.title}-${idx}`} className="py-2 first:pt-0 last:pb-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-mono text-amber-300/90 tabular-nums">
+                        {act.year}
+                      </span>
+                      {act.eventId && (
+                        <button
+                          type="button"
+                          onClick={() => onSelectEvent(act.eventId!)}
+                          className="text-[11px] font-mono text-sky-300 hover:text-sky-200 underline underline-offset-2 cursor-pointer"
+                        >
+                          К событию →
+                        </button>
+                      )}
+                    </div>
+                    <div className="text-xs font-semibold text-white">{act.title}</div>
+                    <p className="text-xs text-slate-400 leading-relaxed mt-0.5">{act.summary}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {selectedRulerEvents.length > 0 && (
+            <div className="pt-3 border-t border-slate-800/80 space-y-2">
+              <div className="text-[11px] font-mono text-slate-400 flex items-center justify-between">
+                <span>События в текущем окне</span>
+                <span className="tabular-nums">{selectedRulerEvents.length}</span>
+              </div>
+              <div className="divide-y divide-slate-800/70 rounded-xl border border-slate-800/80 bg-slate-950/60 overflow-hidden">
+                {selectedRulerEvents.slice(0, 8).map((rev) => {
+                  const rBranch = branchById.get(rev.task);
+                  return (
+                    <button
+                      key={rev.id}
+                      type="button"
+                      onClick={() => onSelectEvent(rev.id)}
+                      className="w-full text-left px-3 py-2 hover:bg-slate-900 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                        <span className="text-amber-300 font-semibold tabular-nums shrink-0">
+                          {rev.period}
+                        </span>
+                        <span className="text-slate-400 truncate">
+                          {rBranch?.label || rev.task}
+                        </span>
+                      </div>
+                      <div className="text-xs font-semibold text-white mt-0.5 leading-snug">
+                        {rev.title}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {selectedRuler.legacy && (
+            <div className="pt-3 border-t border-slate-800/80 space-y-1">
+              <div className="text-[11px] font-mono text-amber-300/90 uppercase tracking-wider">
+                Итоги и наследие
+              </div>
+              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                {selectedRuler.legacy}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="px-3.5 py-2.5 border-t border-slate-800 bg-slate-950/85 flex items-center justify-between gap-2">
+          {onSelectYearRange ? (
+            <button
+              type="button"
+              onClick={() => onSelectYearRange(selectedRuler.startYear, selectedRuler.endYear)}
+              className="min-h-8 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-mono text-slate-200 hover:text-amber-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              title="Сузить окно времени до лет этого правления"
+            >
+              <CalendarRange className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span>Окно правления</span>
+            </button>
+          ) : (
+            <span />
+          )}
+
+          <button
+            type="button"
+            onClick={() => onOpenPeriodModal(selectedRuler.id)}
+            className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-mono font-semibold text-amber-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            title="Открыть полное досье правления"
+          >
+            <span>Досье →</span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+          </button>
+        </div>
+      </section>
+    );
+  }
 
   if (!event) {
     return (

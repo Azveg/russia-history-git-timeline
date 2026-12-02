@@ -86,7 +86,9 @@ import {
 
 export interface BandsCanvasRenderContext {
   selectedEventId: string | null;
+  selectedRulerId: string | null;
   onSelectEvent: (eventId: string) => void;
+  onSelectRuler: (rulerId: string) => void;
   onShowInGraph: (eventId: string) => void;
 }
 
@@ -324,6 +326,7 @@ export const GitTimeline = memo(function GitTimeline({
   const [collapsedChronicleEras, setCollapsedChronicleEras] = useState<Record<string, boolean>>({});
   const [pendingChronicleEventId, setPendingChronicleEventId] = useState<string | null>(null);
   const [selectedReaderEventId, setSelectedReaderEventId] = useState<string | null>(null);
+  const [selectedReaderRulerId, setSelectedReaderRulerId] = useState<string | null>(null);
   const [isMobileReaderOpen, setIsMobileReaderOpen] = useState(false);
   const closeMobileReader = useCallback(() => setIsMobileReaderOpen(false), []);
 
@@ -463,6 +466,7 @@ export const GitTimeline = memo(function GitTimeline({
       cancelScheduledHoverClear();
       closeCardTooltip();
       const isNarrowViewport = typeof window !== 'undefined' && window.innerWidth < 1024;
+      setSelectedReaderRulerId(null);
       if (isNarrowViewport) {
         setSelectedReaderEventId(eventId);
         setPinnedHoverEventId(eventId);
@@ -483,6 +487,7 @@ export const GitTimeline = memo(function GitTimeline({
     (eventId: string) => {
       cancelScheduledHoverClear();
       closeCardTooltip();
+      setSelectedReaderRulerId(null);
       setSelectedReaderEventId(eventId);
       setPinnedHoverEventId(eventId);
       propsRef.current.onOpenCardModal(eventId);
@@ -1070,12 +1075,14 @@ export const GitTimeline = memo(function GitTimeline({
 
   useEffect(() => {
     if (focusedEvent) {
+      setSelectedReaderRulerId(null);
       setSelectedReaderEventId(focusedEvent.id);
     }
   }, [focusedEvent]);
 
   useEffect(() => {
     if (!highlightedJumpId || !matchingEventById.has(highlightedJumpId)) return;
+    setSelectedReaderRulerId(null);
     setSelectedReaderEventId(highlightedJumpId);
     if (displayMode === 'chronicle') setPendingChronicleEventId(highlightedJumpId);
   }, [displayMode, highlightedJumpId, matchingEventById]);
@@ -1101,6 +1108,18 @@ export const GitTimeline = memo(function GitTimeline({
 
   const readerId = resolveReaderEventId(orderedReaderIds, selectedReaderEventId, focusedEvent?.id);
   const activeReaderEvent = readerId ? matchingEventById.get(readerId) ?? null : null;
+  const activeReaderRuler = useMemo(
+    () => (selectedReaderRulerId ? (rulers.find((r) => r.id === selectedReaderRulerId) ?? null) : null),
+    [selectedReaderRulerId, rulers],
+  );
+  const activeReaderRulerEvents = useMemo(() => {
+    if (!activeReaderRuler) return [];
+    return matchingEvents.filter(
+      (ev) =>
+        ev.overlappingRulers.some((or) => or.id === activeReaderRuler.id) ||
+        (ev.startYear <= activeReaderRuler.endYear && ev.endYear >= activeReaderRuler.startYear),
+    );
+  }, [activeReaderRuler, matchingEvents]);
 
   const activeReaderIndex = activeReaderEvent
     ? orderedReaderIds.indexOf(activeReaderEvent.id)
@@ -1180,6 +1199,7 @@ export const GitTimeline = memo(function GitTimeline({
 
   const handleSelectReaderEvent = useCallback(
     (eventId: string) => {
+      setSelectedReaderRulerId(null);
       setSelectedReaderEventId(eventId);
       setPinnedHoverEventId(eventId);
       if (typeof window !== 'undefined' && window.innerWidth < 1024) {
@@ -1189,10 +1209,22 @@ export const GitTimeline = memo(function GitTimeline({
     [],
   );
 
+  const handleSelectReaderRuler = useCallback((rulerId: string) => {
+    setSelectedReaderRulerId(rulerId);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setIsMobileReaderOpen(true);
+    }
+  }, []);
+
+  const handleClearReaderRuler = useCallback(() => {
+    setSelectedReaderRulerId(null);
+  }, []);
+
   const handleStepReader = useCallback(
     (direction: -1 | 1) => {
       const nextId = stepEventId(orderedReaderIds, activeReaderEvent?.id ?? null, direction);
       if (!nextId) return;
+      setSelectedReaderRulerId(null);
       setSelectedReaderEventId(nextId);
       setPinnedHoverEventId(nextId);
 
@@ -1207,6 +1239,7 @@ export const GitTimeline = memo(function GitTimeline({
 
   const handleShowInGraph = useCallback(
     (eventId: string) => {
+      setSelectedReaderRulerId(null);
       setSelectedReaderEventId(eventId);
       setPinnedHoverEventId(eventId);
       setIsMobileReaderOpen(false);
@@ -1219,6 +1252,7 @@ export const GitTimeline = memo(function GitTimeline({
 
   const handleShowInBands = useCallback(
     (eventId: string) => {
+      setSelectedReaderRulerId(null);
       setSelectedReaderEventId(eventId);
       setPinnedHoverEventId(eventId);
       setIsMobileReaderOpen(false);
@@ -1739,8 +1773,10 @@ export const GitTimeline = memo(function GitTimeline({
           ) : displayMode === 'bands' ? (
             renderBandsCanvas ? (
               renderBandsCanvas({
-                selectedEventId: activeReaderEvent?.id ?? null,
+                selectedEventId: activeReaderRuler ? null : (activeReaderEvent?.id ?? null),
+                selectedRulerId: activeReaderRuler?.id ?? null,
                 onSelectEvent: handleSelectReaderEvent,
+                onSelectRuler: handleSelectReaderRuler,
                 onShowInGraph: handleShowInGraph,
               })
             ) : null
@@ -1995,6 +2031,8 @@ export const GitTimeline = memo(function GitTimeline({
       >
         <TimelineLiveReader
           event={activeReaderEvent}
+          selectedRuler={activeReaderRuler}
+          selectedRulerEvents={activeReaderRulerEvents}
           sphereId={activeReaderSphere}
           branch={activeReaderBranch}
           branches={branches}
@@ -2007,7 +2045,11 @@ export const GitTimeline = memo(function GitTimeline({
           linkItems={readerLinkItems}
           onStep={handleStepReader}
           onSelectEvent={handleSelectReaderEvent}
+          onSelectRuler={handleSelectReaderRuler}
+          onClearSelectedRuler={handleClearReaderRuler}
+          onSelectYearRange={onSelectYearRange}
           onJumpToEvent={(targetId) => {
+            setSelectedReaderRulerId(null);
             setSelectedReaderEventId(targetId);
             onJumpToEvent(targetId);
           }}
@@ -2300,7 +2342,7 @@ export const GitTimeline = memo(function GitTimeline({
       )}
 
       {/* Компактная нижняя панель и выдвижная читалка для планшетов и смартфонов (< xl) */}
-      {activeReaderEvent && (
+      {(activeReaderEvent || activeReaderRuler) && (
         <>
           <div className="xl:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-800 bg-[#050811]/95 backdrop-blur-md px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-2 shadow-2xl">
             <div className="flex items-center gap-1.5 shrink-0">
@@ -2338,11 +2380,14 @@ export const GitTimeline = memo(function GitTimeline({
               className="flex-1 min-w-0 text-left px-2 py-0.5 rounded-lg hover:bg-slate-900/70 transition-colors cursor-pointer"
             >
               <div className="text-[11px] font-mono text-amber-300 tabular-nums truncate">
-                {activeReaderEvent.period}
-                {activeReaderIndex >= 0 ? ` · ${activeReaderIndex + 1} / ${orderedReaderIds.length}` : ''}
+                {activeReaderRuler
+                  ? `Правление · ${activeReaderRuler.reignPeriod}`
+                  : `${activeReaderEvent?.period ?? ''}${
+                      activeReaderIndex >= 0 ? ` · ${activeReaderIndex + 1} / ${orderedReaderIds.length}` : ''
+                    }`}
               </div>
               <div className="text-xs font-semibold text-white truncate">
-                {activeReaderEvent.title}
+                {activeReaderRuler ? activeReaderRuler.ruler : activeReaderEvent?.title}
               </div>
             </button>
 
@@ -2361,6 +2406,8 @@ export const GitTimeline = memo(function GitTimeline({
               <TimelineLiveReader
                 variant="sheet"
                 event={activeReaderEvent}
+                selectedRuler={activeReaderRuler}
+                selectedRulerEvents={activeReaderRulerEvents}
                 sphereId={activeReaderSphere}
                 branch={activeReaderBranch}
                 branches={branches}
@@ -2373,7 +2420,14 @@ export const GitTimeline = memo(function GitTimeline({
                 linkItems={readerLinkItems}
                 onStep={handleStepReader}
                 onSelectEvent={handleSelectReaderEvent}
+                onSelectRuler={handleSelectReaderRuler}
+                onClearSelectedRuler={handleClearReaderRuler}
+                onSelectYearRange={(from, to) => {
+                  setIsMobileReaderOpen(false);
+                  onSelectYearRange(from, to);
+                }}
                 onJumpToEvent={(targetId) => {
+                  setSelectedReaderRulerId(null);
                   setSelectedReaderEventId(targetId);
                   setIsMobileReaderOpen(false);
                   onJumpToEvent(targetId);

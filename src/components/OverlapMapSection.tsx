@@ -49,6 +49,7 @@ import type {
   SpanPreset,
   YearRangeStep,
 } from '../types/timeline';
+import { usePopoverScrollContainment } from '../utils/scrollIsolation';
 
 interface OverlapMapSectionProps {
   matchingEvents: EnrichedEvent[];
@@ -66,8 +67,10 @@ interface OverlapMapSectionProps {
   maxYear: number;
   hoveredEventId: string | null;
   selectedEventId?: string | null;
+  selectedRulerId?: string | null;
   onHoverEvent: (id: string | null) => void;
   onSelectEvent?: (id: string) => void;
+  onSelectRuler?: (rulerId: string) => void;
   onShowInGraph?: (id: string) => void;
   onOpenCardModal: (id: string) => void;
   onOpenPeriodModal: (rulerId: string) => void;
@@ -119,8 +122,10 @@ export const OverlapMapSection = memo(function OverlapMapSection({
   maxYear,
   hoveredEventId,
   selectedEventId = null,
+  selectedRulerId = null,
   onHoverEvent,
   onSelectEvent,
+  onSelectRuler,
   onShowInGraph,
   onOpenCardModal,
   onOpenPeriodModal,
@@ -146,6 +151,8 @@ export const OverlapMapSection = memo(function OverlapMapSection({
   const scrubberTrackRef = useRef<HTMLDivElement | null>(null);
   const scaleTrackRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const pinnedSlicePopoverRef = useRef<HTMLDivElement | null>(null);
+  const pinnedSliceBodyRef = useRef<HTMLDivElement | null>(null);
   const lastWheelCheckpointRef = useRef<number>(0);
   const suppressNextStageClickRef = useRef(false);
 
@@ -593,6 +600,9 @@ export const OverlapMapSection = memo(function OverlapMapSection({
 
     return { left, top, width: safeWidth };
   }, [activeScan, isPinned, viewportTick]);
+
+  const isPinnedSliceOpen = isPinned && Boolean(scanSlice && popoverCoords);
+  usePopoverScrollContainment(pinnedSlicePopoverRef, pinnedSliceBodyRef, isPinnedSliceOpen);
 
   const computeScanFromClientX = (
     clientX: number,
@@ -1753,6 +1763,7 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                           activeScanJdn !== null &&
                           bounds.startJdn <= activeScanJdn &&
                           bounds.endJdn >= activeScanJdn;
+                        const isSelectedRuler = selectedRulerId === r.id;
 
                         return (
                           <button
@@ -1760,15 +1771,23 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
+                              if (onSelectRuler) {
+                                onSelectRuler(r.id);
+                              } else {
+                                onOpenPeriodModal(r.id);
+                              }
+                            }}
+                            onDoubleClick={(e) => {
+                              e.stopPropagation();
                               onOpenPeriodModal(r.id);
                             }}
-                            title={`${r.ruler} (${r.reignPeriod})${r.center ? ` [${r.center}]` : ''} — клик для сводки правления`}
+                            title={`${r.ruler} (${r.reignPeriod})${r.center ? ` [${r.center}]` : ''}${onSelectRuler ? ' — клик: в читалку · двойной клик: досье правления' : ' — клик для сводки правления'}`}
                             style={{
                               left: `${leftPct}%`,
                               width: `${widthPct}%`,
                               top: `${topPx}px`,
                               height: `${heightPx}px`,
-                              backgroundColor: isOverlappingHovered
+                              backgroundColor: isSelectedRuler || isOverlappingHovered
                                 ? `${color}44`
                                 : isAtScanDate
                                   ? `${color}38`
@@ -1776,11 +1795,13 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                               borderColor: color,
                             }}
                             className={`absolute rounded border text-left px-1.5 overflow-hidden transition-all hover:z-20 hover:brightness-125 cursor-pointer flex items-center ${
-                              isOverlappingHovered
-                                ? 'ring-1 ring-amber-300 z-10'
-                                : isAtScanDate
-                                  ? 'ring-1 ring-amber-400/60 z-10'
-                                  : ''
+                              isSelectedRuler
+                                ? 'ring-2 ring-amber-300 z-20 brightness-125'
+                                : isOverlappingHovered
+                                  ? 'ring-1 ring-amber-300 z-10'
+                                  : isAtScanDate
+                                    ? 'ring-1 ring-amber-400/60 z-10'
+                                    : ''
                             }`}
                           >
                             <span className="block text-[10px] font-mono font-bold text-white truncate">
@@ -2037,6 +2058,7 @@ export const OverlapMapSection = memo(function OverlapMapSection({
           {scanSlice && popoverCoords && typeof document !== 'undefined' &&
             createPortal(
               <div
+                ref={pinnedSlicePopoverRef}
                 role={isPinned ? 'dialog' : 'status'}
                 aria-modal={isPinned ? 'false' : undefined}
                 aria-label={`Срез процессов: ${scanSlice.sample.formattedFull}`}
@@ -2048,7 +2070,7 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                   maxHeight: `${POPOVER_MAX_HEIGHT}px`,
                   zIndex: 55,
                 }}
-                className={`fixed flex flex-col rounded-xl bg-slate-950/95 backdrop-blur-md border shadow-2xl overflow-hidden ${
+                className={`fixed flex flex-col rounded-xl bg-slate-950/95 backdrop-blur-md border shadow-2xl overflow-hidden overscroll-contain ${
                   isPinned
                     ? 'pointer-events-auto border-amber-400/65'
                     : 'pointer-events-none border-slate-700/90'
@@ -2070,8 +2092,8 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                         <span className="inline-flex items-center gap-1 text-amber-300 font-semibold">
                           <Pin className="w-3 h-3" />
                           <span>
-                            {onSelectEvent
-                              ? 'Зафиксирован · клик — в читалку, ↗ — паспорт'
+                            {onSelectEvent || onSelectRuler
+                              ? 'Зафиксирован · клик — в читалку, ↗ — полное досье'
                               : 'Зафиксирован · кликните по пункту для открытия'}
                           </span>
                         </span>
@@ -2115,7 +2137,10 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                   )}
                 </div>
 
-                <div className="p-2.5 overflow-y-auto space-y-2.5 text-xs font-sans">
+                <div
+                  ref={pinnedSliceBodyRef}
+                  className="p-2.5 flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2.5 text-xs font-sans"
+                >
                   {scanSlice.rulers.length === 0 && scanSlice.branchGroups.length === 0 ? (
                     <p className="py-2 text-center text-xs font-sans text-slate-400">
                       На дату <span className="font-mono tabular-nums">{scanSlice.sample.formattedBadge}</span> нет активных событий по выбранным фильтрам
@@ -2129,27 +2154,58 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                             <span>Правление</span>
                           </div>
                           <div className="space-y-1">
-                            {scanSlice.rulers.map((r) => (
-                              <button
-                                key={`slice-ruler-${r.id}`}
-                                type="button"
-                                onClick={() => onOpenPeriodModal(r.id)}
-                                className="w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-800/90 hover:border-amber-400/50 transition-colors flex items-center justify-between gap-2 cursor-pointer"
-                              >
-                                <div className="min-w-0">
-                                  <div className="text-xs font-semibold text-slate-100 truncate">
-                                    {r.ruler}
-                                  </div>
-                                  <div className="text-xs font-sans text-slate-400 truncate">
-                                    <span className="font-mono tabular-nums">{r.reignPeriod}</span>
-                                    {r.center ? ` · ${r.center}` : ''}
-                                  </div>
+                            {scanSlice.rulers.map((r) => {
+                              const isRulerSelected = selectedRulerId === r.id;
+                              return (
+                                <div
+                                  key={`slice-ruler-${r.id}`}
+                                  className={`rounded-lg border transition-colors flex items-stretch gap-1 ${
+                                    isRulerSelected
+                                      ? 'bg-amber-500/12 border-amber-400/70'
+                                      : 'bg-slate-900/85 hover:bg-slate-800 border-slate-800/90 hover:border-amber-400/50'
+                                  }`}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (onSelectRuler) {
+                                        onSelectRuler(r.id);
+                                      } else {
+                                        onOpenPeriodModal(r.id);
+                                      }
+                                    }}
+                                    onDoubleClick={() => onOpenPeriodModal(r.id)}
+                                    className="flex-1 min-w-0 text-left px-2.5 py-1.5 cursor-pointer"
+                                    title={
+                                      onSelectRuler
+                                        ? 'Клик — открыть аннотацию в читалке · двойной клик — полное досье'
+                                        : 'Открыть досье правления'
+                                    }
+                                  >
+                                    <div className="text-xs font-semibold text-slate-100 truncate">
+                                      {r.ruler}
+                                    </div>
+                                    <div className="text-xs font-sans text-slate-400 truncate">
+                                      <span className="font-mono tabular-nums">{r.reignPeriod}</span>
+                                      {r.center ? ` · ${r.center}` : ''}
+                                    </div>
+                                  </button>
+                                  {isPinned && (
+                                    <div className="flex items-center gap-0.5 pr-1.5 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => onOpenPeriodModal(r.id)}
+                                        aria-label={`Открыть полное досье правления «${r.ruler}»`}
+                                        title="Открыть полное досье правления"
+                                        className="p-1.5 rounded-md text-amber-300 hover:text-slate-950 hover:bg-amber-400 transition-colors cursor-pointer"
+                                      >
+                                        <ArrowUpRight className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  )}
                                 </div>
-                                {isPinned && (
-                                  <ArrowUpRight className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                                )}
-                              </button>
-                            ))}
+                              );
+                            })}
                           </div>
                         </div>
                       )}
