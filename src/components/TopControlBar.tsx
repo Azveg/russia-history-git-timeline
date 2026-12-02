@@ -414,7 +414,7 @@ export const TopControlBar = memo(function TopControlBar({
       ref={barRef}
       className="sticky top-0 z-50 bg-[#050811]/95 backdrop-blur-md border-b border-slate-800/90 shadow-lg"
     >
-      <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 xl:px-8 py-1.5 xl:py-0 xl:min-h-12 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-1.5 xl:gap-2">
+      <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-2 sm:px-4 lg:px-6 xl:px-8 py-1.5 xl:py-0 xl:min-h-12 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-1.5 xl:gap-2">
         {/* Строка 1 (на узких/планшетах) / Левая зона (на широких экранах): навигация и фильтры */}
         <div className="flex flex-wrap xl:flex-nowrap items-center gap-1 sm:gap-1.5 min-w-0 xl:shrink-0">
           <BranchSelectorPopover

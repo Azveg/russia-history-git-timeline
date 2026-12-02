@@ -1991,7 +1991,7 @@ export default function App() {
           <div className="h-7 w-40 bg-slate-900/80 border border-slate-800/80 rounded-lg animate-pulse" />
         </div>
         <div className="border-b border-slate-800/80 bg-[#070d1b]/60 px-3 sm:px-6 lg:px-8 py-3">
-          <div className="max-w-7xl mx-auto h-10 bg-slate-900/70 border border-slate-800/70 rounded-xl animate-pulse" />
+          <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto h-10 bg-slate-900/70 border border-slate-800/70 rounded-xl animate-pulse" />
         </div>
         <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 space-y-3.5">
           <div className="h-12 bg-[#0b1325]/80 border border-slate-800/80 rounded-2xl animate-pulse" />
@@ -2097,7 +2097,7 @@ export default function App() {
       <PwaStatusBanner />
 
       {partialLoadWarning && (
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm text-amber-200 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl 2xl:max-w-[1440px] flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm text-amber-200 sm:px-6 lg:px-8">
           <p role="status">{partialLoadWarning}</p>
           <button
             type="button"
@@ -2277,7 +2277,7 @@ export default function App() {
         )}
       </div>
 
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 pb-8">
+      <main className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 pt-4 pb-8">
         {isHydrating && searchQuery.trim() && (
           <p role="status" className="text-sm text-slate-300">
             Поиск по загруженным веткам. Результаты обновятся после догрузки данных.

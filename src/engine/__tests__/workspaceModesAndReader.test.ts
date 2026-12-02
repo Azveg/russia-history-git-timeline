@@ -280,4 +280,19 @@ describe('Bands slice UX fixes: unified ruler/event preview, popover scroll isol
     expect(eraPopoverSrc).toContain('aria-label="Год окончания"');
     expect(eraPopoverSrc).toContain('onShiftWindow');
   });
+
+  it('aligns all page-level horizontal containers to the same max-w-7xl 2xl:max-w-[1440px] grid (v2.5.2.3)', () => {
+    const appSrc = readSrc('src/App.tsx');
+    const topBarSrc = readSrc('src/components/TopControlBar.tsx');
+    const dashboardSrc = readSrc('src/components/DashboardHeader.tsx');
+    const pwaBannerSrc = readSrc('src/components/PwaStatusBanner.tsx');
+
+    expect(appSrc).toContain('<main className="max-w-7xl 2xl:max-w-[1440px]');
+    expect(topBarSrc).toContain('max-w-7xl 2xl:max-w-[1440px]');
+    expect(dashboardSrc).toContain('max-w-7xl 2xl:max-w-[1440px]');
+    expect(pwaBannerSrc).toContain('max-w-7xl 2xl:max-w-[1440px]');
+    // No orphaned max-w-7xl without 2xl:max-w-[1440px] in App.tsx
+    const bareMaxW7xl = appSrc.match(/max-w-7xl(?!\s+2xl:max-w-\[1440px\])/g);
+    expect(bareMaxW7xl).toBeNull();
+  });
 });

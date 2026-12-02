@@ -25,7 +25,7 @@ export function PwaStatusBanner() {
 
   return (
     <div className="border-b border-slate-800/80 bg-[#070d1b]/95">
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 divide-y divide-slate-800/75">
+      <div className="mx-auto max-w-7xl 2xl:max-w-[1440px] px-3 sm:px-6 lg:px-8 divide-y divide-slate-800/75">
         {showOffline && (
           <div
             role="status"
