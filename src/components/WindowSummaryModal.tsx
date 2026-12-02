@@ -854,6 +854,22 @@ export function WindowSummaryModal({
           shareUrl={buildCanonicalDeepLink('window', `${yearFrom}-${yearTo}`)}
           shareLinkTitle="Скопировать прямую ссылку на срез окна"
           shareLinkAriaLabel="Скопировать прямую ссылку на срез окна"
+          posterPayload={{
+            filenameSlug: `window-${yearFrom}-${yearTo}`,
+            kicker: 'Хронологический срез окна времени',
+            period: `${yearFrom}–${yearTo}`,
+            title: `Срез истории ${yearFrom}–${yearTo} гг.`,
+            subtitle: `Системный обзор политических, военных, экономических и культурных процессов выбранного интервала.`,
+            stats: [
+              { label: 'Событий в окне', value: String(summary.eraSphereEvents.length) },
+              { label: 'Деятелей среза', value: String(summary.eraFigures.length) },
+            ],
+            shareUrl: buildCanonicalDeepLink('window', `${yearFrom}-${yearTo}`),
+            horizon: {
+              startYear: yearFrom,
+              endYear: yearTo,
+            },
+          }}
           onExportMarkdown={() => {
             const { filename, content } = formatWindowDossierToMarkdown(summary, branches, {
               includeCampaignDetails,

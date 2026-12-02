@@ -22,9 +22,10 @@ import {
   serializeTimelineDisplayModeParam,
   type TimelineDisplayMode,
 } from '../components/timeline/timelineChronicleModel';
+import { parseEmbedModeParam } from '../utils/embedCode';
 import { syncSeoPageUrls } from '../utils/seoMeta';
 
-export { parseTimelineDisplayModeParam, serializeTimelineDisplayModeParam };
+export { parseEmbedModeParam, parseTimelineDisplayModeParam, serializeTimelineDisplayModeParam };
 
 export interface TimelineUrlModalState {
   activeCardId: string | null;
@@ -45,6 +46,7 @@ export interface UseTimelineUrlSyncOptions extends TimelineUrlModalState {
   branchPairFilter?: BranchPairFilter | null;
   tracedChainFilter?: Pick<TracedChainFilter, 'rootEventId' | 'mode'> | null;
   displayMode?: TimelineDisplayMode;
+  isEmbedMode?: boolean;
   activeCampaignId?: string | null;
   activeDocumentTitle?: string | null;
   branchSelection: BranchSelection;
@@ -56,6 +58,7 @@ export interface UseTimelineUrlSyncOptions extends TimelineUrlModalState {
   setSelectedSyncTag?: Dispatch<SetStateAction<string | null>>;
   setBranchPairFilter?: Dispatch<SetStateAction<BranchPairFilter | null>>;
   setDisplayMode?: Dispatch<SetStateAction<TimelineDisplayMode>>;
+  setIsEmbedMode?: Dispatch<SetStateAction<boolean>>;
   restoreBranchSelection: (value: string | null) => void;
   onPopCampaignFromUrl?: (campaignId: string | null) => void;
   onPopTracedChainFromUrl?: (rawChain: string | null) => void;
@@ -247,6 +250,7 @@ export function useTimelineUrlSync({
   branchPairFilter = null,
   tracedChainFilter = null,
   displayMode = 'graph',
+  isEmbedMode = false,
   activeCampaignId = null,
   activeDocumentTitle,
   activeCardId,
@@ -264,6 +268,7 @@ export function useTimelineUrlSync({
   setSelectedSyncTag,
   setBranchPairFilter,
   setDisplayMode,
+  setIsEmbedMode,
   restoreBranchSelection,
   onPopCampaignFromUrl,
   onPopTracedChainFromUrl,
@@ -306,6 +311,9 @@ export function useTimelineUrlSync({
       const viewParam = serializeTimelineDisplayModeParam(displayMode);
       if (viewParam) params.set('view', viewParam);
       else params.delete('view');
+
+      if (isEmbedMode) params.set('embed', '1');
+      else params.delete('embed');
 
       if (activeCampaignId) params.set('campaign', activeCampaignId);
       else params.delete('campaign');
@@ -355,6 +363,7 @@ export function useTimelineUrlSync({
     branchPairFilter,
     tracedChainFilter,
     displayMode,
+    isEmbedMode,
     activeCampaignId,
     activeDocumentTitle,
     activeCardId,
@@ -388,6 +397,9 @@ export function useTimelineUrlSync({
       if (setDisplayMode) {
         setDisplayMode(parseTimelineDisplayModeParam(params.get('view')));
       }
+      if (setIsEmbedMode) {
+        setIsEmbedMode(parseEmbedModeParam(params.get('embed')));
+      }
       if (onPopCampaignFromUrl) {
         onPopCampaignFromUrl(params.get('campaign'));
       }
@@ -419,6 +431,7 @@ export function useTimelineUrlSync({
     setSelectedSyncTag,
     setBranchPairFilter,
     setDisplayMode,
+    setIsEmbedMode,
     restoreBranchSelection,
     onPopCampaignFromUrl,
     onPopTracedChainFromUrl,

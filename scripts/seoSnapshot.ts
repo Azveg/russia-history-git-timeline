@@ -20,10 +20,23 @@ export interface SnapshotBranch {
   short: string;
   description: string;
   sourceFile: string;
+  color?: string;
   category?: string;
   isGroup?: boolean;
   isMilitary?: boolean;
   nodesCount: number;
+}
+
+export interface SnapshotCampaignPack {
+  id: string;
+  title: string;
+  shortTitle?: string;
+  description: string;
+  yearFrom: number;
+  yearTo: number;
+  parentEventId?: string;
+  branchCount: number;
+  eventCount: number;
 }
 
 export interface SnapshotMacroEra {
@@ -57,11 +70,18 @@ export interface SnapshotEvent {
   period: string;
   title: string;
   subtitle: string;
+  details?: string;
   task: string;
   branchLabel: string;
+  branchColor?: string;
   region: string;
   type: string;
   outcome?: string;
+  primaryExcerpt?: {
+    text: string;
+    source: string;
+    date?: string;
+  };
   score: number;
 }
 
@@ -80,6 +100,7 @@ export interface RepositorySnapshot {
   maxYear: number;
   macroEras: SnapshotMacroEra[];
   campaignIds: string[];
+  campaigns: SnapshotCampaignPack[];
   mountedFiles: SnapshotMountedFile[];
   branches: SnapshotBranch[];
   rulers: SnapshotRuler[];
@@ -102,6 +123,11 @@ interface RawNode {
   region?: string;
   type?: string;
   outcome?: string;
+  primaryExcerpt?: {
+    text?: string;
+    source?: string;
+    date?: string;
+  };
   subEvents?: unknown[];
   linksTo?: Array<{targetId?: string; type?: string; label?: string}>;
   syncTags?: string[];
@@ -115,6 +141,7 @@ interface RawBranch {
   short?: string;
   description?: string;
   sourceFile?: string;
+  color?: string;
   category?: string;
   isGroup?: boolean;
   isMilitary?: boolean;
@@ -215,6 +242,7 @@ export function collectRepositorySnapshot(rootDir: string): RepositorySnapshot {
   const rulers: SnapshotRuler[] = [];
   const mountedFiles: SnapshotMountedFile[] = [];
   const discoveredCampaignIds = new Set<string>();
+  const campaignMetaById = new Map<string, SnapshotCampaignPack>();
   const rawEvents: Array<{
     node: RawNode;
     sourceFile: string;
@@ -231,7 +259,15 @@ export function collectRepositorySnapshot(rootDir: string): RepositorySnapshot {
       fileId?: string;
       loadPolicy?: string;
       detailScope?: string;
-      campaignPack?: { id?: string } | null;
+      campaignPack?: {
+        id?: string;
+        title?: string;
+        shortTitle?: string;
+        description?: string;
+        parentEventId?: string;
+        yearFrom?: number;
+        yearTo?: number;
+      } | null;
       branch?: RawBranch;
       branches?: RawBranch[];
       rulers?: SnapshotRuler[];
@@ -246,7 +282,40 @@ export function collectRepositorySnapshot(rootDir: string): RepositorySnapshot {
       relPath.startsWith('data/campaigns/')
     ) {
       if (data.campaignPack && typeof data.campaignPack.id === 'string' && data.campaignPack.id.trim()) {
-        discoveredCampaignIds.add(data.campaignPack.id.trim());
+        const cid = data.campaignPack.id.trim();
+        discoveredCampaignIds.add(cid);
+        const packFileBranches = [
+          ...(data.branch ? [data.branch] : []),
+          ...(Array.isArray(data.branches) ? data.branches : []),
+        ].filter((b) => Boolean(b.id));
+        const packFileNodes = Array.isArray(data.nodes)
+          ? data.nodes.filter((n) => Boolean(n.id && n.title))
+          : [];
+        const existing = campaignMetaById.get(cid);
+        if (existing) {
+          existing.branchCount += packFileBranches.length;
+          existing.eventCount += packFileNodes.length;
+          if (typeof data.campaignPack.yearFrom === 'number') {
+            existing.yearFrom = Math.min(existing.yearFrom, data.campaignPack.yearFrom);
+          }
+          if (typeof data.campaignPack.yearTo === 'number') {
+            existing.yearTo = Math.max(existing.yearTo, data.campaignPack.yearTo);
+          }
+        } else {
+          campaignMetaById.set(cid, {
+            id: cid,
+            title: data.campaignPack.title?.trim() || cid,
+            shortTitle: data.campaignPack.shortTitle?.trim() || undefined,
+            description:
+              data.campaignPack.description?.trim() ||
+              `Многоветвевая хроника военной кампании (${cid}).`,
+            yearFrom: typeof data.campaignPack.yearFrom === 'number' ? data.campaignPack.yearFrom : minYear,
+            yearTo: typeof data.campaignPack.yearTo === 'number' ? data.campaignPack.yearTo : maxYear,
+            parentEventId: data.campaignPack.parentEventId?.trim() || undefined,
+            branchCount: packFileBranches.length,
+            eventCount: packFileNodes.length,
+          });
+        }
       }
       continue;
     }
@@ -265,6 +334,7 @@ export function collectRepositorySnapshot(rootDir: string): RepositorySnapshot {
         short: branch.short ?? branch.id,
         description: branch.description ?? '',
         sourceFile: branch.sourceFile ?? relPath,
+        color: branch.color,
         category: branch.category,
         isGroup: branch.isGroup,
         isMilitary: branch.isMilitary,
@@ -321,9 +391,11 @@ export function collectRepositorySnapshot(rootDir: string): RepositorySnapshot {
   }
 
   const branchLabelById = new Map<string, string>();
+  const branchColorById = new Map<string, string>();
   const branches: SnapshotBranch[] = rawBranches.map((branch) => {
     const count = branch.id === 'MAIN_RULERS' ? rulers.length : (branchCountMap.get(branch.id) ?? 0);
     branchLabelById.set(branch.id, branch.label);
+    if (branch.color) branchColorById.set(branch.id, branch.color);
     return {
       ...branch,
       nodesCount: count,
@@ -344,6 +416,21 @@ export function collectRepositorySnapshot(rootDir: string): RepositorySnapshot {
     const outcomeBonus = node.outcome ? 2 : 0;
     const tagBonus = (node.syncTags?.length ?? 0) + (node.referenceTags?.length ?? 0);
     const taskId = node.task ?? 'OTHER';
+    const rawExcerpt = node.primaryExcerpt;
+    const primaryExcerpt =
+      rawExcerpt &&
+      typeof rawExcerpt.text === 'string' &&
+      rawExcerpt.text.trim() &&
+      typeof rawExcerpt.source === 'string' &&
+      rawExcerpt.source.trim()
+        ? {
+            text: rawExcerpt.text.trim(),
+            source: rawExcerpt.source.trim(),
+            ...(typeof rawExcerpt.date === 'string' && rawExcerpt.date.trim()
+              ? { date: rawExcerpt.date.trim() }
+              : {}),
+          }
+        : undefined;
 
     return {
       id: node.id!,
@@ -352,11 +439,14 @@ export function collectRepositorySnapshot(rootDir: string): RepositorySnapshot {
       period: node.period ?? `${startYear}`,
       title: node.title!,
       subtitle: node.subtitle ?? '',
+      ...(node.details ? { details: node.details } : {}),
       task: taskId,
       branchLabel: branchLabelById.get(taskId) ?? taskId,
+      ...(branchColorById.has(taskId) ? { branchColor: branchColorById.get(taskId) } : {}),
       region: node.region ?? 'Россия',
       type: node.type ?? 'Историческое событие',
       outcome: node.outcome,
+      ...(primaryExcerpt ? { primaryExcerpt } : {}),
       score: degree * 5 + subEventsBonus + outcomeBonus + Math.min(tagBonus, 3),
     };
   });
@@ -394,6 +484,10 @@ export function collectRepositorySnapshot(rootDir: string): RepositorySnapshot {
   featuredCandidates.sort((a, b) => a.startYear - b.startYear || a.endYear - b.endYear);
   rulers.sort((a, b) => a.startYear - b.startYear || a.endYear - b.endYear);
 
+  const campaigns = Array.from(campaignMetaById.values()).sort(
+    (a, b) => a.yearFrom - b.yearFrom || a.id.localeCompare(b.id),
+  );
+
   return {
     projectTitle,
     schemaVersion,
@@ -401,6 +495,7 @@ export function collectRepositorySnapshot(rootDir: string): RepositorySnapshot {
     maxYear,
     macroEras,
     campaignIds: Array.from(discoveredCampaignIds).sort(),
+    campaigns,
     mountedFiles,
     branches,
     rulers,
@@ -669,17 +764,17 @@ export function buildSitemapXml(
 
   for (const era of snapshot.macroEras) {
     entries.push({
-      loc: `${base}/?era=${encodeURIComponent(era.id)}`,
+      loc: `${base}/era/${encodeURIComponent(era.id)}/`,
       changefreq: 'monthly',
-      priority: '0.8',
+      priority: '0.9',
     });
   }
 
   for (const campaignId of snapshot.campaignIds) {
     entries.push({
-      loc: `${base}/?campaign=${encodeURIComponent(campaignId)}`,
+      loc: `${base}/c/${encodeURIComponent(campaignId)}/`,
       changefreq: 'monthly',
-      priority: '0.8',
+      priority: '0.9',
     });
   }
 
@@ -691,11 +786,16 @@ export function buildSitemapXml(
     });
   }
 
-  for (const ev of snapshot.featuredEvents) {
+  const featuredIdSet = new Set(snapshot.featuredEvents.map((ev) => ev.id));
+  const seenEventIds = new Set<string>();
+  for (const ev of snapshot.events) {
+    const key = ev.id.toLowerCase();
+    if (seenEventIds.has(key)) continue;
+    seenEventIds.add(key);
     entries.push({
-      loc: `${base}/?card=${encodeURIComponent(ev.id)}`,
+      loc: `${base}/e/${encodeURIComponent(ev.id)}/`,
       changefreq: 'monthly',
-      priority: '0.6',
+      priority: featuredIdSet.has(ev.id) ? '0.8' : '0.6',
     });
   }
 
@@ -717,3 +817,17 @@ export function buildSitemapXml(
   lines.push('');
   return lines.join('\n');
 }
+
+export {
+  buildArchivalOgSvg,
+  buildPermalinkRedirectScript,
+  buildPermalinkStylesheet,
+  buildStaticPermalinkHtml,
+  collectStaticPermalinkDescriptors,
+  isSafePermalinkSlug,
+  wrapSvgLines,
+  writeStaticPermalinksToDist,
+  type PermalinkCardDescriptor,
+  type StaticPermalinkKind,
+  type StaticPermalinksWriteSummary,
+} from './staticPermalinks.ts';

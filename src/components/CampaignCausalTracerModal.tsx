@@ -332,6 +332,37 @@ export function CampaignCausalTracerModal({
         <DossierModalHeader
           lastHistoryItem={lastHistoryItem}
           onNavigateBack={onNavigateBack}
+          posterPayload={
+            chainResult
+              ? {
+                  filenameSlug: `chain-${chainResult.root.id}`,
+                  kicker: `Причинно-следственная цепочка · ${chainResult.rootBranchLabel}`,
+                  period: `${chainResult.stats.yearFrom}–${chainResult.stats.yearTo}`,
+                  title: chainResult.root.title,
+                  subtitle:
+                    chainResult.root.subtitle ||
+                    `Трассировка связей: ${chainResult.stats.upstreamCount} предпосылок → опорный узел → ${chainResult.stats.downstreamCount} последствий.`,
+                  stats: [
+                    { label: 'Узлов в цепочке', value: String(chainResult.stats.totalNodes) },
+                    { label: 'Предпосылок', value: String(chainResult.stats.upstreamCount) },
+                    { label: 'Последствий', value: String(chainResult.stats.downstreamCount) },
+                  ],
+                  accentColor: '#10b981',
+                  shareUrl:
+                    typeof window !== 'undefined' && window.location?.origin
+                      ? `${window.location.origin}${window.location.pathname}?${
+                          activeCampaignId ? `campaign=${encodeURIComponent(activeCampaignId)}&` : ''
+                        }chain=${encodeURIComponent(
+                          mode === 'all_links' ? `${chainResult.root.id}~all_links` : chainResult.root.id,
+                        )}`
+                      : `/?chain=${encodeURIComponent(chainResult.root.id)}`,
+                  horizon: {
+                    startYear: chainResult.stats.yearFrom,
+                    endYear: chainResult.stats.yearTo,
+                  },
+                }
+              : undefined
+          }
           onClose={onClose}
           closeAriaLabel="Закрыть трассировщик цепочек связей"
           context={

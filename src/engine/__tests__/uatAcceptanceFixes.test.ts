@@ -201,9 +201,9 @@ describe('Enterprise UAT / GitHub Pages acceptance fixes (ADR-018)', () => {
 
     const xml = buildSitemapXml(snapshot, 'https://example.org/atlas', '2026-11-30');
     expect(xml).toContain('<loc>https://example.org/atlas/</loc>');
-    expect(xml).toContain('<loc>https://example.org/atlas/?era=ERA_1</loc>');
-    expect(xml).toContain('<loc>https://example.org/atlas/?campaign=ww1</loc>');
+    expect(xml).toContain('<loc>https://example.org/atlas/era/ERA_1/</loc>');
+    expect(xml).toContain('<loc>https://example.org/atlas/c/ww1/</loc>');
     expect(xml).toContain('?ruler=');
-    expect(xml).toContain('?card=');
+    expect(xml).toContain('/e/');
   });
 });

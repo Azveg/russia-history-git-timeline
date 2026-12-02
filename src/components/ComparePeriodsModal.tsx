@@ -678,6 +678,29 @@ export function ComparePeriodsModal({
           shareUrl={buildCompareDeepLink(comparePair)}
           shareLinkTitle="Скопировать прямую ссылку на сравнение"
           shareLinkAriaLabel="Скопировать прямую ссылку на сравнение периодов"
+          posterPayload={{
+            filenameSlug: `compare-${report.left.yearFrom}-${report.right.yearFrom}`,
+            kicker: 'Сравнительный анализ двух периодов',
+            period: `${report.left.yearFrom}–${report.left.yearTo} ↔ ${report.right.yearFrom}–${report.right.yearTo}`,
+            title: `${report.left.title} vs ${report.right.title}`,
+            subtitle: `Сопоставление плотности процессов, причинно-следственных связей и пересекающихся сфер.`,
+            stats: [
+              {
+                label: report.left.title,
+                value: `${report.left.historicalEventsCount} соб. · ${report.left.totalUniqueLinks} св.`,
+              },
+              {
+                label: report.right.title,
+                value: `${report.right.historicalEventsCount} соб. · ${report.right.totalUniqueLinks} св.`,
+              },
+            ],
+            accentColor: '#38bdf8',
+            shareUrl: buildCompareDeepLink(comparePair),
+            horizon: {
+              startYear: Math.min(report.left.yearFrom, report.right.yearFrom),
+              endYear: Math.max(report.left.yearTo, report.right.yearTo),
+            },
+          }}
           onExportMarkdown={() => {
             const { filename, content } = formatComparisonReportToMarkdown(report);
             downloadMarkdownFile(filename, content);

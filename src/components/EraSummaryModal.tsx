@@ -27,7 +27,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { DossierModalHeader } from './DossierModalHeader';
 import { EraAnalyticalProfileSection } from './EraAnalyticalProfileSection';
-import { buildCanonicalDeepLink } from '../utils/citation';
+import { buildSharePermalink } from '../utils/citation';
 import { downloadMarkdownFile, formatEraDossierToMarkdown } from '../utils/markdownExport';
 import {
   ERA_SPHERE_META,
@@ -798,9 +798,25 @@ export function EraSummaryModal({
         <DossierModalHeader
           lastHistoryItem={lastHistoryItem}
           onNavigateBack={onNavigateBack}
-          shareUrl={buildCanonicalDeepLink('era', resolvedEra.id)}
+          shareUrl={buildSharePermalink('era', resolvedEra.id)}
           shareLinkTitle="Скопировать прямую ссылку на досье макро-периода"
           shareLinkAriaLabel="Скопировать прямую ссылку на досье макро-периода"
+          posterPayload={{
+            filenameSlug: `era-${resolvedEra.id}`,
+            kicker: `${resolvedEra.displayShortTitle} · Досье периода`,
+            period: resolvedEra.period,
+            title: resolvedEra.title,
+            subtitle: resolvedEra.thesis,
+            stats: [
+              { label: 'Событий в периоде', value: String(summary.eraSphereEvents.length) },
+              { label: 'Деятелей эпохи', value: String(summary.eraFigures.length) },
+            ],
+            shareUrl: buildSharePermalink('era', resolvedEra.id),
+            horizon: {
+              startYear: resolvedEra.startYear,
+              endYear: resolvedEra.endYear,
+            },
+          }}
           onExportMarkdown={() => {
             const { filename, content } = formatEraDossierToMarkdown(summary, branches, {
               includeCampaignDetails,

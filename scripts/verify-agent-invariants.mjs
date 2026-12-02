@@ -83,6 +83,7 @@ const zeroInlineStyleModals = [
   'src/components/PersonDossierModal.tsx',
   'src/components/timeline/TimelineEraJumpBar.tsx',
   'src/components/timeline/WorkspaceHeaderBar.tsx',
+  'src/components/timeline/EmbedCodePopover.tsx',
   'src/components/timeline/TimelineChronicleView.tsx',
   'src/components/timeline/TimelineLiveReader.tsx',
   'src/components/timeline/CampaignModeBar.tsx',

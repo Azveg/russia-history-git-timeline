@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Crosshair,
   Crown,
+  ExternalLink,
   GitBranch,
   GitMerge,
   HelpCircle,
@@ -68,7 +69,9 @@ import {
   TimelineStreamRow,
   computeNodeVisualStatusMeta,
 } from './timeline/TimelineStreamRow';
+import { EmbedCodePopover } from './timeline/EmbedCodePopover';
 import { WorkspaceHeaderBar } from './timeline/WorkspaceHeaderBar';
+import { stripEmbedParamFromUrl } from '../utils/embedCode';
 import {
   EMPTY_CHRONICLE_DATA,
   buildEraJumpEntries,
@@ -142,6 +145,7 @@ interface GitTimelineProps {
   onOpenCausalTracer?: (eventId: string) => void;
   displayMode?: TimelineDisplayMode;
   onChangeDisplayMode?: (mode: TimelineDisplayMode) => void;
+  isEmbedMode?: boolean;
   renderBandsCanvas?: (ctx: BandsCanvasRenderContext) => ReactNode;
   bandsLanesCount?: number;
 }
@@ -298,6 +302,7 @@ export const GitTimeline = memo(function GitTimeline({
   onOpenCausalTracer,
   displayMode: controlledDisplayMode,
   onChangeDisplayMode,
+  isEmbedMode = false,
   renderBandsCanvas,
   bandsLanesCount,
 }: GitTimelineProps) {
@@ -1530,6 +1535,29 @@ export const GitTimeline = memo(function GitTimeline({
             </div>
           </div>
         </div>
+      )}
+
+      {isEmbedMode ? (
+        <a
+          href={
+            typeof window !== 'undefined' && window.location?.href
+              ? stripEmbedParamFromUrl(window.location.href)
+              : '/'
+          }
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 text-xs font-mono font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+          title="Открыть этот срез в полном Историческом атласе-хронографе"
+        >
+          <span>Полный атлас</span>
+          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+        </a>
+      ) : (
+        <EmbedCodePopover
+          displayMode={displayMode}
+          yearFrom={yearFrom}
+          yearTo={effectiveSliceEndYear}
+        />
       )}
     </div>
   );

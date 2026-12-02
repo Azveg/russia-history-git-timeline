@@ -14,6 +14,7 @@ import {
   type TimelineDisplayMode,
 } from './components/timeline/timelineChronicleModel';
 import { TopControlBar } from './components/TopControlBar';
+import { parseEmbedModeParam, stripEmbedParamFromUrl } from './utils/embedCode';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { getPreferredScrollBehavior } from './utils/scrollBehavior';
 
@@ -224,6 +225,9 @@ export default function App() {
   );
   const [displayMode, setDisplayMode] = useState<TimelineDisplayMode>(() =>
     parseTimelineDisplayModeParam(initialParams.get('view')),
+  );
+  const [isEmbedMode, setIsEmbedMode] = useState<boolean>(() =>
+    parseEmbedModeParam(initialParams.get('embed')),
   );
   const [focusedEventId, setFocusedEventId] = useState<string | null>(null);
   const [focusScope, setFocusScope] = useState<FocusScope>('sync_only');
@@ -660,6 +664,11 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [highlightedJumpId]);
 
+  useEffect(() => {
+    if (!isEmbedMode) return;
+    document.documentElement.style.setProperty('--top-bar-height', '0px');
+  }, [isEmbedMode]);
+
   useTimelineUrlSync({
     yearFrom: requestedYearFrom,
     yearTo: requestedYearTo,
@@ -670,6 +679,7 @@ export default function App() {
     branchPairFilter,
     tracedChainFilter: tracedChainFilter ?? pendingChainSpec,
     displayMode,
+    isEmbedMode,
     activeCampaignId,
     activeDocumentTitle,
     activeCardId,
@@ -687,6 +697,7 @@ export default function App() {
     setSelectedSyncTag,
     setBranchPairFilter,
     setDisplayMode,
+    setIsEmbedMode,
     restoreBranchSelection,
     onPopCampaignFromUrl: handlePopCampaignFromUrl,
     onPopTracedChainFromUrl: handlePopTracedChainFromUrl,
@@ -1986,16 +1997,20 @@ export default function App() {
   if (loading || (Boolean(manifest) && !loadError && !isEngineReady)) {
     return (
       <div className="min-h-dvh bg-[#050811] text-slate-100">
-        <div className="h-[49px] border-b border-slate-800/80 bg-[#050811]/95 px-3 sm:px-6 lg:px-8 flex items-center justify-between">
-          <div className="h-7 w-72 max-w-[60vw] bg-slate-900/80 border border-slate-800/80 rounded-lg animate-pulse" />
-          <div className="h-7 w-40 bg-slate-900/80 border border-slate-800/80 rounded-lg animate-pulse" />
-        </div>
-        <div className="border-b border-slate-800/80 bg-[#070d1b]/60 px-3 sm:px-6 lg:px-8 py-3">
-          <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto h-10 bg-slate-900/70 border border-slate-800/70 rounded-xl animate-pulse" />
-        </div>
+        {!isEmbedMode && (
+          <>
+            <div className="h-[49px] border-b border-slate-800/80 bg-[#050811]/95 px-3 sm:px-6 lg:px-8 flex items-center justify-between">
+              <div className="h-7 w-72 max-w-[60vw] bg-slate-900/80 border border-slate-800/80 rounded-lg animate-pulse" />
+              <div className="h-7 w-40 bg-slate-900/80 border border-slate-800/80 rounded-lg animate-pulse" />
+            </div>
+            <div className="border-b border-slate-800/80 bg-[#070d1b]/60 px-3 sm:px-6 lg:px-8 py-3">
+              <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto h-10 bg-slate-900/70 border border-slate-800/70 rounded-xl animate-pulse" />
+            </div>
+          </>
+        )}
         <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 space-y-3.5">
           <div className="h-12 bg-[#0b1325]/80 border border-slate-800/80 rounded-2xl animate-pulse" />
-          <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_384px] xl:gap-5">
+          <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_352px] 2xl:grid-cols-[minmax(0,1fr)_376px] xl:gap-4">
             <div className="h-[60dvh] bg-[#0b1325]/60 border border-slate-800/80 rounded-2xl animate-pulse" />
             <div className="hidden xl:block h-[60dvh] bg-[#0b1325]/60 border border-slate-800/80 rounded-2xl animate-pulse" />
           </div>
@@ -2038,95 +2053,100 @@ export default function App() {
         </div>
       )}
 
-      <TopControlBar
-        branchControls={branchControls}
-        activeBranches={resolvedActiveBranches}
-        collapsedParents={resolvedCollapsedParents}
-        expectedTotalBranches={expectedTotalBranches}
-        isHydratingBranches={isHydrating}
-        onRequestAllBranches={handleRequestAllBranches}
-        onToggleBranch={stableToggleBranch}
-        onToggleCategory={stableToggleBranchCategory}
-        onApplyPreset={stableApplyBranchPreset}
-        onIsolateBranch={stableIsolateBranch}
-        onToggleCollapseParent={stableToggleCollapseParent}
-        eras={manifest.macroEras}
-        enrichedEventsForEras={coreEnrichedEvents}
-        selectedEraId={selectedEra}
-        onSelectEra={stableSelectEra}
-        onOpenEraModal={handleOpenEraModal}
-        rulers={rulers}
-        matchingEvents={matchingEvents}
-        selectedRulerId={selectedReign === 'ALL' ? '' : selectedReign}
-        onJumpToRuler={stableJumpToRuler}
-        onFilterByRuler={stableSelectReign}
-        onOpenRulerModal={handleOpenPeriodModal}
-        selectedMacroRegion={selectedMacroRegion}
-        macroRegionCounts={macroRegionCounts}
-        onSelectMacroRegion={stableSelectMacroRegionTop}
-        yearFrom={effectiveYearFrom}
-        yearTo={effectiveYearTo}
-        exactDateRange={exactDateRange}
-        minYear={effectiveNavBounds.minYear}
-        maxYear={effectiveNavBounds.maxYear}
-        onYearRangeChange={stableSelectYearRangeResettingEra}
-        zoomHistoryCount={zoomHistory.length}
-        lastZoomStep={lastZoomStep}
-        onStepBackZoom={stableStepBackZoom}
-        onZoomIn={stableZoomIn}
-        onZoomOut={stableZoomOut}
-        onShiftWindow={stableShiftWindow}
-        cardDensity={cardDensity}
-        onChangeCardDensity={stableChangeCardDensity}
-        timeScaleMode={timeScaleMode}
-        onChangeTimeScaleMode={stableChangeTimeScaleMode}
-        showEndNodes={showEndNodes}
-        onToggleShowEndNodes={stableToggleShowEndNodes}
-        displayMode={displayMode}
-        includeUndatedYearEvents={includeUndatedYearEvents}
-        onToggleIncludeUndatedYearEvents={stableToggleIncludeUndatedYearEvents}
-        onOpenWindowModal={handleOpenWindowModal}
-        onResetTimeFilter={stableResetTimeFilter}
-        isFiltersCollapsed={isFiltersCollapsed}
-        activeAdvancedCount={activeAdvancedCount}
-        onToggleFilters={stableToggleFilters}
-        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-        isCampaignMode={Boolean(activeCampaignPack)}
-      />
+      {!isEmbedMode && (
+        <>
+          <TopControlBar
+            branchControls={branchControls}
+            activeBranches={resolvedActiveBranches}
+            collapsedParents={resolvedCollapsedParents}
+            expectedTotalBranches={expectedTotalBranches}
+            isHydratingBranches={isHydrating}
+            onRequestAllBranches={handleRequestAllBranches}
+            onToggleBranch={stableToggleBranch}
+            onToggleCategory={stableToggleBranchCategory}
+            onApplyPreset={stableApplyBranchPreset}
+            onIsolateBranch={stableIsolateBranch}
+            onToggleCollapseParent={stableToggleCollapseParent}
+            eras={manifest.macroEras}
+            enrichedEventsForEras={coreEnrichedEvents}
+            selectedEraId={selectedEra}
+            onSelectEra={stableSelectEra}
+            onOpenEraModal={handleOpenEraModal}
+            rulers={rulers}
+            matchingEvents={matchingEvents}
+            selectedRulerId={selectedReign === 'ALL' ? '' : selectedReign}
+            onJumpToRuler={stableJumpToRuler}
+            onFilterByRuler={stableSelectReign}
+            onOpenRulerModal={handleOpenPeriodModal}
+            selectedMacroRegion={selectedMacroRegion}
+            macroRegionCounts={macroRegionCounts}
+            onSelectMacroRegion={stableSelectMacroRegionTop}
+            yearFrom={effectiveYearFrom}
+            yearTo={effectiveYearTo}
+            exactDateRange={exactDateRange}
+            minYear={effectiveNavBounds.minYear}
+            maxYear={effectiveNavBounds.maxYear}
+            onYearRangeChange={stableSelectYearRangeResettingEra}
+            zoomHistoryCount={zoomHistory.length}
+            lastZoomStep={lastZoomStep}
+            onStepBackZoom={stableStepBackZoom}
+            onZoomIn={stableZoomIn}
+            onZoomOut={stableZoomOut}
+            onShiftWindow={stableShiftWindow}
+            cardDensity={cardDensity}
+            onChangeCardDensity={stableChangeCardDensity}
+            timeScaleMode={timeScaleMode}
+            onChangeTimeScaleMode={stableChangeTimeScaleMode}
+            showEndNodes={showEndNodes}
+            onToggleShowEndNodes={stableToggleShowEndNodes}
+            displayMode={displayMode}
+            includeUndatedYearEvents={includeUndatedYearEvents}
+            onToggleIncludeUndatedYearEvents={stableToggleIncludeUndatedYearEvents}
+            onOpenWindowModal={handleOpenWindowModal}
+            onResetTimeFilter={stableResetTimeFilter}
+            isFiltersCollapsed={isFiltersCollapsed}
+            activeAdvancedCount={activeAdvancedCount}
+            onToggleFilters={stableToggleFilters}
+            onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+            isCampaignMode={Boolean(activeCampaignPack)}
+          />
 
-      <PwaStatusBanner />
+          <PwaStatusBanner />
 
-      {partialLoadWarning && (
-        <div className="mx-auto flex max-w-7xl 2xl:max-w-[1440px] flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm text-amber-200 sm:px-6 lg:px-8">
-          <p role="status">{partialLoadWarning}</p>
-          <button
-            type="button"
-            disabled={isRetrying}
-            onClick={() => void reloadRepository()}
-            className="font-semibold underline underline-offset-2 hover:text-amber-100 disabled:opacity-60 cursor-pointer"
-          >
-            {isRetrying ? 'Загрузка…' : 'Повторить загрузку'}
-          </button>
-        </div>
+          {partialLoadWarning && (
+            <div className="mx-auto flex max-w-7xl 2xl:max-w-[1440px] flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm text-amber-200 sm:px-6 lg:px-8">
+              <p role="status">{partialLoadWarning}</p>
+              <button
+                type="button"
+                disabled={isRetrying}
+                onClick={() => void reloadRepository()}
+                className="font-semibold underline underline-offset-2 hover:text-amber-100 disabled:opacity-60 cursor-pointer"
+              >
+                {isRetrying ? 'Загрузка…' : 'Повторить загрузку'}
+              </button>
+            </div>
+          )}
+
+          <DashboardHeader
+            visibleLanesCount={visibleLanes.length}
+            matchingRulersCount={matchingRulers.length}
+            streamCount={stream.length}
+            visibleLinksCount={windowLinksVisibility.visibleLinksCount}
+            hiddenLinksCount={windowLinksVisibility.hiddenLinksCount}
+            onRevealHiddenLinks={stableRevealHiddenLinks}
+            minYear={timelineBounds.minYear}
+            maxYear={timelineBounds.maxYear}
+            isCampaignMode={Boolean(activeCampaignPack)}
+            isFullRange={!isWindowNarrowedOrFiltered}
+            onSelectYearRange={stableSelectYearRangeResettingEra}
+            onQuickStartHotNode={stableQuickStartHotNode}
+            onOpenCompareModal={handleOpenCompareFromHeader}
+          />
+        </>
       )}
 
-      <DashboardHeader
-        visibleLanesCount={visibleLanes.length}
-        matchingRulersCount={matchingRulers.length}
-        streamCount={stream.length}
-        visibleLinksCount={windowLinksVisibility.visibleLinksCount}
-        hiddenLinksCount={windowLinksVisibility.hiddenLinksCount}
-        onRevealHiddenLinks={stableRevealHiddenLinks}
-        minYear={timelineBounds.minYear}
-        maxYear={timelineBounds.maxYear}
-        isCampaignMode={Boolean(activeCampaignPack)}
-        isFullRange={!isWindowNarrowedOrFiltered}
-        onSelectYearRange={stableSelectYearRangeResettingEra}
-        onQuickStartHotNode={stableQuickStartHotNode}
-        onOpenCompareModal={handleOpenCompareFromHeader}
-      />
-
-      <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 space-y-3.5">
+      {!isEmbedMode && (
+        <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 space-y-3.5">
         {activeCampaignPack && (
           <CampaignModeBar
             pack={activeCampaignPack}
@@ -2276,8 +2296,13 @@ export default function App() {
           />
         )}
       </div>
+      )}
 
-      <main className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 pt-4 pb-8">
+      <main
+        className={`max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 ${
+          isEmbedMode ? 'pt-2.5 pb-4' : 'pt-4 pb-8'
+        }`}
+      >
         {isHydrating && searchQuery.trim() && (
           <p role="status" className="text-sm text-slate-300">
             Поиск по загруженным веткам. Результаты обновятся после догрузки данных.
@@ -2354,9 +2379,30 @@ export default function App() {
             onOpenCausalTracer={handleOpenCausalTracer}
             displayMode={displayMode}
             onChangeDisplayMode={setDisplayMode}
+            isEmbedMode={isEmbedMode}
             renderBandsCanvas={renderBandsCanvas}
             bandsLanesCount={overlapLanesCount}
           />
+        )}
+
+        {isEmbedMode && (
+          <footer className="mt-2.5 px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+            <span className="tabular-nums">
+              Исторический атлас-хронограф · срез {effectiveYearFrom}–{effectiveYearTo}
+            </span>
+            <a
+              href={
+                typeof window !== 'undefined' && window.location?.href
+                  ? stripEmbedParamFromUrl(window.location.href)
+                  : '/'
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-amber-300 hover:text-amber-200 underline decoration-amber-400/40 underline-offset-2 font-semibold"
+            >
+              Открыть полный интерактивный атлас ↗
+            </a>
+          </footer>
         )}
       </main>
 

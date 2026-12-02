@@ -11,11 +11,18 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import {defineConfig, type Plugin} from 'vite';
 import {
+  buildArchivalOgSvg,
   buildLlmsTxt,
+  buildPermalinkRedirectScript,
+  buildPermalinkStylesheet,
   buildRootHtmlSnapshot,
   buildSchemaOrgJsonLd,
   buildSitemapXml,
+  buildStaticPermalinkHtml,
   collectRepositorySnapshot,
+  collectStaticPermalinkDescriptors,
+  writeStaticPermalinksToDist,
+  type RepositorySnapshot,
 } from './scripts/seoSnapshot.ts';
 
 function computeBuildDataHash(rootDir: string): string {
@@ -80,8 +87,19 @@ function timelineDataModulesIndex(): Plugin {
 
 function timelineSeoSnapshotPlugin(): Plugin {
   const rootDir = process.cwd();
+  let cachedBuildSnapshot: RepositorySnapshot | null = null;
+  const getBuildSnapshot = (): RepositorySnapshot => {
+    if (!cachedBuildSnapshot) {
+      cachedBuildSnapshot = collectRepositorySnapshot(rootDir);
+    }
+    return cachedBuildSnapshot;
+  };
+
   return {
     name: 'timeline-seo-snapshot',
+    buildStart() {
+      cachedBuildSnapshot = null;
+    },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const cleanUrl = req.url?.split('?')[0] ?? '';
@@ -94,11 +112,58 @@ function timelineSeoSnapshotPlugin(): Plugin {
           res.end(payload);
           return;
         }
+        if (cleanUrl === '/permalink.css') {
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'text/css; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(buildPermalinkStylesheet());
+          return;
+        }
+        if (cleanUrl === '/permalink-redirect.js') {
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(buildPermalinkRedirectScript());
+          return;
+        }
+
+        const ogMatch = cleanUrl.match(/^\/og\/(e|era|c)\/([A-Za-z0-9._-]+)\.svg$/);
+        if (ogMatch) {
+          const [, prefix, id] = ogMatch;
+          const snapshot = collectRepositorySnapshot(rootDir);
+          const desc = collectStaticPermalinkDescriptors(snapshot).find(
+            (item) => item.routePrefix === prefix && item.id === id,
+          );
+          if (desc) {
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            res.end(buildArchivalOgSvg(desc, { minYear: snapshot.minYear, maxYear: snapshot.maxYear }));
+            return;
+          }
+        }
+
+        const pageMatch = cleanUrl.match(/^\/(e|era|c)\/([A-Za-z0-9._-]+)(?:\/|\/index\.html)?$/);
+        if (pageMatch) {
+          const [, prefix, id] = pageMatch;
+          const snapshot = collectRepositorySnapshot(rootDir);
+          const desc = collectStaticPermalinkDescriptors(snapshot).find(
+            (item) => item.routePrefix === prefix && item.id === id,
+          );
+          if (desc) {
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            res.end(buildStaticPermalinkHtml(desc, { snapshot, siteUrl: resolveBuildSiteUrl() }));
+            return;
+          }
+        }
+
         next();
       });
     },
     generateBundle() {
-      const snapshot = collectRepositorySnapshot(rootDir);
+      const snapshot = getBuildSnapshot();
       const siteUrl = resolveBuildSiteUrl();
       this.emitFile({
         type: 'asset',
@@ -126,8 +191,20 @@ function timelineSeoSnapshotPlugin(): Plugin {
         });
       }
     },
+    writeBundle(outputOptions) {
+      const distDir = outputOptions.dir
+        ? path.resolve(outputOptions.dir)
+        : path.resolve(rootDir, 'dist');
+      const snapshot = getBuildSnapshot();
+      const siteUrl = resolveBuildSiteUrl();
+      writeStaticPermalinksToDist({
+        distDir,
+        snapshot,
+        siteUrl,
+      });
+    },
     transformIndexHtml(html) {
-      const snapshot = collectRepositorySnapshot(rootDir);
+      const snapshot = getBuildSnapshot();
       const siteUrl = resolveBuildSiteUrl();
       const jsonLd = buildSchemaOrgJsonLd(snapshot, siteUrl);
       const rootSnapshot = buildRootHtmlSnapshot(snapshot);

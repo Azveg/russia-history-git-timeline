@@ -28,10 +28,16 @@ export function filterPrecacheAssetPaths(rawPaths: string[]): string[] {
       clean === '404.html' ||
       clean === '404.css' ||
       clean === '404-redirect.js' ||
+      clean === 'permalink.css' ||
+      clean === 'permalink-redirect.js' ||
       clean === 'robots.txt' ||
       clean === 'sitemap.xml' ||
       clean === 'llms.txt' ||
       clean.endsWith('.map') ||
+      clean.startsWith('e/') ||
+      clean.startsWith('era/') ||
+      clean.startsWith('c/') ||
+      clean.startsWith('og/') ||
       clean.startsWith('data/campaigns/') ||
       clean.startsWith('assets/aistudio/')
     ) {
@@ -129,13 +135,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Навигация SPA: Network-First с возвратом закэшированного index.html в офлайне
+  // Навигация SPA: Network-First с возвратом закэшированного index.html в офлайне.
+  // Статические OG-страницы (/e/, /era/, /c/) не перезаписывают корневой ./index.html в кэше.
   if (request.mode === 'navigate') {
+    const isStaticPermalinkNav = /(?:^|\/)(?:e|era|c)\/[^/]+(?:\/index\.html|\/)?$/.test(
+      url.pathname,
+    );
     event.respondWith(
       (async () => {
         try {
           const networkResponse = await fetch(request);
-          if (networkResponse && networkResponse.ok) {
+          if (networkResponse && networkResponse.ok && !isStaticPermalinkNav) {
             const cache = await caches.open(CACHE_NAME);
             cache.put('./index.html', networkResponse.clone());
           }

@@ -29,7 +29,7 @@ import { ArchivalSourceAndDebateSection } from './ArchivalSourceAndDebateSection
 import { ContextualReadingSection } from './ContextualReadingSection';
 import { DossierModalHeader } from './DossierModalHeader';
 import { LinkGrammarLegend, LinkStrokeIndicator } from './LinkStrokeIndicator';
-import { buildCanonicalDeepLink } from '../utils/citation';
+import { buildSharePermalink } from '../utils/citation';
 import { downloadMarkdownFile, formatCardToMarkdown } from '../utils/markdownExport';
 import { classifyEventMacroRegions, getMacroRegionOption } from '../engine/regionFilter';
 import {
@@ -542,11 +542,33 @@ export function CardDetailModal({
         <DossierModalHeader
           lastHistoryItem={lastHistoryItem}
           onNavigateBack={onNavigateBack}
-          shareUrl={buildCanonicalDeepLink('card', card.id, {
+          shareUrl={buildSharePermalink('card', card.id, {
             campaignPackId: card.campaignPackId,
           })}
           shareLinkTitle="Скопировать прямую ссылку на событие"
           shareLinkAriaLabel="Скопировать прямую ссылку на событие"
+          posterPayload={{
+            filenameSlug: `event-${card.id}`,
+            kicker: branchObj?.label || card.task,
+            period: card.period,
+            title: card.title,
+            subtitle: card.subtitle || card.outcome || card.type || '',
+            quote: card.primaryExcerpt
+              ? {
+                  text: card.primaryExcerpt.text,
+                  source: card.primaryExcerpt.source,
+                }
+              : undefined,
+            highlights: card.outcome ? [`Итог: ${card.outcome}`] : undefined,
+            accentColor: branchObj?.color,
+            shareUrl: buildSharePermalink('card', card.id, {
+              campaignPackId: card.campaignPackId,
+            }),
+            horizon: {
+              startYear: card.startYear,
+              endYear: card.endYear,
+            },
+          }}
           onExportMarkdown={() => {
             const { filename, content } = formatCardToMarkdown({
               card,

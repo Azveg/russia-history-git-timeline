@@ -519,6 +519,19 @@ export function PeriodSummaryModal({
           shareUrl={buildCanonicalDeepLink('ruler', ruler.id)}
           shareLinkTitle="Скопировать прямую ссылку на досье правителя"
           shareLinkAriaLabel="Скопировать прямую ссылку на досье правителя"
+          posterPayload={{
+            filenameSlug: `ruler-${ruler.id}`,
+            kicker: `Досье правления${ruler.center ? ` · ${ruler.center}` : ''}`,
+            period: ruler.reignPeriod,
+            title: ruler.ruler,
+            subtitle: `${ruler.reignTitle}. ${ruler.reignThesis}`,
+            highlights: ruler.legacy ? [`Наследие: ${ruler.legacy}`] : undefined,
+            shareUrl: buildCanonicalDeepLink('ruler', ruler.id),
+            horizon: {
+              startYear: ruler.startYear,
+              endYear: ruler.endYear,
+            },
+          }}
           onExportMarkdown={() => {
             const { filename, content } = formatRulerDossierToMarkdown(summary, branches);
             downloadMarkdownFile(filename, content);

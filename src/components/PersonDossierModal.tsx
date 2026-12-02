@@ -176,6 +176,26 @@ export function PersonDossierModal({
           shareUrl={buildCanonicalDeepLink('person', dossier.key)}
           shareLinkTitle="Скопировать прямую ссылку на досье деятеля"
           shareLinkAriaLabel="Скопировать прямую ссылку на досье деятеля"
+          posterPayload={{
+            filenameSlug: `person-${dossier.entityId || dossier.key}`,
+            kicker: 'Досье исторического деятеля',
+            period: `${dossier.yearRange.min}–${dossier.yearRange.max}`,
+            title: dossier.displayName,
+            subtitle:
+              dossier.description ||
+              dossier.bioCard?.subtitle ||
+              `Упоминается в ${dossier.events.length} событиях и ${dossier.rulers.length} правлениях хронографа.`,
+            stats: [
+              { label: 'Связанных событий', value: String(dossier.events.length) },
+              { label: 'Правлений', value: String(dossier.rulers.length) },
+            ],
+            accentColor: '#38bdf8',
+            shareUrl: buildCanonicalDeepLink('person', dossier.key),
+            horizon: {
+              startYear: dossier.yearRange.min,
+              endYear: dossier.yearRange.max,
+            },
+          }}
           onExportMarkdown={() => {
             const { filename, content } = formatPersonDossierToMarkdown(dossier, branches);
             downloadMarkdownFile(filename, content);

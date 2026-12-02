@@ -91,6 +91,52 @@ export function buildCanonicalDeepLink(
   return `${baseUrl}?${params.toString()}`;
 }
 
+const SAFE_PERMALINK_ID_RE = /^[A-Za-z0-9._-]+$/;
+
+/**
+ * Формирует URL для шеринга с персональными OpenGraph-метатегами и архивным превью (`/e/<id>/`, `/era/<id>/`, `/c/<id>/`).
+ * Для узлов внутри кампаний и сущностей без статических страниц безопасно возвращает `buildCanonicalDeepLink`.
+ */
+export function buildSharePermalink(
+  kind: DeepLinkKind,
+  id: string,
+  options?: { campaignPackId?: string; siteUrl?: string },
+): string {
+  const cleanId = id.trim();
+  const hasCampaignContext = Boolean(options?.campaignPackId?.trim());
+  const routePrefix =
+    kind === 'card' && !hasCampaignContext
+      ? 'e'
+      : kind === 'era'
+        ? 'era'
+        : kind === 'campaign'
+          ? 'c'
+          : null;
+
+  if (!routePrefix || !SAFE_PERMALINK_ID_RE.test(cleanId) || cleanId.includes('..')) {
+    return buildCanonicalDeepLink(kind, id, options);
+  }
+
+  const configuredSiteUrl =
+    options?.siteUrl?.trim().replace(/\/+$/, '') ||
+    (typeof import.meta !== 'undefined' && typeof import.meta.env?.VITE_SITE_URL === 'string'
+      ? import.meta.env.VITE_SITE_URL.trim().replace(/\/+$/, '')
+      : '');
+
+  let baseDir = '/';
+  if (options?.siteUrl?.trim()) {
+    baseDir = `${configuredSiteUrl}/`;
+  } else if (typeof window !== 'undefined' && window.location?.origin) {
+    const cleanPath = window.location.pathname.replace(/index\.html$/, '');
+    const normalizedPath = cleanPath.endsWith('/') ? cleanPath : `${cleanPath}/`;
+    baseDir = `${window.location.origin}${normalizedPath}`;
+  } else if (configuredSiteUrl) {
+    baseDir = `${configuredSiteUrl}/`;
+  }
+
+  return `${baseDir}${routePrefix}/${encodeURIComponent(cleanId)}/`;
+}
+
 export function formatAccessDateRu(date: Date = new Date()): string {
   const dd = String(date.getDate()).padStart(2, '0');
   const mm = String(date.getMonth() + 1).padStart(2, '0');
