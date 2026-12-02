@@ -94,8 +94,7 @@ describe('Build-time static permalinks (/e/, /era/, /c/) & archival OG cards (AD
     expect(svg).toContain('&amp;');
     expect(svg).toContain('&lt;реформа&gt;');
     expect(svg).not.toContain('<реформа>');
-    expect(svg).not.toContain('http://');
-    expect(svg).not.toContain('https://');
+    expect(svg.replace('xmlns="http://www.w3.org/2000/svg"', '')).not.toMatch(/https?:\/\//i);
   });
 
   it('generates strict-CSP static landing HTML with per-entity OG tags, escaped JSON-LD, and zero inline style/script', () => {

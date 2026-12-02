@@ -90,8 +90,9 @@ describe('Client-side archival poster exporter (1200x630 & 1080x1350, ADR-032)',
     expect(landscapeSvg).toContain('atlas.example/e/1861-reform-emancipation');
     expect(landscapeSvg).toContain('&amp;');
     expect(landscapeSvg).not.toContain('<тест>');
-    expect(landscapeSvg).not.toContain('http://');
-    expect(landscapeSvg).not.toContain('https://');
+    expect(landscapeSvg.replace('xmlns="http://www.w3.org/2000/svg"', '')).not.toMatch(
+      /https?:\/\//i,
+    );
 
     const portraitSvg = buildArchivalPosterSvg(samplePayload, 'portrait');
     expect(portraitSvg).toContain('width="1080" height="1350"');
