@@ -861,8 +861,8 @@ export function WindowSummaryModal({
             title: `Срез истории ${yearFrom}–${yearTo} гг.`,
             subtitle: `Системный обзор политических, военных, экономических и культурных процессов выбранного интервала.`,
             stats: [
-              { label: 'Событий в окне', value: String(summary.eraSphereEvents.length) },
-              { label: 'Деятелей среза', value: String(summary.eraFigures.length) },
+              { label: 'Событий в окне', value: String(summary.windowSphereEvents.length) },
+              { label: 'Деятелей среза', value: String(summary.windowFigures.length) },
             ],
             shareUrl: buildCanonicalDeepLink('window', `${yearFrom}-${yearTo}`),
             horizon: {
