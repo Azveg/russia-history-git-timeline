@@ -1349,8 +1349,8 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
 
     const revealSecondaryActionsClass =
       isSelectedForReader || isSelfHovered || isFocusedTarget
-        ? 'opacity-100'
-        : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100';
+        ? 'opacity-100 pointer-events-auto'
+        : 'opacity-100 sm:opacity-0 sm:pointer-events-none sm:group-hover:opacity-100 sm:group-hover:pointer-events-auto sm:group-focus-within:opacity-100 sm:group-focus-within:pointer-events-auto';
     const hasPrimaryExcerpt = Boolean(ev.primaryExcerpt?.text);
     const hasHistoriographyDebate = Boolean(ev.historiographyDebate && ev.historiographyDebate.length > 0);
     const rulerOverlineLabel = ev.ruler
@@ -1785,7 +1785,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
             </div>
           </div>
         ) : (
-          <div className="flex-1 min-w-0 overflow-hidden py-2 pr-2.5 sm:pr-6">
+          <div className="flex-1 min-w-0 overflow-hidden py-1.5 pr-2 sm:pr-3">
             <div
               onMouseEnter={(e) =>
                 onOpenCardTooltip(
@@ -1797,10 +1797,10 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                 )
               }
               onMouseLeave={onCloseCardTooltip}
-              className={`w-full max-w-[760px] min-w-0 overflow-hidden rounded-xl border px-3.5 sm:px-4 py-3 transition-all flex flex-col gap-1.5 ${cardHighlightClass}`}
+              className={`w-full max-w-[780px] min-w-0 overflow-hidden rounded-xl border px-3 sm:px-3.5 py-2 transition-all flex flex-col gap-1 ${cardHighlightClass}`}
             >
-              {/* Уровень 1: Тихая однострочная архивная надстрока (период · длительность · ветка · правитель · регион) */}
-              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-[11px] text-slate-400 min-w-0 tabular-nums">
+              {/* Уровень 1: Жёстко однострочная архивная надстрока без переносов (период · длительность · ветка · регион) */}
+              <div className="flex flex-nowrap items-center gap-x-1.5 font-mono text-[11px] text-slate-400 min-w-0 overflow-hidden whitespace-nowrap tabular-nums">
                 <span className="font-semibold text-amber-300/95 shrink-0">
                   {isBioNode
                     ? bioPeriodBadge
@@ -1828,7 +1828,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
 
                 {durationOverlineLabel && (
                   <>
-                    <span aria-hidden="true" className="text-slate-600 select-none">
+                    <span aria-hidden="true" className="text-slate-600 select-none shrink-0">
                       ·
                     </span>
                     <span
@@ -1840,25 +1840,14 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                   </>
                 )}
 
-                <span aria-hidden="true" className="text-slate-600 select-none">
+                <span aria-hidden="true" className="text-slate-600 select-none shrink-0">
                   ·
                 </span>
-                <span className="text-slate-300 truncate max-w-[200px]">
+                <span className="text-slate-300 min-w-0 truncate">
                   {origBranchObj.label}
                 </span>
 
-                {rulerOverlineLabel && (
-                  <>
-                    <span aria-hidden="true" className="text-slate-600 select-none">
-                      ·
-                    </span>
-                    <span className="text-slate-400 truncate max-w-[180px]">
-                      {rulerOverlineLabel}
-                    </span>
-                  </>
-                )}
-
-                <span aria-hidden="true" className="text-slate-600 select-none">
+                <span aria-hidden="true" className="hidden sm:inline text-slate-600 select-none shrink-0">
                   ·
                 </span>
                 <button
@@ -1868,7 +1857,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                     onSelectMacroRegion?.(isMacroRegionActive ? 'all' : primaryMacroRegionId);
                   }}
                   title={`${primaryMacroRegionOpt.label}${ev.region ? ` (${ev.region})` : ''} — нажмите для фильтрации ленты по макрорегиону`}
-                  className={`underline underline-offset-4 transition-colors cursor-pointer truncate max-w-[170px] ${
+                  className={`hidden sm:inline underline underline-offset-4 transition-colors cursor-pointer shrink-0 truncate max-w-[132px] ${
                     isMacroRegionActive
                       ? 'text-amber-300 decoration-amber-400/70 font-semibold'
                       : 'text-slate-400 decoration-slate-700 hover:text-amber-200 hover:decoration-amber-400/50'
@@ -1879,7 +1868,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
 
                 {!isAtomic && !isBioNode && item.startedBeforeWindow && (
                   <>
-                    <span aria-hidden="true" className="text-slate-600 select-none">
+                    <span aria-hidden="true" className="text-slate-600 select-none shrink-0">
                       ·
                     </span>
                     <span className="text-amber-300/90 shrink-0 whitespace-nowrap">
@@ -1890,7 +1879,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
 
                 {hasFocusedEvent && focusDepth > 1 && focusDistance !== undefined && focusDistance >= 1 && (
                   <>
-                    <span aria-hidden="true" className="text-slate-600 select-none">
+                    <span aria-hidden="true" className="text-slate-600 select-none shrink-0">
                       ·
                     </span>
                     <span className="text-emerald-300 shrink-0 whitespace-nowrap">
@@ -1901,7 +1890,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
               </div>
 
               {/* Уровень 2: Доминирующий необрезаемый заголовок события (до 2 полных строк, без sm:truncate) */}
-              <h4 className="font-sans text-[16px] sm:text-[17px] leading-snug font-bold text-white group-hover:text-amber-200 transition-colors line-clamp-2 text-balance">
+              <h4 className="font-sans text-[15px] sm:text-[16px] leading-snug font-bold text-white group-hover:text-amber-200 transition-colors line-clamp-2 text-balance">
                 <button
                   type="button"
                   className="text-left cursor-pointer focus-visible:outline-none focus-visible:underline"
@@ -1914,14 +1903,14 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
 
               {/* Уровень 3: Чистый исторический тезис */}
               {ev.subtitle && (
-                <p className="text-xs sm:text-[13px] text-slate-300 leading-relaxed line-clamp-2">
+                <p className="text-xs sm:text-[13px] text-slate-300 leading-snug line-clamp-2">
                   {ev.subtitle}
                 </p>
               )}
 
               {/* Внутренний режим аудита связей (?debug=audit) */}
               {auditInfo && (
-                <div className="pt-1.5 border-t border-slate-800/60 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-sans">
+                <div className="pt-1 border-t border-slate-800/60 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-sans">
                   <span className="inline-flex items-center gap-1 text-amber-300 font-semibold shrink-0 tabular-nums">
                     <GitCompare className="w-3 h-3" />
                     <span>
@@ -1949,18 +1938,21 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                 </div>
               )}
 
-              {/* Уровень 4: Спокойная строка связей/маркеров + прогрессивное раскрытие вторичных кнопок */}
-              <div className="pt-2 mt-0.5 border-t border-slate-800/60 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[11px] font-mono text-slate-400 min-w-0">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 flex-1 tabular-nums">
+              {/* Уровень 4: Однострочный футер связей/маркеров + нулевой по высоте hover-слой вторичных действий */}
+              <div className="relative pt-1.5 mt-0.5 border-t border-slate-800/60 flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400 min-w-0">
+                <div className="flex flex-nowrap items-center gap-x-2 min-w-0 flex-1 overflow-hidden whitespace-nowrap tabular-nums">
                   {(ev.explicitLinks.length > 0 || hiddenLinksTotal > 0) && (
-                    <span className="inline-flex flex-wrap items-center gap-1 text-slate-300">
+                    <span className="inline-flex items-center gap-1 text-slate-300 shrink-0">
                       <Link2 className="w-3 h-3 text-emerald-400 shrink-0" />
                       <span>
                         Связей: <strong className="text-emerald-300">{ev.explicitLinks.length}</strong>
                       </span>
                       {hiddenLinksTotal > 0 && (
-                        <span className="text-slate-400">
-                          (+{hiddenLinksTotal} в скрытых ветках
+                        <span
+                          className="text-slate-400"
+                          title={`Скрытых связей в выключенных ветках: ${hiddenLinksTotal} (${hiddenBranchSummaries.map((b) => b.label).join(', ')})`}
+                        >
+                          (+{hiddenLinksTotal} скр.
                           {onRevealBranches ? (
                             <>
                               {' — '}
@@ -1989,7 +1981,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                       title="В карточке приведена цитата первоисточника"
                     >
                       <Quote className="w-3 h-3 shrink-0" />
-                      <span>Источник</span>
+                      <span className="hidden 2xl:inline">Источник</span>
                     </span>
                   )}
 
@@ -1999,7 +1991,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                       title="В карточке представлены позиции научных школ"
                     >
                       <Scale className="w-3 h-3 shrink-0" />
-                      <span>Дискуссии</span>
+                      <span className="hidden 2xl:inline">Дискуссии</span>
                     </span>
                   )}
 
@@ -2019,64 +2011,80 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                   )}
 
                   {ev.subEvents && ev.subEvents.length > 0 && (
-                    <span className="hidden md:inline text-slate-400 shrink-0">
+                    <span className="hidden 2xl:inline text-slate-400 shrink-0">
                       этапов: {ev.subEvents.length}
                     </span>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 shrink-0 whitespace-nowrap ml-auto sm:ml-0">
-                  <div
-                    className={`flex items-center gap-1.5 transition-opacity ${revealSecondaryActionsClass}`}
-                  >
-                    {hasEndRowInStream && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onScrollToDomRow(`row-end-${ev.id}`, ev.id);
-                        }}
-                        className="px-2 py-0.5 rounded-md border border-slate-800 bg-slate-950/75 hover:border-amber-400/55 hover:text-amber-200 text-slate-300 inline-flex items-center gap-1 transition-colors cursor-pointer tabular-nums"
-                        title={`Прокрутить ленту к точке завершения (${effEndYear} г.)`}
-                      >
-                        <ArrowDown className="w-3 h-3 text-amber-400" />
-                        <span className="hidden sm:inline">К концу</span>
-                        <span>({effEndYear})</span>
-                      </button>
-                    )}
-
-                    {onShowInBands && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onShowInBands(ev.id);
-                        }}
-                        className="px-2 py-0.5 rounded-md border border-slate-800 bg-slate-950/75 hover:border-sky-400/55 hover:text-sky-200 text-slate-300 inline-flex items-center gap-1 transition-colors cursor-pointer"
-                        title="Открыть «Карту полос» с подсветкой этого события"
-                      >
-                        <Layers className="w-3 h-3 text-sky-400" />
-                        <span>На полосах</span>
-                      </button>
-                    )}
-
+                {/* Вторичные действия поверх правой части футера (0px в потоке в покое — строка никогда не рвётся) */}
+                <div
+                  className={`hidden sm:flex items-center gap-1 absolute right-[78px] top-1/2 -translate-y-1/2 pl-3 pr-1 py-0.5 rounded-md bg-slate-900/95 border border-slate-800/80 shadow-md transition-opacity ${revealSecondaryActionsClass}`}
+                >
+                  {hasEndRowInStream && (
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        onToggleFocusEvent(ev.id);
+                        onScrollToDomRow(`row-end-${ev.id}`, ev.id);
                       }}
-                      className={`px-2 py-0.5 rounded-md border inline-flex items-center gap-1 transition-colors cursor-pointer ${
-                        isFocusedTarget
-                          ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold'
-                          : 'bg-slate-950/75 border-slate-800 text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300'
-                      }`}
-                      title="Изолировать событие, его прямые связи и параллельные процессы"
+                      className="px-1.5 py-0.5 rounded border border-slate-800 bg-slate-950/85 hover:border-amber-400/55 hover:text-amber-200 text-slate-300 inline-flex items-center gap-0.5 transition-colors cursor-pointer tabular-nums whitespace-nowrap"
+                      title={`Прокрутить ленту к точке завершения (${effEndYear} г.)`}
                     >
-                      <Crosshair className="w-3 h-3" />
-                      <span>{isFocusedTarget ? 'В фокусе' : 'Фокус'}</span>
+                      <ArrowDown className="w-3 h-3 text-amber-400 shrink-0" />
+                      <span>{effEndYear}</span>
                     </button>
-                  </div>
+                  )}
+
+                  {onShowInBands && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onShowInBands(ev.id);
+                      }}
+                      className="px-1.5 py-0.5 rounded border border-slate-800 bg-slate-950/85 hover:border-sky-400/55 hover:text-sky-200 text-slate-300 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                      title="Открыть «Карту полос» с подсветкой этого события"
+                    >
+                      <Layers className="w-3 h-3 text-sky-400 shrink-0" />
+                      <span>На полосах</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleFocusEvent(ev.id);
+                    }}
+                    className={`px-1.5 py-0.5 rounded border inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                      isFocusedTarget
+                        ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold'
+                        : 'bg-slate-950/85 border-slate-800 text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300'
+                    }`}
+                    title="Изолировать событие, его прямые связи и параллельные процессы"
+                  >
+                    <Crosshair className="w-3 h-3 shrink-0" />
+                    <span>{isFocusedTarget ? 'В фокусе' : 'Фокус'}</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleFocusEvent(ev.id);
+                    }}
+                    aria-label={isFocusedTarget ? 'Снять фокус' : 'Фокус на связях'}
+                    className={`sm:hidden px-1.5 py-0.5 rounded border inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                      isFocusedTarget
+                        ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold'
+                        : 'bg-slate-950/75 border-slate-800 text-slate-300'
+                    }`}
+                  >
+                    <Crosshair className="w-3 h-3 shrink-0" />
+                  </button>
 
                   <button
                     type="button"

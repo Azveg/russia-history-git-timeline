@@ -1993,7 +1993,7 @@ export default function App() {
         <div className="border-b border-slate-800/80 bg-[#070d1b]/60 px-3 sm:px-6 lg:px-8 py-3">
           <div className="max-w-7xl mx-auto h-10 bg-slate-900/70 border border-slate-800/70 rounded-xl animate-pulse" />
         </div>
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 space-y-3.5">
+        <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 space-y-3.5">
           <div className="h-12 bg-[#0b1325]/80 border border-slate-800/80 rounded-2xl animate-pulse" />
           <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_384px] xl:gap-5">
             <div className="h-[60dvh] bg-[#0b1325]/60 border border-slate-800/80 rounded-2xl animate-pulse" />
@@ -2126,7 +2126,7 @@ export default function App() {
         onOpenCompareModal={handleOpenCompareFromHeader}
       />
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 space-y-3.5">
+      <div className="max-w-7xl 2xl:max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 space-y-3.5">
         {activeCampaignPack && (
           <CampaignModeBar
             pack={activeCampaignPack}

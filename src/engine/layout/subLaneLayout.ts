@@ -261,6 +261,11 @@ export function getEventRulerSegments(ev: EnrichedEvent): RulerSpanSegment[] {
 }
 
 export const DEFAULT_MAX_TIMELINE_SVG_WIDTH = 360;
+/**
+ * Компактный бюджет ширины SVG-рельс для двухколоночного «Графа связей» (холст + правая читалка),
+ * гарантирующий комфортную ширину текста карточек (≥ 460–540px) без вертикальных переносов.
+ */
+export const TWO_COLUMN_GRAPH_MAX_SVG_WIDTH = 236;
 
 export function computeBranchSubLaneLayout(
   matchingEvents: EnrichedEvent[],

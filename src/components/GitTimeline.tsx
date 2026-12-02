@@ -27,7 +27,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  DEFAULT_MAX_TIMELINE_SVG_WIDTH,
+  TWO_COLUMN_GRAPH_MAX_SVG_WIDTH,
   classifyEventToEraSphere,
   computeBranchSubLaneLayout,
   computeRulerSubLaneLayout,
@@ -616,7 +616,7 @@ export const GitTimeline = memo(function GitTimeline({
             timeSpineX,
             {
               collapsedParents,
-              maxSvgWidth: DEFAULT_MAX_TIMELINE_SVG_WIDTH,
+              maxSvgWidth: TWO_COLUMN_GRAPH_MAX_SVG_WIDTH,
             },
           )
         : EMPTY_SUB_LANE_LAYOUT,
@@ -1597,7 +1597,7 @@ export const GitTimeline = memo(function GitTimeline({
     );
 
   return (
-    <div className="min-w-0 w-full xl:grid xl:grid-cols-[minmax(0,1fr)_384px] 2xl:grid-cols-[minmax(0,1fr)_408px] xl:gap-5 xl:items-start pb-20 xl:pb-0">
+    <div className="min-w-0 w-full xl:grid xl:grid-cols-[minmax(0,1fr)_352px] 2xl:grid-cols-[minmax(0,1fr)_376px] xl:gap-4 xl:items-start pb-20 xl:pb-0">
       <div className="min-w-0 @container/timeline">
         <WorkspaceHeaderBar
           displayMode={displayMode}

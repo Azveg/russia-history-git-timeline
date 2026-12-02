@@ -202,13 +202,19 @@ describe('Editorial TimelineStreamRow v3 card anatomy («Событие в це�
     expect(h4Match?.[1]).not.toContain('sm:truncate');
 
     // Quiet hidden links line + archival richness markers + progressive disclosure
-    expect(rowSrc).toContain('в скрытых ветках');
+    expect(rowSrc).toContain('скр.');
     expect(rowSrc).toContain('раскрыть');
     expect(rowSrc).toContain('Источник');
     expect(rowSrc).toContain('Дискуссии');
     expect(rowSrc).toContain('Кампания →');
     expect(rowSrc).toContain('На полосах');
-    expect(rowSrc).toContain('sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100');
+    expect(rowSrc).toContain('sm:opacity-0 sm:pointer-events-none sm:group-hover:opacity-100');
+
+    // Compact single-line overline & footer with zero-layout-footprint hover overlay (v2.5.2.1)
+    expect(rowSrc).toContain('flex flex-nowrap items-center gap-x-1.5 font-mono text-[11px] text-slate-400 min-w-0 overflow-hidden whitespace-nowrap');
+    expect(rowSrc).toContain('absolute right-[78px] top-1/2 -translate-y-1/2');
+    expect(gitTimelineSrc).toContain('TWO_COLUMN_GRAPH_MAX_SVG_WIDTH');
+    expect(gitTimelineSrc).toContain('xl:grid-cols-[minmax(0,1fr)_352px]');
 
     expect(gitTimelineSrc).toContain('isSelectedForReader=');
     expect(gitTimelineSrc).toContain('linkedCampaignPack=');
