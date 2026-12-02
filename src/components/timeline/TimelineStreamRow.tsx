@@ -2,16 +2,11 @@ import { eraGraphAnchor, timelineEventAnchor } from './timelineAnchors';
 import {
   ArrowDown,
   ArrowUp,
-  Crosshair,
   Crown,
   Flag,
   GitCompare,
   GitMerge,
   Layers,
-  Link2,
-  Quote,
-  Scale,
-  Swords,
 } from 'lucide-react';
 import { Fragment, memo } from 'react';
 import { getMacroRegionOption } from '../../engine/regionFilter';
@@ -673,7 +668,6 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
   isCrossLinked,
   isOverlapping,
   isFocusedTarget,
-  linkedCampaignPack = null,
   focusDistance,
   isJumpHighlighted,
   isConnectedToBus,
@@ -692,15 +686,10 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
   onCloseCardTooltip,
   onScrollToDomRow,
   onOpenCardModal,
-  onDirectOpenCardModal,
   onOpenPeriodModal,
   onOpenEraModal,
   onOpenEraInBands,
-  onShowInBands,
-  onOpenCampaign,
   onSelectYearRange,
-  onToggleFocusEvent,
-  onRevealBranches,
   onSelectMacroRegion,
 }: TimelineStreamRowProps) {
   const linkedPassingRailSet = linkedPassingRailIdsKey
@@ -1305,8 +1294,6 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
       baseX,
       commitX: nonAtomicCommitX,
       atomicCommitX,
-      hiddenBranchSummaries,
-      hiddenLinksTotal,
       eventMacroRegions,
     } = eventMeta;
     const isAtomic = item.isAtomicInView;
@@ -1347,12 +1334,6 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
       cardHighlightClass = 'overlap-highlighted';
     }
 
-    const revealSecondaryActionsClass =
-      isSelectedForReader || isSelfHovered || isFocusedTarget
-        ? 'opacity-100 pointer-events-auto'
-        : 'opacity-100 sm:opacity-0 sm:pointer-events-none sm:group-hover:opacity-100 sm:group-hover:pointer-events-auto sm:group-focus-within:opacity-100 sm:group-focus-within:pointer-events-auto';
-    const hasPrimaryExcerpt = Boolean(ev.primaryExcerpt?.text);
-    const hasHistoriographyDebate = Boolean(ev.historiographyDebate && ev.historiographyDebate.length > 0);
     const rulerOverlineLabel = ev.ruler
       ? isBioNode
         ? `Эпоха: ${ev.overlappingRulers[0]?.shortRuler}${
@@ -1661,25 +1642,6 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                   · {origBranchObj.short || origBranchObj.label}
                 </span>
 
-                {ev.explicitLinks.length > 0 && (
-                  <span
-                    className="hidden sm:inline-flex items-center gap-1 font-mono text-[11px] text-emerald-300/90 shrink-0 tabular-nums"
-                    title={`Явных связей: ${ev.explicitLinks.length}`}
-                  >
-                    <Link2 className="w-3 h-3 shrink-0" />
-                    <span>{ev.explicitLinks.length}</span>
-                  </span>
-                )}
-
-                {hasPrimaryExcerpt && (
-                  <span
-                    className="hidden md:inline-flex items-center text-amber-300/80 shrink-0"
-                    title="Содержит цитату первоисточника"
-                  >
-                    <Quote className="w-3 h-3 shrink-0" />
-                  </span>
-                )}
-
                 {hasFocusedEvent && focusDepth > 1 && focusDistance !== undefined && focusDistance >= 1 && (
                   <span className="hidden sm:inline font-mono text-[11px] text-emerald-300 shrink-0 tabular-nums">
                     · {focusDistance} шаг
@@ -1687,42 +1649,21 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                 )}
               </div>
 
-              <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 shrink-0 text-xs font-mono pt-0.5 sm:pt-0">
-                <div className="sm:hidden flex items-center gap-2 text-[11px] text-slate-400 min-w-0">
-                  {ev.explicitLinks.length > 0 && (
-                    <span className="inline-flex items-center gap-1 text-emerald-300 tabular-nums">
-                      <Link2 className="w-3 h-3" /> {ev.explicitLinks.length}
-                    </span>
-                  )}
+              {(hasEndRowInStream || auditInfo || rulerOverlineLabel) && (
+                <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 text-xs font-mono pt-0.5 sm:pt-0">
                   {rulerOverlineLabel && (
-                    <span className="truncate max-w-[130px] text-slate-300">{rulerOverlineLabel}</span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1.5 ml-auto sm:ml-0">
-                  {hiddenLinksTotal > 0 && onRevealBranches && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onRevealBranches(hiddenBranchSummaries.map((b) => b.branchId));
-                      }}
-                      className="text-[11px] text-amber-300/90 hover:text-amber-200 underline decoration-amber-400/40 underline-offset-2 transition-colors cursor-pointer whitespace-nowrap tabular-nums"
-                      title={`Скрытых связей: ${hiddenLinksTotal} (${hiddenBranchSummaries.map((b) => b.label).join(', ')}). Нажмите, чтобы раскрыть ветки.`}
-                    >
-                      +{hiddenLinksTotal} скр.
-                    </button>
-                  )}
-
-                  {auditInfo && (
-                    <span className="hidden sm:inline-flex items-center gap-1 text-amber-300 text-[11px] font-semibold tabular-nums">
-                      <GitCompare className="w-3 h-3" /> {auditInfo.candidates.length}
+                    <span className="sm:hidden text-[11px] text-slate-400 truncate max-w-[140px]">
+                      {rulerOverlineLabel}
                     </span>
                   )}
 
-                  <div
-                    className={`flex items-center gap-1.5 transition-opacity ${revealSecondaryActionsClass}`}
-                  >
+                  <div className="flex items-center gap-1.5 ml-auto sm:ml-0">
+                    {auditInfo && (
+                      <span className="hidden sm:inline-flex items-center gap-1 text-amber-300 text-[11px] font-semibold tabular-nums">
+                        <GitCompare className="w-3 h-3" /> {auditInfo.candidates.length}
+                      </span>
+                    )}
+
                     {hasEndRowInStream && (
                       <button
                         type="button"
@@ -1730,58 +1671,17 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                           e.stopPropagation();
                           onScrollToDomRow(`row-end-${ev.id}`, ev.id);
                         }}
-                        className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md border border-slate-800 bg-slate-950/75 hover:border-amber-400/55 hover:text-amber-200 text-slate-300 transition-colors cursor-pointer text-[11px] tabular-nums"
-                        title={`Быстрый переход к строке завершения (${effEndYear} г.)`}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-slate-700/80 bg-slate-950/75 hover:border-amber-400/60 hover:text-amber-200 text-slate-300 transition-colors cursor-pointer text-[11px] tabular-nums whitespace-nowrap"
+                        title={`Перейти к завершению процесса (${effEndYear} г.)`}
                       >
-                        <ArrowDown className="w-3 h-3 text-amber-400" />
-                        <span>{effEndYear}</span>
+                        <ArrowDown className="w-3 h-3 text-amber-400 shrink-0" />
+                        <span className="hidden md:inline font-sans">К концу</span>
+                        <span>({effEndYear})</span>
                       </button>
                     )}
-
-                    {onShowInBands && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onShowInBands(ev.id);
-                        }}
-                        className="hidden md:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-slate-800 bg-slate-950/75 hover:border-sky-400/55 hover:text-sky-200 text-slate-300 transition-colors cursor-pointer text-[11px]"
-                        title="Открыть это событие на «Карте полос»"
-                      >
-                        <Layers className="w-3 h-3 text-sky-400" />
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleFocusEvent(ev.id);
-                      }}
-                      className={`px-2 py-0.5 rounded-md border text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
-                        isFocusedTarget
-                          ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold'
-                          : 'bg-slate-950/75 border-slate-800 text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300'
-                      }`}
-                      title="Изолировать связи этого события"
-                    >
-                      {isFocusedTarget ? 'В фокусе' : 'Фокус'}
-                    </button>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      (onDirectOpenCardModal ?? onOpenCardModal)(ev.id);
-                    }}
-                    className="px-1 py-0.5 rounded text-amber-400/85 group-hover:text-amber-200 text-[11px] font-semibold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
-                    title="Открыть полный паспорт события"
-                  >
-                    Паспорт →
-                  </button>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         ) : (
@@ -1799,93 +1699,111 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
               onMouseLeave={onCloseCardTooltip}
               className={`w-full max-w-[780px] min-w-0 overflow-hidden rounded-xl border px-3 sm:px-3.5 py-2 transition-all flex flex-col gap-1 ${cardHighlightClass}`}
             >
-              {/* Уровень 1: Жёстко однострочная архивная надстрока без переносов (период · длительность · ветка · регион) */}
-              <div className="flex flex-nowrap items-center gap-x-1.5 font-mono text-[11px] text-slate-400 min-w-0 overflow-hidden whitespace-nowrap tabular-nums">
-                <span className="font-semibold text-amber-300/95 shrink-0">
-                  {isBioNode
-                    ? bioPeriodBadge
-                    : axisResolution === 'year'
-                      ? ev.period
-                      : item.dateLabel}
-                </span>
+              {/* Уровень 1: Однострочная надстрока (период · длительность · ветка · регион) + уникальная кнопка «К концу» */}
+              <div className="flex flex-nowrap items-center justify-between gap-2 min-w-0">
+                <div className="flex flex-nowrap items-center gap-x-1.5 font-mono text-[11px] text-slate-400 min-w-0 overflow-hidden whitespace-nowrap tabular-nums">
+                  <span className="font-semibold text-amber-300/95 shrink-0">
+                    {isBioNode
+                      ? bioPeriodBadge
+                      : axisResolution === 'year'
+                        ? ev.period
+                        : item.dateLabel}
+                  </span>
 
-                {axisResolution !== 'year' &&
-                  !isBioNode &&
-                  !item.startedBeforeWindow &&
-                  (() => {
-                    const marker = getCalendarStyleAxisMarker(ev.startPrecision);
-                    return marker ? (
-                      <span
-                        className={`text-[10px] shrink-0 whitespace-nowrap ${
-                          marker.tone === 'gregorian' ? 'text-sky-300/85' : 'text-amber-300/85'
-                        }`}
-                        title={gutter.title}
-                      >
-                        {marker.label}
+                  {axisResolution !== 'year' &&
+                    !isBioNode &&
+                    !item.startedBeforeWindow &&
+                    (() => {
+                      const marker = getCalendarStyleAxisMarker(ev.startPrecision);
+                      return marker ? (
+                        <span
+                          className={`text-[10px] shrink-0 whitespace-nowrap ${
+                            marker.tone === 'gregorian' ? 'text-sky-300/85' : 'text-amber-300/85'
+                          }`}
+                          title={gutter.title}
+                        >
+                          {marker.label}
+                        </span>
+                      ) : null;
+                    })()}
+
+                  {durationOverlineLabel && (
+                    <>
+                      <span aria-hidden="true" className="text-slate-600 select-none shrink-0">
+                        ·
                       </span>
-                    ) : null;
-                  })()}
+                      <span
+                        className="text-slate-300/90 shrink-0"
+                        title={`${nodeStatus.kindLabel}: ${nodeStatus.durationLabel}`}
+                      >
+                        {durationOverlineLabel}
+                      </span>
+                    </>
+                  )}
 
-                {durationOverlineLabel && (
-                  <>
-                    <span aria-hidden="true" className="text-slate-600 select-none shrink-0">
-                      ·
-                    </span>
-                    <span
-                      className="text-slate-300/90 shrink-0"
-                      title={`${nodeStatus.kindLabel}: ${nodeStatus.durationLabel}`}
-                    >
-                      {durationOverlineLabel}
-                    </span>
-                  </>
-                )}
+                  <span aria-hidden="true" className="text-slate-600 select-none shrink-0">
+                    ·
+                  </span>
+                  <span className="text-slate-300 min-w-0 truncate">
+                    {origBranchObj.label}
+                  </span>
 
-                <span aria-hidden="true" className="text-slate-600 select-none shrink-0">
-                  ·
-                </span>
-                <span className="text-slate-300 min-w-0 truncate">
-                  {origBranchObj.label}
-                </span>
+                  <span aria-hidden="true" className="hidden sm:inline text-slate-600 select-none shrink-0">
+                    ·
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelectMacroRegion?.(isMacroRegionActive ? 'all' : primaryMacroRegionId);
+                    }}
+                    title={`${primaryMacroRegionOpt.label}${ev.region ? ` (${ev.region})` : ''} — нажмите для фильтрации ленты по макрорегиону`}
+                    className={`hidden sm:inline underline underline-offset-4 transition-colors cursor-pointer shrink-0 truncate max-w-[132px] ${
+                      isMacroRegionActive
+                        ? 'text-amber-300 decoration-amber-400/70 font-semibold'
+                        : 'text-slate-400 decoration-slate-700 hover:text-amber-200 hover:decoration-amber-400/50'
+                    }`}
+                  >
+                    {primaryMacroRegionOpt.shortLabel}
+                  </button>
 
-                <span aria-hidden="true" className="hidden sm:inline text-slate-600 select-none shrink-0">
-                  ·
-                </span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectMacroRegion?.(isMacroRegionActive ? 'all' : primaryMacroRegionId);
-                  }}
-                  title={`${primaryMacroRegionOpt.label}${ev.region ? ` (${ev.region})` : ''} — нажмите для фильтрации ленты по макрорегиону`}
-                  className={`hidden sm:inline underline underline-offset-4 transition-colors cursor-pointer shrink-0 truncate max-w-[132px] ${
-                    isMacroRegionActive
-                      ? 'text-amber-300 decoration-amber-400/70 font-semibold'
-                      : 'text-slate-400 decoration-slate-700 hover:text-amber-200 hover:decoration-amber-400/50'
-                  }`}
-                >
-                  {primaryMacroRegionOpt.shortLabel}
-                </button>
+                  {!isAtomic && !isBioNode && item.startedBeforeWindow && (
+                    <>
+                      <span aria-hidden="true" className="text-slate-600 select-none shrink-0">
+                        ·
+                      </span>
+                      <span className="text-amber-300/90 shrink-0 whitespace-nowrap">
+                        с {ev.startYear} г.
+                      </span>
+                    </>
+                  )}
 
-                {!isAtomic && !isBioNode && item.startedBeforeWindow && (
-                  <>
-                    <span aria-hidden="true" className="text-slate-600 select-none shrink-0">
-                      ·
-                    </span>
-                    <span className="text-amber-300/90 shrink-0 whitespace-nowrap">
-                      с {ev.startYear} г.
-                    </span>
-                  </>
-                )}
+                  {hasFocusedEvent && focusDepth > 1 && focusDistance !== undefined && focusDistance >= 1 && (
+                    <>
+                      <span aria-hidden="true" className="text-slate-600 select-none shrink-0">
+                        ·
+                      </span>
+                      <span className="text-emerald-300 shrink-0 whitespace-nowrap">
+                        {focusDistance} шаг
+                      </span>
+                    </>
+                  )}
+                </div>
 
-                {hasFocusedEvent && focusDepth > 1 && focusDistance !== undefined && focusDistance >= 1 && (
-                  <>
-                    <span aria-hidden="true" className="text-slate-600 select-none shrink-0">
-                      ·
-                    </span>
-                    <span className="text-emerald-300 shrink-0 whitespace-nowrap">
-                      {focusDistance} шаг
-                    </span>
-                  </>
+                {hasEndRowInStream && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onScrollToDomRow(`row-end-${ev.id}`, ev.id);
+                    }}
+                    className="px-2 py-0.5 rounded-lg border border-slate-700/80 bg-slate-950/75 hover:border-amber-400/60 hover:text-amber-200 text-slate-300 inline-flex items-center gap-1 text-[11px] font-sans transition-colors cursor-pointer shrink-0 whitespace-nowrap tabular-nums"
+                    title={`Перейти к завершению процесса (${effEndYear} г.)`}
+                  >
+                    <ArrowDown className="w-3 h-3 text-amber-400 shrink-0" />
+                    <span className="hidden md:inline">К концу</span>
+                    <span className="font-mono">({effEndYear})</span>
+                  </button>
                 )}
               </div>
 
@@ -1937,168 +1855,6 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                   </div>
                 </div>
               )}
-
-              {/* Уровень 4: Однострочный футер связей/маркеров + нулевой по высоте hover-слой вторичных действий */}
-              <div className="relative pt-1.5 mt-0.5 border-t border-slate-800/60 flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400 min-w-0">
-                <div className="flex flex-nowrap items-center gap-x-2 min-w-0 flex-1 overflow-hidden whitespace-nowrap tabular-nums">
-                  {(ev.explicitLinks.length > 0 || hiddenLinksTotal > 0) && (
-                    <span className="inline-flex items-center gap-1 text-slate-300 shrink-0">
-                      <Link2 className="w-3 h-3 text-emerald-400 shrink-0" />
-                      <span>
-                        Связей: <strong className="text-emerald-300">{ev.explicitLinks.length}</strong>
-                      </span>
-                      {hiddenLinksTotal > 0 && (
-                        <span
-                          className="text-slate-400"
-                          title={`Скрытых связей в выключенных ветках: ${hiddenLinksTotal} (${hiddenBranchSummaries.map((b) => b.label).join(', ')})`}
-                        >
-                          (+{hiddenLinksTotal} скр.
-                          {onRevealBranches ? (
-                            <>
-                              {' — '}
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onRevealBranches(hiddenBranchSummaries.map((b) => b.branchId));
-                                }}
-                                title={`Раскрыть связанные ветки: ${hiddenBranchSummaries.map((b) => b.label).join(', ')}`}
-                                className="text-amber-300/95 hover:text-amber-200 underline decoration-amber-400/45 underline-offset-2 cursor-pointer"
-                              >
-                                раскрыть
-                              </button>
-                            </>
-                          ) : null}
-                          )
-                        </span>
-                      )}
-                    </span>
-                  )}
-
-                  {hasPrimaryExcerpt && (
-                    <span
-                      className="inline-flex items-center gap-1 text-amber-300/85 shrink-0"
-                      title="В карточке приведена цитата первоисточника"
-                    >
-                      <Quote className="w-3 h-3 shrink-0" />
-                      <span className="hidden 2xl:inline">Источник</span>
-                    </span>
-                  )}
-
-                  {hasHistoriographyDebate && (
-                    <span
-                      className="inline-flex items-center gap-1 text-sky-300/85 shrink-0"
-                      title="В карточке представлены позиции научных школ"
-                    >
-                      <Scale className="w-3 h-3 shrink-0" />
-                      <span className="hidden 2xl:inline">Дискуссии</span>
-                    </span>
-                  )}
-
-                  {linkedCampaignPack && onOpenCampaign && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenCampaign(linkedCampaignPack.id);
-                      }}
-                      className="inline-flex items-center gap-1 text-amber-300 hover:text-amber-200 underline decoration-amber-400/45 underline-offset-2 cursor-pointer shrink-0"
-                      title={`Открыть многоветвевую кампанию «${linkedCampaignPack.title}»`}
-                    >
-                      <Swords className="w-3 h-3 shrink-0" />
-                      <span>Кампания →</span>
-                    </button>
-                  )}
-
-                  {ev.subEvents && ev.subEvents.length > 0 && (
-                    <span className="hidden 2xl:inline text-slate-400 shrink-0">
-                      этапов: {ev.subEvents.length}
-                    </span>
-                  )}
-                </div>
-
-                {/* Вторичные действия поверх правой части футера (0px в потоке в покое — строка никогда не рвётся) */}
-                <div
-                  className={`hidden sm:flex items-center gap-1 absolute right-[78px] top-1/2 -translate-y-1/2 pl-3 pr-1 py-0.5 rounded-md bg-slate-900/95 border border-slate-800/80 shadow-md transition-opacity ${revealSecondaryActionsClass}`}
-                >
-                  {hasEndRowInStream && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onScrollToDomRow(`row-end-${ev.id}`, ev.id);
-                      }}
-                      className="px-1.5 py-0.5 rounded border border-slate-800 bg-slate-950/85 hover:border-amber-400/55 hover:text-amber-200 text-slate-300 inline-flex items-center gap-0.5 transition-colors cursor-pointer tabular-nums whitespace-nowrap"
-                      title={`Прокрутить ленту к точке завершения (${effEndYear} г.)`}
-                    >
-                      <ArrowDown className="w-3 h-3 text-amber-400 shrink-0" />
-                      <span>{effEndYear}</span>
-                    </button>
-                  )}
-
-                  {onShowInBands && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onShowInBands(ev.id);
-                      }}
-                      className="px-1.5 py-0.5 rounded border border-slate-800 bg-slate-950/85 hover:border-sky-400/55 hover:text-sky-200 text-slate-300 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
-                      title="Открыть «Карту полос» с подсветкой этого события"
-                    >
-                      <Layers className="w-3 h-3 text-sky-400 shrink-0" />
-                      <span>На полосах</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleFocusEvent(ev.id);
-                    }}
-                    className={`px-1.5 py-0.5 rounded border inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
-                      isFocusedTarget
-                        ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold'
-                        : 'bg-slate-950/85 border-slate-800 text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300'
-                    }`}
-                    title="Изолировать событие, его прямые связи и параллельные процессы"
-                  >
-                    <Crosshair className="w-3 h-3 shrink-0" />
-                    <span>{isFocusedTarget ? 'В фокусе' : 'Фокус'}</span>
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleFocusEvent(ev.id);
-                    }}
-                    aria-label={isFocusedTarget ? 'Снять фокус' : 'Фокус на связях'}
-                    className={`sm:hidden px-1.5 py-0.5 rounded border inline-flex items-center gap-1 transition-colors cursor-pointer ${
-                      isFocusedTarget
-                        ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold'
-                        : 'bg-slate-950/75 border-slate-800 text-slate-300'
-                    }`}
-                  >
-                    <Crosshair className="w-3 h-3 shrink-0" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      (onDirectOpenCardModal ?? onOpenCardModal)(ev.id);
-                    }}
-                    className="px-1 py-0.5 rounded text-amber-400/85 group-hover:text-amber-200 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
-                    title="Открыть полный паспорт события"
-                  >
-                    <span>Паспорт →</span>
-                  </button>
-                </div>
-              </div>
             </div>
           </div>
         )}
