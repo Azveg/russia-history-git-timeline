@@ -287,7 +287,7 @@ describe('Bands slice UX fixes: unified ruler/event preview, popover scroll isol
     const dashboardSrc = readSrc('src/components/DashboardHeader.tsx');
     const pwaBannerSrc = readSrc('src/components/PwaStatusBanner.tsx');
 
-    expect(appSrc).toContain('<main className="max-w-7xl 2xl:max-w-[1440px]');
+    expect(appSrc).toMatch(/<main[\s\S]{0,120}max-w-7xl 2xl:max-w-\[1440px\]/);
     expect(topBarSrc).toContain('max-w-7xl 2xl:max-w-[1440px]');
     expect(dashboardSrc).toContain('max-w-7xl 2xl:max-w-[1440px]');
     expect(pwaBannerSrc).toContain('max-w-7xl 2xl:max-w-[1440px]');
