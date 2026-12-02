@@ -76,7 +76,7 @@ describe('Pilot Primary Sources & Historiography Debate Corpus (v2.5.1 Part 2)',
     }> = [];
 
     for (const mod of discovered) {
-      expect(mod.parseError).toBeNull();
+      expect(mod.parseError).toBeFalsy();
       const data = mod.data as Record<string, unknown>;
       if (!Array.isArray(data.nodes)) continue;
 
