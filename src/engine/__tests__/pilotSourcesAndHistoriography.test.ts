@@ -7,7 +7,7 @@ import {
   getEnrichedEvents,
   resolveMacroEras,
   sanitizeTimelineNode,
-  searchCommandPalette,
+  searchCommandIndex,
 } from '../timelineEngine.ts';
 import type { BranchFile, RulerPeriod, SyncManifest, TimelineDataFile } from '../../types/timeline';
 
@@ -230,7 +230,8 @@ describe('Pilot Primary Sources & Historiography Debate Corpus (v2.5.1 Part 2)',
       campaignPacks: [],
       branches: [],
     });
-    const hits = searchCommandPalette('антинорманнистский', searchIndex);
+    const groups = searchCommandIndex(searchIndex, 'антинорманнистский');
+    const hits = groups.flatMap((g) => g.items);
     expect(hits.some((h) => h.targetId === '1113-povest-vremennykh-let')).toBe(true);
   });
 });

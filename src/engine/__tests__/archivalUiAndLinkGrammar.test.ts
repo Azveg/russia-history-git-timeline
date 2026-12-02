@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { getLinkVisualGrammar, LINK_GRAMMAR_LEGEND_ITEMS } from '../../utils/linkGrammar';
 import { formatCardToMarkdown } from '../../utils/markdownExport';
+import { parsePreciseDate } from '../timelineEngine.ts';
 import type { BranchDefinition, EnrichedEvent } from '../../types/timeline';
 
 const SRC_DIR = path.resolve(process.cwd(), 'src');
@@ -117,9 +118,9 @@ describe('Archival Dossier Presentation & Link Visual Grammar (v2.5.1 Part 3)', 
       seq: 1,
       activeFrom: 1861,
       activeTo: 1874,
-      startPrecision: { year: 1861, sortKey: 18610000, precision: 'year' },
-      activeStartPrecision: { year: 1861, sortKey: 18610000, precision: 'year' },
-      endPrecision: { year: 1874, sortKey: 18740000, precision: 'year' },
+      startPrecision: parsePreciseDate(undefined, 1861, false),
+      activeStartPrecision: parsePreciseDate(undefined, 1861, false),
+      endPrecision: parsePreciseDate(undefined, 1874, true),
       isAtomic: false,
       duration: 13,
       eraId: 'ERA_8',
@@ -139,8 +140,8 @@ describe('Archival Dossier Presentation & Link Visual Grammar (v2.5.1 Part 3)', 
       branch,
       parentBranch: null,
       era: null,
+      branches: [branch],
       allEventsById: new Map([[card.id, card]]),
-      branchesById: new Map([[branch.id, branch]]),
     });
 
     expect(md.content).toContain('## Голос источника');
