@@ -64,6 +64,7 @@ import {
 // Фасадный реэкспорт доменных модулей движка хронографа
 // ============================================================================
 export * from './calendar/jdnCalendar.ts';
+export * from './entities/entityRegistry.ts';
 export * from './nlp/personExtractor.ts';
 export * from './repository/timelineRepository.ts';
 export * from './layout/subLaneLayout.ts';

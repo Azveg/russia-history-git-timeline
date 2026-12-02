@@ -1,0 +1,749 @@
+{
+  "schemaVersion": "1.0.0",
+  "entityType": "places",
+  "updatedAt": "2026-12-02",
+  "entities": [
+    {
+      "id": "place-moscow",
+      "name": "Москва",
+      "wikidataId": "Q649",
+      "coordinates": [37.6173, 55.7558],
+      "macroRegion": "rus_center",
+      "aliases": ["Москва", "Московское княжество", "Московское царство", "Подмосковье"]
+    },
+    {
+      "id": "place-saint-petersburg",
+      "name": "Санкт-Петербург",
+      "wikidataId": "Q656",
+      "coordinates": [30.3351, 59.9343],
+      "macroRegion": "rus_north_west",
+      "aliases": ["Санкт-Петербург", "Петербург", "Петроград", "Ленинград", "СПб"],
+      "historicalNames": [
+        { "name": "Санкт-Петербург", "fromYear": 1703, "toYear": 1914 },
+        { "name": "Петроград", "fromYear": 1914, "toYear": 1924 },
+        { "name": "Ленинград", "fromYear": 1924, "toYear": 1991 },
+        { "name": "Санкт-Петербург", "fromYear": 1991 }
+      ]
+    },
+    {
+      "id": "place-kyiv",
+      "name": "Киев",
+      "wikidataId": "Q1899",
+      "coordinates": [30.5234, 50.4501],
+      "macroRegion": "rus_center",
+      "aliases": ["Киев", "Киевская Русь"]
+    },
+    {
+      "id": "place-veliky-novgorod",
+      "name": "Великий Новгород",
+      "wikidataId": "Q2235",
+      "coordinates": [31.2755, 58.5218],
+      "macroRegion": "rus_north_west",
+      "aliases": ["Великий Новгород", "Новгород", "Новгородская республика", "Новгородская земля"],
+      "historicalNames": [
+        { "name": "Новгород", "fromYear": 859, "toYear": 1999 },
+        { "name": "Великий Новгород", "fromYear": 1999 }
+      ]
+    },
+    {
+      "id": "place-pskov",
+      "name": "Псков",
+      "wikidataId": "Q2214",
+      "coordinates": [28.3496, 57.8136],
+      "macroRegion": "rus_north_west",
+      "aliases": ["Псков", "Псковская республика"]
+    },
+    {
+      "id": "place-staraya-ladoga",
+      "name": "Старая Ладога",
+      "wikidataId": "Q1025617",
+      "coordinates": [32.2994, 59.9986],
+      "macroRegion": "rus_north_west",
+      "aliases": ["Старая Ладога", "Ладога"]
+    },
+    {
+      "id": "place-vladimir",
+      "name": "Владимир",
+      "wikidataId": "Q2684",
+      "coordinates": [40.4066, 56.129],
+      "macroRegion": "rus_center",
+      "aliases": ["Владимир", "Владимир-на-Клязьме", "Владимиро-Суздальская Русь"]
+    },
+    {
+      "id": "place-suzdal",
+      "name": "Суздаль",
+      "wikidataId": "Q131917",
+      "coordinates": [40.4486, 56.4193],
+      "macroRegion": "rus_center",
+      "aliases": ["Суздаль", "Ростово-Суздальская земля"]
+    },
+    {
+      "id": "place-ryazan",
+      "name": "Рязань",
+      "wikidataId": "Q2746",
+      "coordinates": [39.7349, 54.6292],
+      "macroRegion": "rus_center",
+      "aliases": ["Рязань", "Переяславль-Рязанский", "Рязанское княжество"],
+      "historicalNames": [
+        { "name": "Переяславль-Рязанский", "fromYear": 1095, "toYear": 1778 },
+        { "name": "Рязань", "fromYear": 1778 }
+      ]
+    },
+    {
+      "id": "place-smolensk",
+      "name": "Смоленск",
+      "wikidataId": "Q2337",
+      "coordinates": [32.0401, 54.7818],
+      "macroRegion": "rus_center",
+      "aliases": ["Смоленск", "Смоленщина"]
+    },
+    {
+      "id": "place-tver",
+      "name": "Тверь",
+      "wikidataId": "Q2288",
+      "coordinates": [35.9176, 56.8587],
+      "macroRegion": "rus_center",
+      "aliases": ["Тверь", "Калинин", "Тверское княжество"],
+      "historicalNames": [
+        { "name": "Тверь", "fromYear": 1135, "toYear": 1931 },
+        { "name": "Калинин", "fromYear": 1931, "toYear": 1990 },
+        { "name": "Тверь", "fromYear": 1990 }
+      ]
+    },
+    {
+      "id": "place-yaroslavl",
+      "name": "Ярославль",
+      "wikidataId": "Q2423",
+      "coordinates": [39.8845, 57.6261],
+      "macroRegion": "rus_center",
+      "aliases": ["Ярославль"]
+    },
+    {
+      "id": "place-kolomna",
+      "name": "Коломна",
+      "wikidataId": "Q154728",
+      "coordinates": [38.7783, 55.0794],
+      "macroRegion": "rus_center",
+      "aliases": ["Коломна"]
+    },
+    {
+      "id": "place-tula",
+      "name": "Тула",
+      "wikidataId": "Q2770",
+      "coordinates": [37.6173, 54.1931],
+      "macroRegion": "rus_center",
+      "aliases": ["Тула", "Ясная Поляна"]
+    },
+    {
+      "id": "place-kaluga",
+      "name": "Калуга",
+      "wikidataId": "Q2837",
+      "coordinates": [36.2612, 54.5138],
+      "macroRegion": "rus_center",
+      "aliases": ["Калуга"]
+    },
+    {
+      "id": "place-kursk",
+      "name": "Курск",
+      "wikidataId": "Q3110",
+      "coordinates": [36.1874, 51.7373],
+      "macroRegion": "rus_center",
+      "aliases": ["Курск", "Курская дуга"]
+    },
+    {
+      "id": "place-oryol",
+      "name": "Орёл",
+      "wikidataId": "Q3118",
+      "coordinates": [36.0785, 52.9651],
+      "macroRegion": "rus_center",
+      "aliases": ["Орёл", "Орел"]
+    },
+    {
+      "id": "place-voronezh",
+      "name": "Воронеж",
+      "wikidataId": "Q3426",
+      "coordinates": [39.2003, 51.672],
+      "macroRegion": "rus_center",
+      "aliases": ["Воронеж"]
+    },
+    {
+      "id": "place-belgorod",
+      "name": "Белгород",
+      "wikidataId": "Q3323",
+      "coordinates": [36.5872, 50.5997],
+      "macroRegion": "rus_center",
+      "aliases": ["Белгород"]
+    },
+    {
+      "id": "place-kostroma",
+      "name": "Кострома",
+      "wikidataId": "Q2592",
+      "coordinates": [40.9269, 57.7679],
+      "macroRegion": "rus_center",
+      "aliases": ["Кострома"]
+    },
+    {
+      "id": "place-shakhmatovo",
+      "name": "Шахматово",
+      "wikidataId": "Q4521265",
+      "coordinates": [37.0469, 56.3081],
+      "macroRegion": "rus_center",
+      "aliases": ["Шахматово"]
+    },
+    {
+      "id": "place-boldino",
+      "name": "Болдино",
+      "wikidataId": "Q2028632",
+      "coordinates": [45.3028, 55.0028],
+      "macroRegion": "rus_volga_ural",
+      "aliases": ["Болдино", "Большое Болдино"]
+    },
+    {
+      "id": "place-kronstadt",
+      "name": "Кронштадт",
+      "wikidataId": "Q131280",
+      "coordinates": [29.7667, 59.9942],
+      "macroRegion": "rus_north_west",
+      "aliases": ["Кронштадт"]
+    },
+    {
+      "id": "place-peterhof",
+      "name": "Петергоф",
+      "wikidataId": "Q175658",
+      "coordinates": [29.9094, 59.8833],
+      "macroRegion": "rus_north_west",
+      "aliases": ["Петергоф", "Петродворец"],
+      "historicalNames": [
+        { "name": "Петергоф", "fromYear": 1705, "toYear": 1944 },
+        { "name": "Петродворец", "fromYear": 1944, "toYear": 1997 },
+        { "name": "Петергоф", "fromYear": 1997 }
+      ]
+    },
+    {
+      "id": "place-tsarskoye-selo",
+      "name": "Царское Село",
+      "wikidataId": "Q26894",
+      "coordinates": [30.3956, 59.7167],
+      "macroRegion": "rus_north_west",
+      "aliases": ["Царское Село", "Детское Село"],
+      "historicalNames": [
+        { "name": "Царское Село", "fromYear": 1710, "toYear": 1918 },
+        { "name": "Детское Село", "fromYear": 1918, "toYear": 1937 },
+        { "name": "Пушкин", "fromYear": 1937 }
+      ]
+    },
+    {
+      "id": "place-vyborg",
+      "name": "Выборг",
+      "wikidataId": "Q14657",
+      "coordinates": [28.7497, 60.7105],
+      "macroRegion": "rus_north_west",
+      "aliases": ["Выборг"]
+    },
+    {
+      "id": "place-arkhangelsk",
+      "name": "Архангельск",
+      "wikidataId": "Q1851",
+      "coordinates": [40.5433, 64.5401],
+      "macroRegion": "rus_north_west",
+      "aliases": ["Архангельск", "Поморье"]
+    },
+    {
+      "id": "place-narva",
+      "name": "Нарва",
+      "wikidataId": "Q102158",
+      "coordinates": [28.1903, 59.3772],
+      "macroRegion": "rus_north_west",
+      "aliases": ["Нарва"]
+    },
+    {
+      "id": "place-kaliningrad",
+      "name": "Калининград",
+      "wikidataId": "Q1829",
+      "coordinates": [20.4522, 54.7104],
+      "macroRegion": "rus_north_west",
+      "aliases": ["Калининград", "Кёнигсберг", "Кенигсберг"],
+      "historicalNames": [
+        { "name": "Кёнигсберг", "fromYear": 1255, "toYear": 1946 },
+        { "name": "Калининград", "fromYear": 1946 }
+      ]
+    },
+    {
+      "id": "place-sevastopol",
+      "name": "Севастополь",
+      "wikidataId": "Q7525",
+      "coordinates": [33.5254, 44.6166],
+      "macroRegion": "rus_south_caucasus",
+      "aliases": ["Севастополь"]
+    },
+    {
+      "id": "place-crimea",
+      "name": "Крым",
+      "wikidataId": "Q7835",
+      "coordinates": [34.1024, 44.9521],
+      "macroRegion": "rus_south_caucasus",
+      "aliases": ["Крым", "Таврида", "Крымский полуостров", "Крымское ханство"]
+    },
+    {
+      "id": "place-odessa",
+      "name": "Одесса",
+      "wikidataId": "Q1874",
+      "coordinates": [30.7233, 46.4825],
+      "macroRegion": "rus_south_caucasus",
+      "aliases": ["Одесса"]
+    },
+    {
+      "id": "place-poltava",
+      "name": "Полтава",
+      "wikidataId": "Q156747",
+      "coordinates": [34.5514, 49.5883],
+      "macroRegion": "rus_south_caucasus",
+      "aliases": ["Полтава"]
+    },
+    {
+      "id": "place-azov",
+      "name": "Азов",
+      "wikidataId": "Q102820",
+      "coordinates": [39.4231, 47.108],
+      "macroRegion": "rus_south_caucasus",
+      "aliases": ["Азов"]
+    },
+    {
+      "id": "place-rostov-on-don",
+      "name": "Ростов-на-Дону",
+      "wikidataId": "Q908",
+      "coordinates": [39.7015, 47.2357],
+      "macroRegion": "rus_south_caucasus",
+      "aliases": ["Ростов-на-Дону"]
+    },
+    {
+      "id": "place-taganrog",
+      "name": "Таганрог",
+      "wikidataId": "Q170513",
+      "coordinates": [38.9367, 47.2362],
+      "macroRegion": "rus_south_caucasus",
+      "aliases": ["Таганрог"]
+    },
+    {
+      "id": "place-veshenskaya",
+      "name": "Вёшенская",
+      "wikidataId": "Q1975304",
+      "coordinates": [41.7275, 49.6278],
+      "macroRegion": "rus_south_caucasus",
+      "aliases": ["Вёшенская", "Вешенская", "Станица Вёшенская"]
+    },
+    {
+      "id": "place-kharkiv",
+      "name": "Харьков",
+      "wikidataId": "Q42308",
+      "coordinates": [36.2304, 49.9935],
+      "macroRegion": "rus_south_caucasus",
+      "aliases": ["Харьков"]
+    },
+    {
+      "id": "place-chisinau",
+      "name": "Кишинёв",
+      "wikidataId": "Q21197",
+      "coordinates": [28.8638, 47.0105],
+      "macroRegion": "rus_south_caucasus",
+      "aliases": ["Кишинёв", "Кишинев", "Бессарабия"]
+    },
+    {
+      "id": "place-tbilisi",
+      "name": "Тбилиси",
+      "wikidataId": "Q994",
+      "coordinates": [44.8271, 41.7151],
+      "macroRegion": "rus_south_caucasus",
+      "aliases": ["Тбилиси", "Тифлис", "Грузия"],
+      "historicalNames": [
+        { "name": "Тифлис", "fromYear": 1801, "toYear": 1936 },
+        { "name": "Тбилиси", "fromYear": 1936 }
+      ]
+    },
+    {
+      "id": "place-baku",
+      "name": "Баку",
+      "wikidataId": "Q9248",
+      "coordinates": [49.8671, 40.4093],
+      "macroRegion": "rus_south_caucasus",
+      "aliases": ["Баку", "Азербайджан"]
+    },
+    {
+      "id": "place-caucasus",
+      "name": "Кавказ",
+      "wikidataId": "Q18869",
+      "coordinates": [44.0, 42.5],
+      "macroRegion": "rus_south_caucasus",
+      "aliases": ["Кавказ", "Закавказье", "Северный Кавказ"]
+    },
+    {
+      "id": "place-kazan",
+      "name": "Казань",
+      "wikidataId": "Q900",
+      "coordinates": [49.1064, 55.7961],
+      "macroRegion": "rus_volga_ural",
+      "aliases": ["Казань", "Казанское ханство"]
+    },
+    {
+      "id": "place-astrakhan",
+      "name": "Астрахань",
+      "wikidataId": "Q3927",
+      "coordinates": [48.0336, 46.3497],
+      "macroRegion": "rus_volga_ural",
+      "aliases": ["Астрахань", "Астраханское ханство"]
+    },
+    {
+      "id": "place-volgograd",
+      "name": "Волгоград",
+      "wikidataId": "Q914",
+      "coordinates": [44.5133, 48.708],
+      "macroRegion": "rus_volga_ural",
+      "aliases": ["Волгоград", "Сталинград", "Царицын"],
+      "historicalNames": [
+        { "name": "Царицын", "fromYear": 1589, "toYear": 1925 },
+        { "name": "Сталинград", "fromYear": 1925, "toYear": 1961 },
+        { "name": "Волгоград", "fromYear": 1961 }
+      ]
+    },
+    {
+      "id": "place-nizhny-novgorod",
+      "name": "Нижний Новгород",
+      "wikidataId": "Q891",
+      "coordinates": [44.0059, 56.2965],
+      "macroRegion": "rus_volga_ural",
+      "aliases": ["Нижний Новгород", "Горький"],
+      "historicalNames": [
+        { "name": "Нижний Новгород", "fromYear": 1221, "toYear": 1932 },
+        { "name": "Горький", "fromYear": 1932, "toYear": 1990 },
+        { "name": "Нижний Новгород", "fromYear": 1990 }
+      ]
+    },
+    {
+      "id": "place-samara",
+      "name": "Самара",
+      "wikidataId": "Q894",
+      "coordinates": [50.1002, 53.1959],
+      "macroRegion": "rus_volga_ural",
+      "aliases": ["Самара", "Куйбышев"],
+      "historicalNames": [
+        { "name": "Самара", "fromYear": 1586, "toYear": 1935 },
+        { "name": "Куйбышев", "fromYear": 1935, "toYear": 1991 },
+        { "name": "Самара", "fromYear": 1991 }
+      ]
+    },
+    {
+      "id": "place-saratov",
+      "name": "Саратов",
+      "wikidataId": "Q5332",
+      "coordinates": [46.0343, 51.5336],
+      "macroRegion": "rus_volga_ural",
+      "aliases": ["Саратов"]
+    },
+    {
+      "id": "place-ulyanovsk",
+      "name": "Ульяновск",
+      "wikidataId": "Q5627",
+      "coordinates": [48.3866, 54.3142],
+      "macroRegion": "rus_volga_ural",
+      "aliases": ["Ульяновск", "Симбирск"],
+      "historicalNames": [
+        { "name": "Симбирск", "fromYear": 1648, "toYear": 1924 },
+        { "name": "Ульяновск", "fromYear": 1924 }
+      ]
+    },
+    {
+      "id": "place-yekaterinburg",
+      "name": "Екатеринбург",
+      "wikidataId": "Q887",
+      "coordinates": [60.6057, 56.8389],
+      "macroRegion": "rus_volga_ural",
+      "aliases": ["Екатеринбург", "Свердловск"],
+      "historicalNames": [
+        { "name": "Екатеринбург", "fromYear": 1723, "toYear": 1924 },
+        { "name": "Свердловск", "fromYear": 1924, "toYear": 1991 },
+        { "name": "Екатеринбург", "fromYear": 1991 }
+      ]
+    },
+    {
+      "id": "place-perm",
+      "name": "Пермь",
+      "wikidataId": "Q915",
+      "coordinates": [56.2294, 58.0105],
+      "macroRegion": "rus_volga_ural",
+      "aliases": ["Пермь", "Молотов"],
+      "historicalNames": [
+        { "name": "Пермь", "fromYear": 1723, "toYear": 1940 },
+        { "name": "Молотов", "fromYear": 1940, "toYear": 1957 },
+        { "name": "Пермь", "fromYear": 1957 }
+      ]
+    },
+    {
+      "id": "place-kirov",
+      "name": "Киров",
+      "wikidataId": "Q5387",
+      "coordinates": [49.668, 58.6036],
+      "macroRegion": "rus_volga_ural",
+      "aliases": ["Киров", "Вятка", "Хлынов"],
+      "historicalNames": [
+        { "name": "Хлынов", "fromYear": 1374, "toYear": 1780 },
+        { "name": "Вятка", "fromYear": 1780, "toYear": 1934 },
+        { "name": "Киров", "fromYear": 1934 }
+      ]
+    },
+    {
+      "id": "place-orenburg",
+      "name": "Оренбург",
+      "wikidataId": "Q5337",
+      "coordinates": [55.097, 51.7682],
+      "macroRegion": "rus_volga_ural",
+      "aliases": ["Оренбург", "Чкалов"],
+      "historicalNames": [
+        { "name": "Оренбург", "fromYear": 1743, "toYear": 1938 },
+        { "name": "Чкалов", "fromYear": 1938, "toYear": 1957 },
+        { "name": "Оренбург", "fromYear": 1957 }
+      ]
+    },
+    {
+      "id": "place-tashkent",
+      "name": "Ташкент",
+      "wikidataId": "Q269",
+      "coordinates": [69.2401, 41.2995],
+      "macroRegion": "rus_volga_ural",
+      "aliases": ["Ташкент", "Туркестан", "Центральная Азия", "Средняя Азия"]
+    },
+    {
+      "id": "place-bukhara",
+      "name": "Бухара",
+      "wikidataId": "Q5764",
+      "coordinates": [64.4556, 39.7681],
+      "macroRegion": "rus_volga_ural",
+      "aliases": ["Бухара", "Бухарский эмират"]
+    },
+    {
+      "id": "place-tobolsk",
+      "name": "Тобольск",
+      "wikidataId": "Q196682",
+      "coordinates": [68.2544, 58.1981],
+      "macroRegion": "rus_siberia_fareast",
+      "aliases": ["Тобольск"]
+    },
+    {
+      "id": "place-irkutsk",
+      "name": "Иркутск",
+      "wikidataId": "Q6576",
+      "coordinates": [104.2806, 52.2869],
+      "macroRegion": "rus_siberia_fareast",
+      "aliases": ["Иркутск"]
+    },
+    {
+      "id": "place-novosibirsk",
+      "name": "Новосибирск",
+      "wikidataId": "Q883",
+      "coordinates": [82.9346, 55.0084],
+      "macroRegion": "rus_siberia_fareast",
+      "aliases": ["Новосибирск", "Новониколаевск"],
+      "historicalNames": [
+        { "name": "Новониколаевск", "fromYear": 1893, "toYear": 1926 },
+        { "name": "Новосибирск", "fromYear": 1926 }
+      ]
+    },
+    {
+      "id": "place-vladivostok",
+      "name": "Владивосток",
+      "wikidataId": "Q959",
+      "coordinates": [131.8855, 43.1155],
+      "macroRegion": "rus_siberia_fareast",
+      "aliases": ["Владивосток"]
+    },
+    {
+      "id": "place-port-arthur",
+      "name": "Порт-Артур",
+      "wikidataId": "Q217634",
+      "coordinates": [121.2622, 38.8056],
+      "macroRegion": "rus_siberia_fareast",
+      "aliases": ["Порт-Артур", "Люйшунь"],
+      "historicalNames": [
+        { "name": "Порт-Артур", "fromYear": 1860, "toYear": 1955 },
+        { "name": "Люйшунь", "fromYear": 1955 }
+      ]
+    },
+    {
+      "id": "place-paris",
+      "name": "Париж",
+      "wikidataId": "Q90",
+      "coordinates": [2.3522, 48.8566],
+      "macroRegion": "europe",
+      "aliases": ["Париж", "Франция", "Версаль"]
+    },
+    {
+      "id": "place-london",
+      "name": "Лондон",
+      "wikidataId": "Q84",
+      "coordinates": [-0.1276, 51.5072],
+      "macroRegion": "europe",
+      "aliases": ["Лондон", "Англия", "Великобритания"]
+    },
+    {
+      "id": "place-berlin",
+      "name": "Берлин",
+      "wikidataId": "Q64",
+      "coordinates": [13.405, 52.52],
+      "macroRegion": "europe",
+      "aliases": ["Берлин", "Пруссия", "Германия", "Потсдам"]
+    },
+    {
+      "id": "place-vienna",
+      "name": "Вена",
+      "wikidataId": "Q1741",
+      "coordinates": [16.3738, 48.2082],
+      "macroRegion": "europe",
+      "aliases": ["Вена", "Австрия", "Австро-Венгрия"]
+    },
+    {
+      "id": "place-rome",
+      "name": "Рим",
+      "wikidataId": "Q220",
+      "coordinates": [12.4964, 41.9028],
+      "macroRegion": "europe",
+      "aliases": ["Рим", "Италия"]
+    },
+    {
+      "id": "place-venice",
+      "name": "Венеция",
+      "wikidataId": "Q641",
+      "coordinates": [12.3155, 45.4408],
+      "macroRegion": "europe",
+      "aliases": ["Венеция"]
+    },
+    {
+      "id": "place-bologna",
+      "name": "Болонья",
+      "wikidataId": "Q1891",
+      "coordinates": [11.3426, 44.4949],
+      "macroRegion": "europe",
+      "aliases": ["Болонья"]
+    },
+    {
+      "id": "place-warsaw",
+      "name": "Варшава",
+      "wikidataId": "Q270",
+      "coordinates": [21.0122, 52.2297],
+      "macroRegion": "europe",
+      "aliases": ["Варшава", "Польша", "Речь Посполитая"]
+    },
+    {
+      "id": "place-prague",
+      "name": "Прага",
+      "wikidataId": "Q1085",
+      "coordinates": [14.4378, 50.0755],
+      "macroRegion": "europe",
+      "aliases": ["Прага", "Чехия", "Чехословакия"]
+    },
+    {
+      "id": "place-stockholm",
+      "name": "Стокгольм",
+      "wikidataId": "Q1754",
+      "coordinates": [18.0686, 59.3293],
+      "macroRegion": "europe",
+      "aliases": ["Стокгольм", "Швеция"]
+    },
+    {
+      "id": "place-budapest",
+      "name": "Будапешт",
+      "wikidataId": "Q1781",
+      "coordinates": [19.0402, 47.4979],
+      "macroRegion": "europe",
+      "aliases": ["Будапешт", "Венгрия"]
+    },
+    {
+      "id": "place-amsterdam",
+      "name": "Амстердам",
+      "wikidataId": "Q727",
+      "coordinates": [4.9041, 52.3676],
+      "macroRegion": "europe",
+      "aliases": ["Амстердам", "Нидерланды", "Голландия"]
+    },
+    {
+      "id": "place-istanbul",
+      "name": "Стамбул",
+      "wikidataId": "Q406",
+      "coordinates": [28.9784, 41.0082],
+      "macroRegion": "middle_east_africa",
+      "aliases": ["Стамбул", "Константинополь", "Царьград", "Византия", "Османская империя"],
+      "historicalNames": [
+        { "name": "Константинополь", "fromYear": 330, "toYear": 1453 },
+        { "name": "Царьград", "fromYear": 862, "toYear": 1453 },
+        { "name": "Константинополь", "fromYear": 1453, "toYear": 1930 },
+        { "name": "Стамбул", "fromYear": 1930 }
+      ]
+    },
+    {
+      "id": "place-tehran",
+      "name": "Тегеран",
+      "wikidataId": "Q3616",
+      "coordinates": [51.389, 35.6892],
+      "macroRegion": "middle_east_africa",
+      "aliases": ["Тегеран", "Иран", "Персия"]
+    },
+    {
+      "id": "place-kabul",
+      "name": "Кабул",
+      "wikidataId": "Q5838",
+      "coordinates": [69.2075, 34.5553],
+      "macroRegion": "middle_east_africa",
+      "aliases": ["Кабул", "Афганистан"]
+    },
+    {
+      "id": "place-beijing",
+      "name": "Пекин",
+      "wikidataId": "Q956",
+      "coordinates": [116.4074, 39.9042],
+      "macroRegion": "asia_east",
+      "aliases": ["Пекин", "Китай"]
+    },
+    {
+      "id": "place-tokyo",
+      "name": "Токио",
+      "wikidataId": "Q1490",
+      "coordinates": [139.6917, 35.6895],
+      "macroRegion": "asia_east",
+      "aliases": ["Токио", "Эдо", "Япония"],
+      "historicalNames": [
+        { "name": "Эдо", "fromYear": 1603, "toYear": 1868 },
+        { "name": "Токио", "fromYear": 1868 }
+      ]
+    },
+    {
+      "id": "place-delhi",
+      "name": "Дели",
+      "wikidataId": "Q1353",
+      "coordinates": [77.209, 28.6139],
+      "macroRegion": "asia_east",
+      "aliases": ["Дели", "Индия"]
+    },
+    {
+      "id": "place-washington",
+      "name": "Вашингтон",
+      "wikidataId": "Q61",
+      "coordinates": [-77.0369, 38.9072],
+      "macroRegion": "americas_global",
+      "aliases": ["Вашингтон", "США"]
+    },
+    {
+      "id": "place-new-york",
+      "name": "Нью-Йорк",
+      "wikidataId": "Q60",
+      "coordinates": [-74.006, 40.7128],
+      "macroRegion": "americas_global",
+      "aliases": ["Нью-Йорк"]
+    },
+    {
+      "id": "place-havana",
+      "name": "Гавана",
+      "wikidataId": "Q1563",
+      "coordinates": [-82.3666, 23.1136],
+      "macroRegion": "americas_global",
+      "aliases": ["Гавана", "Куба"]
+    }
+  ]
+}

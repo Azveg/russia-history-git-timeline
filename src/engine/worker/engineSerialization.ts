@@ -4,6 +4,8 @@ import type {
   EnrichedEvent,
   ExplicitLinkInfo,
   PersonDossier,
+  PersonEntityLifeYears,
+  PersonParticipationRole,
   PreciseDateParts,
   RetrospectiveLinkInfo,
   RulerPeriod,
@@ -67,6 +69,11 @@ export interface SerializablePersonDossier {
   rulerIds: string[];
   yearRange: { min: number; max: number };
   branchCounts: Record<string, number>;
+  entityId?: string;
+  wikidataId?: string;
+  lifeYears?: PersonEntityLifeYears;
+  roles?: PersonParticipationRole[];
+  description?: string;
 }
 
 export interface SerializablePersonDossierIndex {
@@ -305,6 +312,11 @@ export function serializePersonDossierIndex(index: {
       rulerIds: d.rulers.map((r) => r.id),
       yearRange: d.yearRange,
       branchCounts: d.branchCounts,
+      ...(d.entityId ? { entityId: d.entityId } : {}),
+      ...(d.wikidataId ? { wikidataId: d.wikidataId } : {}),
+      ...(d.lifeYears ? { lifeYears: d.lifeYears } : {}),
+      ...(d.roles && d.roles.length > 0 ? { roles: d.roles } : {}),
+      ...(d.description ? { description: d.description } : {}),
     });
   });
 
@@ -342,6 +354,11 @@ export function rehydratePersonDossierIndex(
       rulers: resolvedRulers,
       yearRange: dto.yearRange,
       branchCounts: dto.branchCounts,
+      ...(dto.entityId ? { entityId: dto.entityId } : {}),
+      ...(dto.wikidataId ? { wikidataId: dto.wikidataId } : {}),
+      ...(dto.lifeYears ? { lifeYears: dto.lifeYears } : {}),
+      ...(dto.roles && dto.roles.length > 0 ? { roles: dto.roles } : {}),
+      ...(dto.description ? { description: dto.description } : {}),
     });
   }
 

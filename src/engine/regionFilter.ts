@@ -1,4 +1,9 @@
-import type { EnrichedEvent, MacroRegionId } from '../types/timeline';
+import type { EnrichedEvent, MacroRegionId, PlaceEntityRecord } from '../types/timeline';
+import {
+  resolvePlaceById,
+  resolvePlaceEntitiesFromRegionText,
+  type CompiledPlaceRegistry,
+} from './entities/entityRegistry.ts';
 
 export interface MacroRegionOption {
   id: MacroRegionId;
@@ -73,31 +78,74 @@ const regionPatterns = REGION_MATCHERS.map(({ id, pattern }) => ({
   pattern: new RegExp(`(?:^|[^\\p{L}\\p{M}])(?:${pattern.source})`, pattern.flags),
 }));
 
-export function classifyEventMacroRegions(
-  ev: Pick<EnrichedEvent, 'region' | 'task'>,
-): Array<Exclude<MacroRegionId, 'all'>> {
-  const raw = (ev.region || '').normalize('NFC').trim();
-  const matched: Array<Exclude<MacroRegionId, 'all'>> = [];
+export function resolveEventPlaces(
+  ev: Pick<EnrichedEvent, 'region'> & { placeIds?: string[] },
+  registry?: CompiledPlaceRegistry | null,
+): PlaceEntityRecord[] {
+  const result: PlaceEntityRecord[] = [];
+  const seen = new Set<string>();
 
-  for (const { id, pattern } of regionPatterns) {
-    if (pattern.test(raw)) {
-      matched.push(id);
+  if (Array.isArray(ev.placeIds)) {
+    for (const placeId of ev.placeIds) {
+      const place = resolvePlaceById(placeId, registry);
+      if (place && !seen.has(place.id)) {
+        seen.add(place.id);
+        result.push(place);
+      }
     }
   }
 
-  return matched.length > 0 ? matched : ['unknown'];
+  const raw = (ev.region || '').normalize('NFC').trim();
+  if (raw) {
+    const matched = resolvePlaceEntitiesFromRegionText(raw, registry);
+    for (const place of matched) {
+      if (!seen.has(place.id)) {
+        seen.add(place.id);
+        result.push(place);
+      }
+    }
+  }
+
+  return result;
+}
+
+export function classifyEventMacroRegions(
+  ev: Pick<EnrichedEvent, 'region' | 'task'> & { placeIds?: string[] },
+  registry?: CompiledPlaceRegistry | null,
+): Array<Exclude<MacroRegionId, 'all'>> {
+  const raw = (ev.region || '').normalize('NFC').trim();
+  const matchedSet = new Set<Exclude<MacroRegionId, 'all'>>();
+
+  // 1. Канонический реестр топонимов (places.json: placeIds + исторические названия/синонимы)
+  const resolvedPlaces = resolveEventPlaces(ev, registry);
+  for (const place of resolvedPlaces) {
+    matchedSet.add(place.macroRegion);
+  }
+
+  // 2. Обратно совместимый резервный слой по макрогеографическим маркерам
+  if (raw) {
+    for (const { id, pattern } of regionPatterns) {
+      if (pattern.test(raw)) {
+        matchedSet.add(id);
+      }
+    }
+  }
+
+  return matchedSet.size > 0 ? Array.from(matchedSet) : ['unknown'];
 }
 
 export function doesEventMatchMacroRegion(
-  ev: Pick<EnrichedEvent, 'region' | 'task'>,
+  ev: Pick<EnrichedEvent, 'region' | 'task'> & { placeIds?: string[] },
   selectedRegion: MacroRegionId | undefined,
+  registry?: CompiledPlaceRegistry | null,
 ): boolean {
   if (!selectedRegion || selectedRegion === 'all') return true;
-  return classifyEventMacroRegions(ev).includes(selectedRegion);
+  return classifyEventMacroRegions(ev, registry).includes(selectedRegion);
 }
 
 export function computeMacroRegionCounts(
-  events: Array<Pick<EnrichedEvent, 'region' | 'task'>>,
+  events: Array<Pick<EnrichedEvent, 'region' | 'task'> & { placeIds?: string[] }>,
+  registry?: CompiledPlaceRegistry | null,
 ): Record<MacroRegionId, number> {
   const counts: Record<MacroRegionId, number> = {
     all: events.length,
@@ -114,7 +162,7 @@ export function computeMacroRegionCounts(
   };
 
   for (const ev of events) {
-    const regions = classifyEventMacroRegions(ev);
+    const regions = classifyEventMacroRegions(ev, registry);
     for (const r of regions) {
       counts[r] += 1;
     }

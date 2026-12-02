@@ -18,7 +18,15 @@ export function discoverTimelineModules(publicDir, mountedFiles = []) {
         walk(fullPath);
       } else if (entry.isFile() && entry.name.endsWith('.json')) {
         const relFromPublic = path.relative(publicDir, fullPath).split(path.sep).join('/');
-        if (relFromPublic === 'data/sync.manifest.json' || relFromPublic === 'data/modules.index.json') continue;
+        if (
+          relFromPublic === 'data/sync.manifest.json' ||
+          relFromPublic === 'data/modules.index.json' ||
+          relFromPublic === 'data/timeline.prebuilt.json' ||
+          relFromPublic.startsWith('data/entities/') ||
+          relFromPublic.startsWith('data/geo/')
+        ) {
+          continue;
+        }
 
         const raw = fs.readFileSync(fullPath, 'utf8');
         let data = null;

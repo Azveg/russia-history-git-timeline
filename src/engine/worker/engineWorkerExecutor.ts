@@ -15,6 +15,7 @@ import {
   extractRulersFromStore,
   filterEventsForAnalyticsScope,
   getEnrichedEvents,
+  registerEntityRegistries,
   resolveMacroEras,
 } from '../timelineEngine.ts';
 import {
@@ -130,7 +131,12 @@ export function createEngineWorkerExecutor() {
       computePersonIndex,
       computeSearchIndex,
       prebuiltSnapshot = null,
+      entityRegistries,
     } = payload;
+
+    if (entityRegistries !== undefined) {
+      registerEntityRegistries(entityRegistries);
+    }
 
     const branches = extractBranchesFromStore(manifest, filesMap);
     const rulersMeta = manifest.mountedFiles.find(
@@ -211,7 +217,12 @@ export function createEngineWorkerExecutor() {
       computeSearchIndex,
       fallbackManifest,
       fallbackFilesMap,
+      entityRegistries,
     } = payload;
+
+    if (entityRegistries !== undefined) {
+      registerEntityRegistries(entityRegistries);
+    }
 
     let session = cachedSession && cachedSession.revisionKey === revisionKey ? cachedSession : null;
     if (!session) {
@@ -227,6 +238,7 @@ export function createEngineWorkerExecutor() {
         computePersonIndex: false,
         computeSearchIndex: false,
         prebuiltSnapshot: null,
+        entityRegistries,
       });
       session = cachedSession!;
     }

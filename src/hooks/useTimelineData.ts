@@ -1,6 +1,8 @@
 import { parseBranchSelection } from '../engine/layout/branchSelection';
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
+import { registerEntityRegistries } from '../engine/entities/entityRegistry';
 import {
+  fetchEntityRegistries,
   fetchTimelinePrebuiltSnapshot,
   fetchTimelineRepository,
   hydrateRemainingTimelineModules,
@@ -8,7 +10,12 @@ import {
   type TimelineRepositorySnapshot,
 } from '../engine/repository/timelineRepository';
 import type { TimelinePrebuiltSnapshot } from '../engine/worker/engineSerialization';
-import type { CampaignPackRegistryEntry, SyncManifest, TimelineDataFile } from '../types/timeline';
+import type {
+  CampaignPackRegistryEntry,
+  EntityRegistriesBundle,
+  SyncManifest,
+  TimelineDataFile,
+} from '../types/timeline';
 
 const EMPTY_FILES: Record<string, TimelineDataFile> = {};
 const EMPTY_CAMPAIGN_PACKS: CampaignPackRegistryEntry[] = [];
@@ -32,6 +39,7 @@ export interface UseTimelineDataResult {
   isRetrying: boolean;
   partialLoadWarning: string | null;
   prebuiltSnapshot: TimelinePrebuiltSnapshot | null;
+  entityRegistries: EntityRegistriesBundle | null;
   reloadRepository: () => Promise<void>;
   ensureAllModulesLoaded: (options?: { priority?: boolean }) => Promise<void>;
   loadCampaignPack: (campaignId: string) => Promise<boolean>;
@@ -47,7 +55,9 @@ export function useTimelineData({ initialParams }: UseTimelineDataOptions): UseT
   const [isRetrying, setIsRetrying] = useState(false);
   const [loadingCampaignId, setLoadingCampaignId] = useState<string | null>(null);
   const [prebuiltSnapshot, setPrebuiltSnapshot] = useState<TimelinePrebuiltSnapshot | null>(null);
+  const [entityRegistries, setEntityRegistries] = useState<EntityRegistriesBundle | null>(null);
   const requestedPrebuiltHashRef = useRef<string | null>(null);
+  const requestedEntitiesKeyRef = useRef<string | null>(null);
 
   const ensureAllModulesLoaded = useCallback(async (options?: { priority?: boolean }) => {
     try {
@@ -173,6 +183,35 @@ export function useTimelineData({ initialParams }: UseTimelineDataOptions): UseT
     };
   }, [snapshot?.buildDataHash, snapshot?.prebuiltPath]);
 
+  // Фоновая загрузка канонических справочников персон и топонимов (persons.json / places.json)
+  useEffect(() => {
+    const isTestEnv =
+      typeof import.meta !== 'undefined' &&
+      (import.meta as { env?: { MODE?: string } }).env?.MODE === 'test';
+    if (isTestEnv || !snapshot) return;
+
+    const entitiesKey = `${snapshot.buildDataHash ?? 'dev'}:${snapshot.entityRegistryPaths?.persons ?? ''}:${snapshot.entityRegistryPaths?.places ?? ''}`;
+    if (requestedEntitiesKeyRef.current === entitiesKey) return;
+    requestedEntitiesKeyRef.current = entitiesKey;
+
+    let cancelled = false;
+    void fetchEntityRegistries({
+      buildDataHash: snapshot.buildDataHash,
+      entityRegistryPaths: snapshot.entityRegistryPaths,
+    }).then((loaded) => {
+      if (!cancelled && loaded) {
+        registerEntityRegistries(loaded);
+        startTransition(() => {
+          setEntityRegistries(loaded);
+        });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [snapshot]);
+
   const reloadRepository = useCallback(async () => {
     const currentSnapshot = snapshotRef.current;
     if (!currentSnapshot) {
@@ -217,6 +256,7 @@ export function useTimelineData({ initialParams }: UseTimelineDataOptions): UseT
       ? 'Часть исторических данных недоступна. Поиск и аналитика могут показывать неполные результаты.'
       : null,
     prebuiltSnapshot,
+    entityRegistries,
     reloadRepository,
     ensureAllModulesLoaded,
     loadCampaignPack,

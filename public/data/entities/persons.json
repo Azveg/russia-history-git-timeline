@@ -1,0 +1,1017 @@
+{
+  "schemaVersion": "1.0.0",
+  "entityType": "persons",
+  "updatedAt": "2026-12-02",
+  "entities": [
+    {
+      "id": "person-rurik",
+      "canonicalKey": "medieval:рюрик",
+      "displayName": "Рюрик",
+      "aliases": ["Рюрик", "Князь Рюрик"],
+      "wikidataId": "Q180071",
+      "lifeYears": { "birth": 830, "death": 879, "circa": true },
+      "roles": ["ruler"],
+      "description": "Летописный основатель древнерусской княжеской династии Рюриковичей."
+    },
+    {
+      "id": "person-oleg-veshchiy",
+      "canonicalKey": "medieval:олег вещий",
+      "displayName": "Олег Вещий",
+      "aliases": ["Олег Вещий", "Князь Олег", "Вещий Олег"],
+      "wikidataId": "Q186049",
+      "lifeYears": { "death": 912, "circa": true },
+      "roles": ["ruler", "military"],
+      "description": "Князь новгородский и киевский, объединивший Новгород и Киев."
+    },
+    {
+      "id": "person-igor-rurikovich",
+      "canonicalKey": "medieval:игорь рюрикович",
+      "displayName": "Игорь Рюрикович",
+      "aliases": ["Игорь Рюрикович", "Князь Игорь", "Игорь Старый"],
+      "wikidataId": "Q190441",
+      "lifeYears": { "birth": 878, "death": 945, "circa": true },
+      "roles": ["ruler", "military"],
+      "description": "Великий князь киевский, совершивший походы на Византию."
+    },
+    {
+      "id": "person-olga-kievskaya",
+      "canonicalKey": "medieval:ольга киевская",
+      "displayName": "Княгиня Ольга",
+      "aliases": ["Княгиня Ольга", "Ольга Киевская", "Ольга Святая"],
+      "wikidataId": "Q208106",
+      "lifeYears": { "birth": 890, "death": 969, "circa": true },
+      "roles": ["ruler", "diplomat"],
+      "description": "Правительница Древней Руси, проведшая налоговую реформу погостов и уроков."
+    },
+    {
+      "id": "person-svyatoslav-igorevich",
+      "canonicalKey": "medieval:святослав игоревич",
+      "displayName": "Святослав Игоревич",
+      "aliases": ["Святослав Игоревич", "Князь Святослав", "Святослав I"],
+      "wikidataId": "Q189166",
+      "lifeYears": { "birth": 942, "death": 972, "circa": true },
+      "roles": ["ruler", "military"],
+      "description": "Великий князь киевский, полководец, разгромивший Хазарский каганат."
+    },
+    {
+      "id": "person-vladimir-svyatoslavich",
+      "canonicalKey": "medieval:владимир святославич",
+      "displayName": "Владимир Святославич",
+      "aliases": ["Владимир Святославич", "Владимир I", "Владимир Святой", "Владимир Красное Солнышко"],
+      "wikidataId": "Q14974",
+      "lifeYears": { "birth": 960, "death": 1015, "circa": true },
+      "roles": ["ruler"],
+      "description": "Великий князь киевский, осуществивший Крещение Руси в 988 году."
+    },
+    {
+      "id": "person-yaroslav-mudry",
+      "canonicalKey": "medieval:ярослав мудрый",
+      "displayName": "Ярослав Мудрый",
+      "aliases": ["Ярослав Мудрый", "Ярослав Владимирович", "Князь Ярослав Мудрый"],
+      "wikidataId": "Q188943",
+      "lifeYears": { "birth": 978, "death": 1054, "circa": true },
+      "roles": ["ruler", "statesman"],
+      "description": "Великий князь киевский, создатель Русской Правды и Софийского собора."
+    },
+    {
+      "id": "person-vladimir-monomakh",
+      "canonicalKey": "medieval:владимир мономах",
+      "displayName": "Владимир Мономах",
+      "aliases": ["Владимир Мономах", "Владимир Всеволодович Мономах", "Князь Владимир Мономах"],
+      "wikidataId": "Q190364",
+      "lifeYears": { "birth": 1053, "death": 1125 },
+      "roles": ["ruler", "military", "writer"],
+      "description": "Великий князь киевский, автор «Поучения» и организатор походов против половцев."
+    },
+    {
+      "id": "person-nestor-letopisets",
+      "canonicalKey": "person:нестор летописец",
+      "displayName": "Нестор Летописец",
+      "aliases": ["Нестор Летописец", "Нестор", "Преподобный Нестор Летописец"],
+      "wikidataId": "Q192900",
+      "lifeYears": { "birth": 1056, "death": 1114, "circa": true },
+      "roles": ["writer", "cleric"],
+      "description": "Монах Киево-Печерского монастыря, традиционный автор «Повести временных лет»."
+    },
+    {
+      "id": "person-yuri-dolgoruky",
+      "canonicalKey": "medieval:юрий долгорукий",
+      "displayName": "Юрий Долгорукий",
+      "aliases": ["Юрий Долгорукий", "Юрий Владимирович Долгорукий", "Князь Юрий Долгорукий"],
+      "wikidataId": "Q217408",
+      "lifeYears": { "birth": 1090, "death": 1157, "circa": true },
+      "roles": ["ruler", "statesman"],
+      "description": "Князь ростово-суздальский и великий князь киевский, традиционный основатель Москвы."
+    },
+    {
+      "id": "person-andrey-bogolyubsky",
+      "canonicalKey": "medieval:андрей боголюбский",
+      "displayName": "Андрей Боголюбский",
+      "aliases": ["Андрей Боголюбский", "Андрей Юрьевич Боголюбский", "Князь Андрей Боголюбский"],
+      "wikidataId": "Q217415",
+      "lifeYears": { "birth": 1111, "death": 1174, "circa": true },
+      "roles": ["ruler", "statesman"],
+      "description": "Великий князь владимирский, перенёсший политический центр Руси во Владимир."
+    },
+    {
+      "id": "person-alexander-nevsky",
+      "canonicalKey": "medieval:александр невский",
+      "displayName": "Александр Невский",
+      "aliases": ["Александр Невский", "Александр Ярославич Невский", "Князь Александр Невский"],
+      "wikidataId": "Q174044",
+      "lifeYears": { "birth": 1221, "death": 1263 },
+      "roles": ["ruler", "military", "diplomat"],
+      "description": "Князь новгородский и великий князь владимирский, полководец Невской битвы и Ледового побоища."
+    },
+    {
+      "id": "person-ivan-kalita",
+      "canonicalKey": "medieval:иван калита",
+      "displayName": "Иван Калита",
+      "aliases": ["Иван Калита", "Иван I Калита", "Иван Данилович Калита"],
+      "wikidataId": "Q202330",
+      "lifeYears": { "birth": 1288, "death": 1340, "circa": true },
+      "roles": ["ruler", "statesman"],
+      "description": "Князь московский и великий князь владимирский, заложивший основы возвышения Москвы."
+    },
+    {
+      "id": "person-sergiy-radonezhsky",
+      "canonicalKey": "person:радонежский|с",
+      "displayName": "Сергий Радонежский",
+      "aliases": ["Сергий Радонежский", "Преподобный Сергий Радонежский", "С. Радонежский"],
+      "wikidataId": "Q312979",
+      "lifeYears": { "birth": 1314, "death": 1392 },
+      "roles": ["cleric", "public_figure"],
+      "description": "Основатель Троице-Сергиева монастыря, духовный вдохновитель объединения русских земель."
+    },
+    {
+      "id": "person-dmitry-donskoy",
+      "canonicalKey": "medieval:дмитрий донской",
+      "displayName": "Дмитрий Донской",
+      "aliases": ["Дмитрий Донской", "Дмитрий Иванович Донской", "Дмитрий Иванович", "Великий князь Дмитрий Донской"],
+      "wikidataId": "Q189232",
+      "lifeYears": { "birth": 1350, "death": 1389 },
+      "roles": ["ruler", "military"],
+      "description": "Великий князь московский и владимирский, победитель в Куликовской битве."
+    },
+    {
+      "id": "person-andrey-rublev",
+      "canonicalKey": "person:рублев|а",
+      "displayName": "Андрей Рублёв",
+      "aliases": ["Андрей Рублёв", "Андрей Рублев", "А. Рублёв"],
+      "wikidataId": "Q838",
+      "lifeYears": { "birth": 1360, "death": 1430, "circa": true },
+      "roles": ["artist", "cleric"],
+      "description": "Выдающийся русский иконописец московской школы, автор «Троицы»."
+    },
+    {
+      "id": "person-ivan-iii",
+      "canonicalKey": "monarch:иван iii",
+      "displayName": "Иван III",
+      "aliases": ["Иван III", "Иван III Васильевич", "Иван III Великий", "Великий князь Иван III"],
+      "wikidataId": "Q171185",
+      "lifeYears": { "birth": 1440, "death": 1505 },
+      "roles": ["ruler", "statesman"],
+      "description": "Государь всея Руси, объединитель русских земель и создатель Судебника 1497 года."
+    },
+    {
+      "id": "person-vasily-iii",
+      "canonicalKey": "monarch:василий iii",
+      "displayName": "Василий III",
+      "aliases": ["Василий III", "Василий III Иванович", "Великий князь Василий III"],
+      "wikidataId": "Q49686",
+      "lifeYears": { "birth": 1479, "death": 1533 },
+      "roles": ["ruler", "statesman"],
+      "description": "Великий князь московский, завершивший присоединение Пскова, Смоленска и Рязани."
+    },
+    {
+      "id": "person-elena-glinskaya",
+      "canonicalKey": "monarch:елена глинская",
+      "displayName": "Елена Глинская",
+      "aliases": ["Елена Глинская", "Елена Васильевна Глинская"],
+      "wikidataId": "Q237517",
+      "lifeYears": { "birth": 1508, "death": 1538, "circa": true },
+      "roles": ["ruler", "statesman"],
+      "description": "Регентша при малолетнем Иване IV, проведшая единую денежную реформу."
+    },
+    {
+      "id": "person-ivan-iv",
+      "canonicalKey": "monarch:иван iv",
+      "displayName": "Иван IV Грозный",
+      "aliases": ["Иван IV Грозный", "Иван IV", "Иван Грозный", "Иван IV Васильевич", "Царь Иван IV Грозный"],
+      "wikidataId": "Q7996",
+      "lifeYears": { "birth": 1530, "death": 1584 },
+      "roles": ["ruler", "statesman", "military"],
+      "description": "Первый русский царь, реформатор Избранной рады и инициатор опричнины."
+    },
+    {
+      "id": "person-boris-godunov",
+      "canonicalKey": "monarch:борис годунов",
+      "displayName": "Борис Годунов",
+      "aliases": ["Борис Годунов", "Борис Фёдорович Годунов", "Царь Борис Годунов"],
+      "wikidataId": "Q170172",
+      "lifeYears": { "birth": 1552, "death": 1605 },
+      "roles": ["ruler", "statesman"],
+      "description": "Русский царь, добившийся учреждения патриаршества в России."
+    },
+    {
+      "id": "person-mikhail-fedorovich",
+      "canonicalKey": "monarch:михаил федорович",
+      "displayName": "Михаил Фёдорович",
+      "aliases": ["Михаил Фёдорович", "Михаил Федорович", "Михаил Фёдорович Романов", "Царь Михаил Фёдорович"],
+      "wikidataId": "Q181915",
+      "lifeYears": { "birth": 1596, "death": 1645 },
+      "roles": ["ruler"],
+      "description": "Первый русский царь из династии Романовых, избранный Земским собором 1613 года."
+    },
+    {
+      "id": "person-alexey-mikhailovich",
+      "canonicalKey": "monarch:алексей михайлович",
+      "displayName": "Алексей Михайлович",
+      "aliases": ["Алексей Михайлович", "Алексей Михайлович Тишайший", "Царь Алексей Михайлович"],
+      "wikidataId": "Q7731",
+      "lifeYears": { "birth": 1629, "death": 1676 },
+      "roles": ["ruler", "statesman"],
+      "description": "Второй русский царь из династии Романовых, при котором принято Соборное уложение 1649 года."
+    },
+    {
+      "id": "person-avvakum-petrov",
+      "canonicalKey": "person:аввакум петров",
+      "displayName": "Протопоп Аввакум",
+      "aliases": ["Протопоп Аввакум", "Аввакум Петров", "Аввакум"],
+      "wikidataId": "Q316719",
+      "lifeYears": { "birth": 1620, "death": 1682 },
+      "roles": ["cleric", "writer"],
+      "description": "Духовный лидер старообрядчества, автор знаменитого «Жития»."
+    },
+    {
+      "id": "person-nikon-patriarch",
+      "canonicalKey": "person:никон|п",
+      "displayName": "Патриарх Никон",
+      "aliases": ["Патриарх Никон", "Никон"],
+      "wikidataId": "Q312491",
+      "lifeYears": { "birth": 1605, "death": 1681 },
+      "roles": ["cleric", "statesman"],
+      "description": "Шестой патриарх Московский, инициатор церковной реформы середины XVII века."
+    },
+    {
+      "id": "person-fedor-alekseevich",
+      "canonicalKey": "monarch:федор алексеевич",
+      "displayName": "Фёдор Алексеевич",
+      "aliases": ["Фёдор Алексеевич", "Федор Алексеевич", "Царь Фёдор Алексеевич"],
+      "wikidataId": "Q184868",
+      "lifeYears": { "birth": 1661, "death": 1682 },
+      "roles": ["ruler", "statesman"],
+      "description": "Русский царь, отменивший местничество в 1682 году."
+    },
+    {
+      "id": "person-sofia-alekseevna",
+      "canonicalKey": "monarch:софья алексеевна",
+      "displayName": "Софья Алексеевна",
+      "aliases": ["Софья Алексеевна", "Царевна Софья Алексеевна", "Царевна Софья"],
+      "wikidataId": "Q233987",
+      "lifeYears": { "birth": 1657, "death": 1704 },
+      "roles": ["ruler", "statesman"],
+      "description": "Правительница Русского царства в 1682–1689 годах."
+    },
+    {
+      "id": "person-peter-i",
+      "canonicalKey": "monarch:петр i",
+      "displayName": "Пётр I",
+      "aliases": ["Пётр I", "Петр I", "Пётр Великий", "Петр Великий", "Пётр I Великий", "Пётр Алексеевич"],
+      "wikidataId": "Q8479",
+      "lifeYears": { "birth": 1672, "death": 1725 },
+      "roles": ["ruler", "statesman", "military"],
+      "description": "Первый император Всероссийский, реформатор государства, армии, флота и культуры."
+    },
+    {
+      "id": "person-anna-ioannovna",
+      "canonicalKey": "monarch:анна иоанновна",
+      "displayName": "Анна Иоанновна",
+      "aliases": ["Анна Иоанновна", "Императрица Анна Иоанновна"],
+      "wikidataId": "Q160165",
+      "lifeYears": { "birth": 1693, "death": 1740 },
+      "roles": ["ruler"],
+      "description": "Российская императрица в 1730–1740 годах."
+    },
+    {
+      "id": "person-elizaveta-petrovna",
+      "canonicalKey": "monarch:елизавета петровна",
+      "displayName": "Елизавета Петровна",
+      "aliases": ["Елизавета Петровна", "Императрица Елизавета Петровна"],
+      "wikidataId": "Q151789",
+      "lifeYears": { "birth": 1709, "death": 1762 },
+      "roles": ["ruler"],
+      "description": "Российская императрица, при которой основаны Московский университет и Академия художеств."
+    },
+    {
+      "id": "person-lomonosov",
+      "canonicalKey": "person:ломоносов|м.в",
+      "displayName": "М. В. Ломоносов",
+      "aliases": ["М. В. Ломоносов", "Михаил Ломоносов", "Михаил Васильевич Ломоносов"],
+      "wikidataId": "Q58720",
+      "lifeYears": { "birth": 1711, "death": 1765 },
+      "roles": ["scientist", "writer", "public_figure"],
+      "description": "Первый крупный русский учёный-естествоиспытатель, энциклопедист и поэт."
+    },
+    {
+      "id": "person-catherine-ii",
+      "canonicalKey": "monarch:екатерина ii",
+      "displayName": "Екатерина II",
+      "aliases": ["Екатерина II", "Екатерина Великая", "Екатерина II Великая", "Екатерина Алексеевна"],
+      "wikidataId": "Q36450",
+      "lifeYears": { "birth": 1729, "death": 1796 },
+      "roles": ["ruler", "statesman", "writer"],
+      "description": "Российская императрица эпохи просвещённого абсолютизма."
+    },
+    {
+      "id": "person-potemkin",
+      "canonicalKey": "person:потемкин|г.а",
+      "displayName": "Г. А. Потёмкин",
+      "aliases": ["Г. А. Потёмкин", "Г. А. Потемкин", "Григорий Потёмкин", "Григорий Потемкин", "Г. А. Потёмкин-Таврический"],
+      "wikidataId": "Q243685",
+      "lifeYears": { "birth": 1739, "death": 1791 },
+      "roles": ["statesman", "military"],
+      "description": "Государственный деятель и полководец, создатель Черноморского флота и Новороссии."
+    },
+    {
+      "id": "person-suvorov",
+      "canonicalKey": "person:суворов|а.в",
+      "displayName": "А. В. Суворов",
+      "aliases": ["А. В. Суворов", "Александр Суворов", "Александр Васильевич Суворов", "А. В. Суворов-Рымникский"],
+      "wikidataId": "Q154423",
+      "lifeYears": { "birth": 1730, "death": 1800 },
+      "roles": ["military", "thinker"],
+      "description": "Генералиссимус, не проигравший ни одного сражения, автор «Науки побеждать»."
+    },
+    {
+      "id": "person-orlov-alexey",
+      "canonicalKey": "person:орлов|а.г",
+      "displayName": "А. Г. Орлов-Чесменский",
+      "aliases": ["А. Г. Орлов-Чесменский", "А. Г. Орлов", "Алексей Орлов", "Алексей Григорьевич Орлов"],
+      "wikidataId": "Q469676",
+      "lifeYears": { "birth": 1737, "death": 1808 },
+      "roles": ["military", "statesman"],
+      "description": "Военный и государственный деятель, командующий в Чесменском сражении 1770 года."
+    },
+    {
+      "id": "person-orlov-grigory",
+      "canonicalKey": "person:орлов|г.г",
+      "displayName": "Г. Г. Орлов",
+      "aliases": ["Г. Г. Орлов", "Григорий Орлов", "Григорий Григорьевич Орлов"],
+      "wikidataId": "Q444061",
+      "lifeYears": { "birth": 1734, "death": 1783 },
+      "roles": ["statesman", "military"],
+      "description": "Государственный деятель екатерининской эпохи, президент Вольного экономического общества."
+    },
+    {
+      "id": "person-orlov-alexey-f",
+      "canonicalKey": "person:орлов|а.ф",
+      "displayName": "А. Ф. Орлов",
+      "aliases": ["А. Ф. Орлов", "Алексей Фёдорович Орлов", "Князь А. Ф. Орлов"],
+      "wikidataId": "Q534372",
+      "lifeYears": { "birth": 1787, "death": 1862 },
+      "roles": ["statesman", "diplomat", "military"],
+      "description": "Шеф жандармов, дипломат, председатель Государственного совета при Александре II."
+    },
+    {
+      "id": "person-paul-i",
+      "canonicalKey": "monarch:павел i",
+      "displayName": "Павел I",
+      "aliases": ["Павел I", "Павел Петрович", "Император Павел I"],
+      "wikidataId": "Q15189",
+      "lifeYears": { "birth": 1754, "death": 1801 },
+      "roles": ["ruler"],
+      "description": "Российский император, установивший законный порядок престолонаследия 1797 года."
+    },
+    {
+      "id": "person-alexander-i",
+      "canonicalKey": "monarch:александр i",
+      "displayName": "Александр I",
+      "aliases": ["Александр I", "Александр Павлович", "Император Александр I"],
+      "wikidataId": "Q15193",
+      "lifeYears": { "birth": 1777, "death": 1825 },
+      "roles": ["ruler", "diplomat"],
+      "description": "Российский император, победитель в Отечественной войне 1812 года и один из создателей Венской системы."
+    },
+    {
+      "id": "person-speransky",
+      "canonicalKey": "person:сперанский|м.м",
+      "displayName": "М. М. Сперанский",
+      "aliases": ["М. М. Сперанский", "Михаил Сперанский", "Михаил Михайлович Сперанский"],
+      "wikidataId": "Q335542",
+      "lifeYears": { "birth": 1772, "death": 1839 },
+      "roles": ["statesman", "thinker"],
+      "description": "Государственный реформатор и кодификатор российского права."
+    },
+    {
+      "id": "person-kutuzov",
+      "canonicalKey": "person:кутузов|м.и",
+      "displayName": "М. И. Кутузов",
+      "aliases": ["М. И. Кутузов", "Михаил Кутузов", "Михаил Илларионович Кутузов", "М. И. Голенищев-Кутузов"],
+      "wikidataId": "Q185801",
+      "lifeYears": { "birth": 1745, "death": 1813 },
+      "roles": ["military", "diplomat"],
+      "description": "Генерал-фельдмаршал, главнокомандующий русской армией в Отечественной войне 1812 года."
+    },
+    {
+      "id": "person-bagration",
+      "canonicalKey": "person:багратион|п.и",
+      "displayName": "П. И. Багратион",
+      "aliases": ["П. И. Багратион", "Пётр Багратион", "Петр Багратион", "Пётр Иванович Багратион"],
+      "wikidataId": "Q215763",
+      "lifeYears": { "birth": 1765, "death": 1812 },
+      "roles": ["military"],
+      "description": "Генерал от инфантерии, герой Итальянского и Швейцарского походов и Бородинского сражения."
+    },
+    {
+      "id": "person-napoleon",
+      "canonicalKey": "person:бонапарт|н",
+      "displayName": "Наполеон Бонапарт",
+      "aliases": ["Наполеон Бонапарт", "Наполеон I", "Наполеон"],
+      "wikidataId": "Q517",
+      "lifeYears": { "birth": 1769, "death": 1821 },
+      "roles": ["ruler", "military", "statesman"],
+      "description": "Император французов, полководец и создатель Гражданского кодекса Франции."
+    },
+    {
+      "id": "person-karamzin",
+      "canonicalKey": "person:карамзин|н.м",
+      "displayName": "Н. М. Карамзин",
+      "aliases": ["Н. М. Карамзин", "Николай Карамзин", "Николай Михайлович Карамзин"],
+      "wikidataId": "Q191598",
+      "lifeYears": { "birth": 1766, "death": 1826 },
+      "roles": ["writer", "thinker"],
+      "description": "Историограф, писатель и реформатор русского литературного языка, автор «Истории государства Российского»."
+    },
+    {
+      "id": "person-zhukovsky",
+      "canonicalKey": "person:жуковский|в.а",
+      "displayName": "В. А. Жуковский",
+      "aliases": ["В. А. Жуковский", "Василий Жуковский", "Василий Андреевич Жуковский"],
+      "wikidataId": "Q189281",
+      "lifeYears": { "birth": 1783, "death": 1852 },
+      "roles": ["writer"],
+      "description": "Основоположник русского романтизма в поэзии, переводчик и наставник Александра II."
+    },
+    {
+      "id": "person-pushkin",
+      "canonicalKey": "person:пушкин|а.с",
+      "displayName": "А. С. Пушкин",
+      "aliases": ["А. С. Пушкин", "Александр Пушкин", "Александр Сергеевич Пушкин"],
+      "wikidataId": "Q7200",
+      "lifeYears": { "birth": 1799, "death": 1837 },
+      "roles": ["writer"],
+      "description": "Основоположник современного русского литературного языка, поэт, прозаик и драматург."
+    },
+    {
+      "id": "person-betancourt",
+      "canonicalKey": "person:бетанкур|а",
+      "displayName": "Августин Бетанкур",
+      "aliases": ["Августин Бетанкур", "А. А. Бетанкур", "Августин де Бетанкур"],
+      "wikidataId": "Q547914",
+      "lifeYears": { "birth": 1758, "death": 1824 },
+      "roles": ["architect", "scientist"],
+      "description": "Инженер-механик, архитектор и организатор транспортного строительства в Российской империи."
+    },
+    {
+      "id": "person-nicholas-i",
+      "canonicalKey": "monarch:николай i",
+      "displayName": "Николай I",
+      "aliases": ["Николай I", "Николай Павлович", "Император Николай I"],
+      "wikidataId": "Q130734",
+      "lifeYears": { "birth": 1796, "death": 1855 },
+      "roles": ["ruler"],
+      "description": "Российский император в 1825–1855 годах."
+    },
+    {
+      "id": "person-gogol",
+      "canonicalKey": "person:гоголь|н.в",
+      "displayName": "Н. В. Гоголь",
+      "aliases": ["Н. В. Гоголь", "Николай Гоголь", "Николай Васильевич Гоголь"],
+      "wikidataId": "Q43718",
+      "lifeYears": { "birth": 1809, "death": 1852 },
+      "roles": ["writer"],
+      "description": "Классик русской литературы, автор «Мёртвых душ» и «Ревизора»."
+    },
+    {
+      "id": "person-lermontov",
+      "canonicalKey": "person:лермонтов|м.ю",
+      "displayName": "М. Ю. Лермонтов",
+      "aliases": ["М. Ю. Лермонтов", "Михаил Лермонтов", "Михаил Юрьевич Лермонтов"],
+      "wikidataId": "Q46599",
+      "lifeYears": { "birth": 1814, "death": 1841 },
+      "roles": ["writer"],
+      "description": "Русский поэт и прозаик, автор романа «Герой нашего времени»."
+    },
+    {
+      "id": "person-belinsky",
+      "canonicalKey": "person:белинский|в.г",
+      "displayName": "В. Г. Белинский",
+      "aliases": ["В. Г. Белинский", "Виссарион Белинский", "Виссарион Григорьевич Белинский"],
+      "wikidataId": "Q217492",
+      "lifeYears": { "birth": 1811, "death": 1848 },
+      "roles": ["thinker", "writer", "public_figure"],
+      "description": "Литературный критик и публицист, определивший канон русской реалистической критики."
+    },
+    {
+      "id": "person-pirogov",
+      "canonicalKey": "person:пирогов|н.и",
+      "displayName": "Н. И. Пирогов",
+      "aliases": ["Н. И. Пирогов", "Николай Пирогов", "Николай Иванович Пирогов"],
+      "wikidataId": "Q310796",
+      "lifeYears": { "birth": 1810, "death": 1881 },
+      "roles": ["physician", "scientist"],
+      "description": "Хирург и анатом, основоположник военно-полевой хирургии и топографической анатомии."
+    },
+    {
+      "id": "person-alexander-ii",
+      "canonicalKey": "monarch:александр ii",
+      "displayName": "Александр II",
+      "aliases": ["Александр II", "Александр Николаевич", "Александр II Освободитель", "Император Александр II"],
+      "wikidataId": "Q83171",
+      "lifeYears": { "birth": 1818, "death": 1881 },
+      "roles": ["ruler", "statesman"],
+      "description": "Российский император, проведший Великие реформы и отмену крепостного права в 1861 году."
+    },
+    {
+      "id": "person-milyutin-nikolay",
+      "canonicalKey": "person:милютин|н.а",
+      "displayName": "Н. А. Милютин",
+      "aliases": ["Н. А. Милютин", "Николай Милютин", "Николай Алексеевич Милютин"],
+      "wikidataId": "Q534250",
+      "lifeYears": { "birth": 1818, "death": 1872 },
+      "roles": ["statesman"],
+      "description": "Государственный деятель, один из главных разработчиков крестьянской и земской реформ 1860-х годов."
+    },
+    {
+      "id": "person-milyutin-dmitry",
+      "canonicalKey": "person:милютин|д.а",
+      "displayName": "Д. А. Милютин",
+      "aliases": ["Д. А. Милютин", "Дмитрий Милютин", "Дмитрий Алексеевич Милютин"],
+      "wikidataId": "Q469704",
+      "lifeYears": { "birth": 1816, "death": 1912 },
+      "roles": ["military", "statesman"],
+      "description": "Военный министр Российской империи, инициатор военной реформы и всесословной воинской повинности."
+    },
+    {
+      "id": "person-gorchakov",
+      "canonicalKey": "person:горчаков|а.м",
+      "displayName": "А. М. Горчаков",
+      "aliases": ["А. М. Горчаков", "Александр Горчаков", "Александр Михайлович Горчаков"],
+      "wikidataId": "Q312470",
+      "lifeYears": { "birth": 1798, "death": 1883 },
+      "roles": ["diplomat", "statesman"],
+      "description": "Канцлер Российской империи, глава российской дипломатии во второй половине XIX века."
+    },
+    {
+      "id": "person-turgenev",
+      "canonicalKey": "person:тургенев|и.с",
+      "displayName": "И. С. Тургенев",
+      "aliases": ["И. С. Тургенев", "Иван Тургенев", "Иван Сергеевич Тургенев"],
+      "wikidataId": "Q42831",
+      "lifeYears": { "birth": 1818, "death": 1883 },
+      "roles": ["writer"],
+      "description": "Русский писатель-реалист, автор «Записок охотника» и романа «Отцы и дети»."
+    },
+    {
+      "id": "person-nekrasov",
+      "canonicalKey": "person:некрасов|н.а",
+      "displayName": "Н. А. Некрасов",
+      "aliases": ["Н. А. Некрасов", "Николай Некрасов", "Николай Алексеевич Некрасов"],
+      "wikidataId": "Q208003",
+      "lifeYears": { "birth": 1821, "death": 1878 },
+      "roles": ["writer", "public_figure"],
+      "description": "Поэт и издатель журналов «Современник» и «Отечественные записки»."
+    },
+    {
+      "id": "person-dobrolyubov",
+      "canonicalKey": "person:добролюбов|н.а",
+      "displayName": "Н. А. Добролюбов",
+      "aliases": ["Н. А. Добролюбов", "Николай Добролюбов", "Николай Александрович Добролюбов"],
+      "wikidataId": "Q315075",
+      "lifeYears": { "birth": 1836, "death": 1861 },
+      "roles": ["thinker", "writer", "public_figure"],
+      "description": "Литературный критик и публицист журнала «Современник»."
+    },
+    {
+      "id": "person-dostoevsky",
+      "canonicalKey": "person:достоевский|ф.м",
+      "displayName": "Ф. М. Достоевский",
+      "aliases": ["Ф. М. Достоевский", "Фёдор Достоевский", "Федор Достоевский", "Фёдор Михайлович Достоевский"],
+      "wikidataId": "Q991",
+      "lifeYears": { "birth": 1821, "death": 1881 },
+      "roles": ["writer", "thinker"],
+      "description": "Русский писатель и мыслитель, автор «Преступления и наказания» и «Братьев Карамазовых»."
+    },
+    {
+      "id": "person-tolstoy-lev",
+      "canonicalKey": "person:толстой|л.н",
+      "displayName": "Л. Н. Толстой",
+      "aliases": ["Л. Н. Толстой", "Лев Толстой", "Лев Николаевич Толстой"],
+      "wikidataId": "Q7243",
+      "lifeYears": { "birth": 1828, "death": 1910 },
+      "roles": ["writer", "thinker", "public_figure"],
+      "description": "Русский писатель и мыслитель, автор романов «Война и мир» и «Анна Каренина»."
+    },
+    {
+      "id": "person-tolstoy-dmitry",
+      "canonicalKey": "person:толстой|д.а",
+      "displayName": "Д. А. Толстой",
+      "aliases": ["Д. А. Толстой", "Дмитрий Толстой", "Дмитрий Андреевич Толстой"],
+      "wikidataId": "Q469688",
+      "lifeYears": { "birth": 1823, "death": 1889 },
+      "roles": ["statesman"],
+      "description": "Министр народного просвещения и министр внутренних дел Российской империи."
+    },
+    {
+      "id": "person-saltykov-shchedrin",
+      "canonicalKey": "person:салтыков-щедрин|м.е.",
+      "displayName": "М. Е. Салтыков-Щедрин",
+      "aliases": ["М. Е. Салтыков-Щедрин", "Салтыков-Щедрин", "Михаил Салтыков-Щедрин", "Щедрин"],
+      "wikidataId": "Q211785",
+      "lifeYears": { "birth": 1826, "death": 1889 },
+      "roles": ["writer", "statesman"],
+      "description": "Русский писатель-сатирик, автор «Истории одного города» и «Господ Головлёвых»."
+    },
+    {
+      "id": "person-ostrovsky",
+      "canonicalKey": "person:островский|а.н",
+      "displayName": "А. Н. Островский",
+      "aliases": ["А. Н. Островский", "Александр Островский", "Александр Николаевич Островский"],
+      "wikidataId": "Q171976",
+      "lifeYears": { "birth": 1823, "death": 1886 },
+      "roles": ["writer"],
+      "description": "Драматург, создатель репертуара русского национального театра."
+    },
+    {
+      "id": "person-mendeleev",
+      "canonicalKey": "person:менделеев|д.и",
+      "displayName": "Д. И. Менделеев",
+      "aliases": ["Д. И. Менделеев", "Дмитрий Менделеев", "Дмитрий Иванович Менделеев"],
+      "wikidataId": "Q9106",
+      "lifeYears": { "birth": 1834, "death": 1907 },
+      "roles": ["scientist", "public_figure"],
+      "description": "Химик и энциклопедист, открывший периодический закон химических элементов."
+    },
+    {
+      "id": "person-pasteur",
+      "canonicalKey": "person:пастер|л",
+      "displayName": "Луи Пастер",
+      "aliases": ["Луи Пастер", "Л. Пастер"],
+      "wikidataId": "Q529",
+      "lifeYears": { "birth": 1822, "death": 1895 },
+      "roles": ["scientist", "physician"],
+      "description": "Французский химик и микробиолог, основоположник научной вакцинации."
+    },
+    {
+      "id": "person-solovyov-vladimir",
+      "canonicalKey": "person:соловьев|в.с",
+      "displayName": "В. С. Соловьёв",
+      "aliases": ["В. С. Соловьёв", "В. С. Соловьев", "Владимир Соловьёв", "Владимир Соловьев", "Владимир Сергеевич Соловьёв"],
+      "wikidataId": "Q211887",
+      "lifeYears": { "birth": 1853, "death": 1900 },
+      "roles": ["thinker", "writer"],
+      "description": "Русский религиозный философ, поэт и публицист, создатель философии всеединства."
+    },
+    {
+      "id": "person-solovyov-sergey",
+      "canonicalKey": "person:соловьев|с.м",
+      "displayName": "С. М. Соловьёв",
+      "aliases": ["С. М. Соловьёв", "С. М. Соловьев", "Сергей Соловьёв", "Сергей Михайлович Соловьёв"],
+      "wikidataId": "Q312476",
+      "lifeYears": { "birth": 1820, "death": 1879 },
+      "roles": ["scientist", "thinker"],
+      "description": "Историк, ректор Московского университета, автор 29-томной «Истории России с древнейших времён»."
+    },
+    {
+      "id": "person-solovyov-zinovy",
+      "canonicalKey": "person:соловьев|з.п",
+      "displayName": "З. П. Соловьёв",
+      "aliases": ["З. П. Соловьёв", "З. П. Соловьев", "Зиновий Соловьёв", "Зиновий Петрович Соловьёв"],
+      "wikidataId": "Q4427858",
+      "lifeYears": { "birth": 1876, "death": 1928 },
+      "roles": ["physician", "statesman"],
+      "description": "Организатор советского здравоохранения и военной медицины."
+    },
+    {
+      "id": "person-alexander-iii",
+      "canonicalKey": "monarch:александр iii",
+      "displayName": "Александр III",
+      "aliases": ["Александр III", "Александр Александрович", "Император Александр III"],
+      "wikidataId": "Q120180",
+      "lifeYears": { "birth": 1845, "death": 1894 },
+      "roles": ["ruler"],
+      "description": "Российский император в 1881–1894 годах."
+    },
+    {
+      "id": "person-witte",
+      "canonicalKey": "person:витте|с.ю",
+      "displayName": "С. Ю. Витте",
+      "aliases": ["С. Ю. Витте", "Сергей Витте", "Сергей Юльевич Витте"],
+      "wikidataId": "Q217121",
+      "lifeYears": { "birth": 1849, "death": 1915 },
+      "roles": ["statesman", "diplomat"],
+      "description": "Министр финансов и председатель Совета министров, архитектор золотого стандарта и индустриализации."
+    },
+    {
+      "id": "person-chekhov",
+      "canonicalKey": "person:чехов|а.п",
+      "displayName": "А. П. Чехов",
+      "aliases": ["А. П. Чехов", "Антон Чехов", "Антон Павлович Чехов"],
+      "wikidataId": "Q5685",
+      "lifeYears": { "birth": 1860, "death": 1904 },
+      "roles": ["writer", "physician"],
+      "description": "Русский писатель, драматург и врач, реформатор мировой драмы и малой прозы."
+    },
+    {
+      "id": "person-stanislavsky",
+      "canonicalKey": "person:станиславский|к.с",
+      "displayName": "К. С. Станиславский",
+      "aliases": ["К. С. Станиславский", "Константин Станиславский", "Константин Сергеевич Станиславский"],
+      "wikidataId": "Q49488",
+      "lifeYears": { "birth": 1863, "death": 1938 },
+      "roles": ["artist", "thinker"],
+      "description": "Театральный режиссёр и реформатор, сооснователь МХТ и создатель актёрской системы."
+    },
+    {
+      "id": "person-pavlov-ivan",
+      "canonicalKey": "person:павлов|и.п",
+      "displayName": "И. П. Павлов",
+      "aliases": ["И. П. Павлов", "Иван Павлов", "Иван Петрович Павлов"],
+      "wikidataId": "Q42985",
+      "lifeYears": { "birth": 1849, "death": 1936 },
+      "roles": ["scientist", "physician"],
+      "description": "Физиолог, первый российский лауреат Нобелевской премии (1904)."
+    },
+    {
+      "id": "person-shukhov",
+      "canonicalKey": "person:шухов|в.г",
+      "displayName": "В. Г. Шухов",
+      "aliases": ["В. Г. Шухов", "Владимир Шухов", "Владимир Григорьевич Шухов"],
+      "wikidataId": "Q312473",
+      "lifeYears": { "birth": 1853, "death": 1939 },
+      "roles": ["architect", "scientist"],
+      "description": "Инженер-конструктор, изобретатель гиперболоидных и сетчатых оболочек."
+    },
+    {
+      "id": "person-nicholas-ii",
+      "canonicalKey": "monarch:николай ii",
+      "displayName": "Николай II",
+      "aliases": ["Николай II", "Николай Александрович", "Император Николай II"],
+      "wikidataId": "Q40787",
+      "lifeYears": { "birth": 1868, "death": 1918 },
+      "roles": ["ruler"],
+      "description": "Последний император Всероссийский (1894–1917)."
+    },
+    {
+      "id": "person-stolypin",
+      "canonicalKey": "person:столыпин|п.а",
+      "displayName": "П. А. Столыпин",
+      "aliases": ["П. А. Столыпин", "Пётр Столыпин", "Петр Столыпин", "Пётр Аркадьевич Столыпин"],
+      "wikidataId": "Q189162",
+      "lifeYears": { "birth": 1862, "death": 1911 },
+      "roles": ["statesman"],
+      "description": "Председатель Совета министров Российской империи, инициатор аграрной реформы."
+    },
+    {
+      "id": "person-gorky",
+      "canonicalKey": "person:горький|м.",
+      "displayName": "Максим Горький",
+      "aliases": ["Максим Горький", "М. Горький", "А. М. Пешков", "Алексей Пешков"],
+      "wikidataId": "Q14976",
+      "lifeYears": { "birth": 1868, "death": 1936 },
+      "roles": ["writer", "public_figure"],
+      "description": "Русский и советский писатель, драматург и общественный деятель."
+    },
+    {
+      "id": "person-blok",
+      "canonicalKey": "person:блок|а.а",
+      "displayName": "А. А. Блок",
+      "aliases": ["А. А. Блок", "Александр Блок", "Александр Александрович Блок"],
+      "wikidataId": "Q174880",
+      "lifeYears": { "birth": 1880, "death": 1921 },
+      "roles": ["writer"],
+      "description": "Крупнейший поэт русского символизма и Серебряного века."
+    },
+    {
+      "id": "person-brusilov",
+      "canonicalKey": "person:брусилов|а.а",
+      "displayName": "А. А. Брусилов",
+      "aliases": ["А. А. Брусилов", "Алексей Брусилов", "Алексей Алексеевич Брусилов"],
+      "wikidataId": "Q217126",
+      "lifeYears": { "birth": 1853, "death": 1926 },
+      "roles": ["military"],
+      "description": "Генерал от кавалерии, командующий Юго-Западным фронтом в Брусиловском прорыве 1916 года."
+    },
+    {
+      "id": "person-shchusev",
+      "canonicalKey": "person:щусев|а.в",
+      "displayName": "А. В. Щусев",
+      "aliases": ["А. В. Щусев", "Алексей Щусев", "Алексей Викторович Щусев"],
+      "wikidataId": "Q335318",
+      "lifeYears": { "birth": 1873, "death": 1949 },
+      "roles": ["architect"],
+      "description": "Русский и советский архитектор, автор Казанского вокзала и Мавзолея Ленина."
+    },
+    {
+      "id": "person-lenin",
+      "canonicalKey": "person:ленин|в.и.",
+      "displayName": "В. И. Ленин",
+      "aliases": ["В. И. Ленин", "Владимир Ленин", "Владимир Ильич Ленин", "В. И. Ульянов", "Владимир Ульянов", "Ленин"],
+      "wikidataId": "Q1394",
+      "lifeYears": { "birth": 1870, "death": 1924 },
+      "roles": ["ruler", "statesman", "thinker"],
+      "description": "Лидер партии большевиков, организатор Октябрьской революции и первый глава советского правительства."
+    },
+    {
+      "id": "person-wilson-woodrow",
+      "canonicalKey": "person:вильсон|в",
+      "displayName": "В. Вильсон",
+      "aliases": ["В. Вильсон", "Вудро Вильсон", "Томас Вудро Вильсон"],
+      "wikidataId": "Q34296",
+      "lifeYears": { "birth": 1856, "death": 1924 },
+      "roles": ["ruler", "diplomat"],
+      "description": "28-й президент США, автор «Четырнадцати пунктов» и инициатор Лиги Наций."
+    },
+    {
+      "id": "person-stalin",
+      "canonicalKey": "person:сталин|и.в.",
+      "displayName": "И. В. Сталин",
+      "aliases": ["И. В. Сталин", "Иосиф Сталин", "Иосиф Виссарионович Сталин", "И. В. Джугашвили", "Сталин"],
+      "wikidataId": "Q855",
+      "lifeYears": { "birth": 1878, "death": 1953 },
+      "roles": ["ruler", "statesman", "military"],
+      "description": "Генеральный секретарь ЦК ВКП(б) и руководитель СССР в 1920–1953 годах."
+    },
+    {
+      "id": "person-molotov",
+      "canonicalKey": "person:молотов|в.м",
+      "displayName": "В. М. Молотов",
+      "aliases": ["В. М. Молотов", "Вячеслав Молотов", "Вячеслав Михайлович Молотов"],
+      "wikidataId": "Q132899",
+      "lifeYears": { "birth": 1890, "death": 1986 },
+      "roles": ["statesman", "diplomat"],
+      "description": "Председатель СНК СССР и нарком/министр иностранных дел СССР."
+    },
+    {
+      "id": "person-zhukov",
+      "canonicalKey": "person:жуков|г.к",
+      "displayName": "Г. К. Жуков",
+      "aliases": ["Г. К. Жуков", "Георгий Жуков", "Георгий Константинович Жуков"],
+      "wikidataId": "Q124617",
+      "lifeYears": { "birth": 1896, "death": 1974 },
+      "roles": ["military", "statesman"],
+      "description": "Маршал Советского Союза, полководец Великой Отечественной войны."
+    },
+    {
+      "id": "person-pasternak",
+      "canonicalKey": "person:пастернак|б.л",
+      "displayName": "Б. Л. Пастернак",
+      "aliases": ["Б. Л. Пастернак", "Борис Пастернак", "Борис Леонидович Пастернак"],
+      "wikidataId": "Q41223",
+      "lifeYears": { "birth": 1890, "death": 1960 },
+      "roles": ["writer"],
+      "description": "Поэт и писатель, лауреат Нобелевской премии по литературе (1958), автор романа «Доктор Живаго»."
+    },
+    {
+      "id": "person-tsvetaeva",
+      "canonicalKey": "person:цветаева|м.и",
+      "displayName": "М. И. Цветаева",
+      "aliases": ["М. И. Цветаева", "Марина Цветаева", "Марина Ивановна Цветаева"],
+      "wikidataId": "Q155926",
+      "lifeYears": { "birth": 1892, "death": 1941 },
+      "roles": ["writer"],
+      "description": "Русская поэтесса и прозаик Серебряного века и эмиграции."
+    },
+    {
+      "id": "person-akhmatova",
+      "canonicalKey": "person:ахматова|а.а",
+      "displayName": "А. А. Ахматова",
+      "aliases": ["А. А. Ахматова", "Анна Ахматова", "Анна Андреевна Ахматова"],
+      "wikidataId": "Q80440",
+      "lifeYears": { "birth": 1889, "death": 1966 },
+      "roles": ["writer"],
+      "description": "Русская поэтесса, автор поэмы «Реквием»."
+    },
+    {
+      "id": "person-bulgakov",
+      "canonicalKey": "person:булгаков|м.а",
+      "displayName": "М. А. Булгаков",
+      "aliases": ["М. А. Булгаков", "Михаил Булгаков", "Михаил Афанасьевич Булгаков"],
+      "wikidataId": "Q835",
+      "lifeYears": { "birth": 1891, "death": 1940 },
+      "roles": ["writer", "physician"],
+      "description": "Писатель и драматург, автор романов «Белая гвардия» и «Мастер и Маргарита»."
+    },
+    {
+      "id": "person-sholokhov",
+      "canonicalKey": "person:шолохов|м.а",
+      "displayName": "М. А. Шолохов",
+      "aliases": ["М. А. Шолохов", "Михаил Шолохов", "Михаил Александрович Шолохов"],
+      "wikidataId": "Q42398",
+      "lifeYears": { "birth": 1905, "death": 1984 },
+      "roles": ["writer"],
+      "description": "Писатель, лауреат Нобелевской премии (1965), автор эпопеи «Тихий Дон»."
+    },
+    {
+      "id": "person-tvardovsky",
+      "canonicalKey": "person:твардовский|а.т",
+      "displayName": "А. Т. Твардовский",
+      "aliases": ["А. Т. Твардовский", "Александр Твардовский", "Александр Трифонович Твардовский"],
+      "wikidataId": "Q311002",
+      "lifeYears": { "birth": 1910, "death": 1971 },
+      "roles": ["writer", "public_figure"],
+      "description": "Поэт и главный редактор журнала «Новый мир», автор поэмы «Василий Тёркин»."
+    },
+    {
+      "id": "person-khrushchev",
+      "canonicalKey": "person:хрущев|н.с",
+      "displayName": "Н. С. Хрущёв",
+      "aliases": ["Н. С. Хрущёв", "Н. С. Хрущев", "Никита Хрущёв", "Никита Хрущев", "Никита Сергеевич Хрущёв"],
+      "wikidataId": "Q35314",
+      "lifeYears": { "birth": 1894, "death": 1971 },
+      "roles": ["ruler", "statesman"],
+      "description": "Первый секретарь ЦК КПСС (1953–1964), инициатор десталинизации и «оттепели»."
+    },
+    {
+      "id": "person-korolev",
+      "canonicalKey": "person:королев|с.п",
+      "displayName": "С. П. Королёв",
+      "aliases": ["С. П. Королёв", "С. П. Королев", "Сергей Королёв", "Сергей Королев", "Сергей Павлович Королёв"],
+      "wikidataId": "Q57921",
+      "lifeYears": { "birth": 1907, "death": 1966 },
+      "roles": ["scientist", "explorer"],
+      "description": "Главный конструктор советской ракетно-космической программы."
+    },
+    {
+      "id": "person-gagarin",
+      "canonicalKey": "person:гагарин|ю.а",
+      "displayName": "Ю. А. Гагарин",
+      "aliases": ["Ю. А. Гагарин", "Юрий Гагарин", "Юрий Алексеевич Гагарин"],
+      "wikidataId": "Q7327",
+      "lifeYears": { "birth": 1934, "death": 1968 },
+      "roles": ["explorer", "military"],
+      "description": "Лётчик-космонавт СССР, первый человек в мировой истории, совершивший полёт в космос."
+    },
+    {
+      "id": "person-brezhnev",
+      "canonicalKey": "person:брежнев|л.и",
+      "displayName": "Л. И. Брежнев",
+      "aliases": ["Л. И. Брежнев", "Леонид Брежнев", "Леонид Ильич Брежнев"],
+      "wikidataId": "Q765165",
+      "lifeYears": { "birth": 1906, "death": 1982 },
+      "roles": ["ruler", "statesman"],
+      "description": "Генеральный секретарь ЦК КПСС и руководитель СССР в 1964–1982 годах."
+    },
+    {
+      "id": "person-sakharov",
+      "canonicalKey": "person:сахаров|а.д",
+      "displayName": "А. Д. Сахаров",
+      "aliases": ["А. Д. Сахаров", "Андрей Сахаров", "Андрей Дмитриевич Сахаров"],
+      "wikidataId": "Q997",
+      "lifeYears": { "birth": 1921, "death": 1989 },
+      "roles": ["scientist", "public_figure"],
+      "description": "Физик-теоретик, один из создателей термоядерного оружия и правозащитник, лауреат Нобелевской премии мира."
+    },
+    {
+      "id": "person-solzhenitsyn",
+      "canonicalKey": "person:солженицын|а.и",
+      "displayName": "А. И. Солженицын",
+      "aliases": ["А. И. Солженицын", "Александр Солженицын", "Александр Исаевич Солженицын"],
+      "wikidataId": "Q34474",
+      "lifeYears": { "birth": 1918, "death": 2008 },
+      "roles": ["writer", "public_figure", "thinker"],
+      "description": "Писатель и общественный деятель, лауреат Нобелевской премии (1970), автор «Архипелага ГУЛАГ»."
+    },
+    {
+      "id": "person-balashov",
+      "canonicalKey": "person:балашов|д.м",
+      "displayName": "Д. М. Балашов",
+      "aliases": ["Д. М. Балашов", "Дмитрий Балашов", "Дмитрий Михайлович Балашов"],
+      "wikidataId": "Q4076554",
+      "lifeYears": { "birth": 1927, "death": 2000 },
+      "roles": ["writer", "scientist"],
+      "description": "Русский писатель и филолог-фольклорист, автор исторического цикла «Государи Московские»."
+    },
+    {
+      "id": "person-gorbachev",
+      "canonicalKey": "person:горбачев|м.с",
+      "displayName": "М. С. Горбачёв",
+      "aliases": ["М. С. Горбачёв", "М. С. Горбачев", "Михаил Горбачёв", "Михаил Горбачев", "Михаил Сергеевич Горбачёв"],
+      "wikidataId": "Q30487",
+      "lifeYears": { "birth": 1931, "death": 2022 },
+      "roles": ["ruler", "statesman", "diplomat"],
+      "description": "Последний Генеральный секретарь ЦК КПСС и первый Президент СССР, инициатор перестройки."
+    },
+    {
+      "id": "person-yeltsin",
+      "canonicalKey": "person:ельцин|б.н",
+      "displayName": "Б. Н. Ельцин",
+      "aliases": ["Б. Н. Ельцин", "Борис Ельцин", "Борис Николаевич Ельцин"],
+      "wikidataId": "Q34453",
+      "lifeYears": { "birth": 1931, "death": 2007 },
+      "roles": ["ruler", "statesman"],
+      "description": "Первый Президент Российской Федерации (1991–1999)."
+    }
+  ]
+}

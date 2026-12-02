@@ -17,6 +17,7 @@ import type {
   BranchDefinition,
   CampaignPackRegistryEntry,
   EnrichedEvent,
+  EntityRegistriesBundle,
   PersonDossier,
   RulerPeriod,
   SyncManifest,
@@ -53,6 +54,7 @@ export interface UseTimelineEngineWorkerOptions {
   filesMap: Record<string, TimelineDataFile>;
   campaignPacks: CampaignPackRegistryEntry[];
   prebuiltSnapshot: TimelinePrebuiltSnapshot | null;
+  entityRegistries?: EntityRegistriesBundle | null;
   initialSecondaryRequest?: SecondaryIndexSyncRequest;
   workerClient?: EngineWorkerClient;
 }
@@ -76,6 +78,7 @@ export function useTimelineEngineWorker({
   filesMap,
   campaignPacks,
   prebuiltSnapshot,
+  entityRegistries,
   initialSecondaryRequest = {
     activeCampaignId: null,
     computePersonIndex: false,
@@ -115,8 +118,11 @@ export function useTimelineEngineWorker({
 
   const revisionKey = useMemo(() => {
     if (!manifest) return '';
-    return `${getFilesObjectId(filesMap)}:${manifest.mountedFiles.length}:${prebuiltSnapshot?.buildDataHash ?? 'live'}`;
-  }, [manifest, filesMap, prebuiltSnapshot]);
+    const entMarker = entityRegistries
+      ? `e${entityRegistries.persons?.entities.length ?? 0}-${entityRegistries.places?.entities.length ?? 0}`
+      : 'e0';
+    return `${getFilesObjectId(filesMap)}:${manifest.mountedFiles.length}:${prebuiltSnapshot?.buildDataHash ?? 'live'}:${entMarker}`;
+  }, [manifest, filesMap, prebuiltSnapshot, entityRegistries]);
 
   // Этап 1: основное обогащение графа, авто-связывание и сборка границ вне Main Thread
   useEffect(() => {
@@ -138,6 +144,7 @@ export function useTimelineEngineWorker({
         computePersonIndex: req.computePersonIndex,
         computeSearchIndex: req.computeSearchIndex,
         prebuiltSnapshot,
+        ...(entityRegistries !== undefined ? { entityRegistries } : {}),
       })
       .then((res) => {
         if (cancelled || token !== latestPrimaryTokenRef.current) return;
@@ -188,7 +195,7 @@ export function useTimelineEngineWorker({
     return () => {
       cancelled = true;
     };
-  }, [client, manifest, filesMap, campaignPacks, prebuiltSnapshot, revisionKey]);
+  }, [client, manifest, filesMap, campaignPacks, prebuiltSnapshot, entityRegistries, revisionKey]);
 
   const syncSecondaryIndexes = useCallback((nextReq: SecondaryIndexSyncRequest) => {
     const prev = secondaryReqRef.current;
@@ -235,6 +242,7 @@ export function useTimelineEngineWorker({
         computeSearchIndex: req.computeSearchIndex,
         fallbackManifest: manifest,
         fallbackFilesMap: filesMap,
+        ...(entityRegistries !== undefined ? { entityRegistries } : {}),
       })
       .then((res) => {
         if (cancelled || token !== latestSecondaryTokenRef.current) return;
@@ -264,7 +272,7 @@ export function useTimelineEngineWorker({
     return () => {
       cancelled = true;
     };
-  }, [client, manifest, filesMap, campaignPacks, revisionKey, secondarySyncTick]);
+  }, [client, manifest, filesMap, campaignPacks, entityRegistries, revisionKey, secondarySyncTick]);
 
   const coreEnrichedEvents = useMemo(
     () => filterEventsForAnalyticsScope(enrichedEvents, { includeCampaignDetails: false }),

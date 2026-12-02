@@ -248,6 +248,16 @@ export interface OutcomeByScope {
   world?: string;
 }
 
+export interface PrimaryExcerpt {
+  text: string;
+  source: string;
+}
+
+export interface HistoriographyDebateEntry {
+  view: string;
+  summary: string;
+}
+
 export interface TimelineNode {
   id: string;
   startYear?: number;
@@ -269,7 +279,11 @@ export interface TimelineNode {
   prerequisites?: string | string[];
   outcome?: string;
   outcomesByScope?: OutcomeByScope;
+  primaryExcerpt?: PrimaryExcerpt;
+  historiographyDebate?: HistoriographyDebateEntry[];
   keyFigures?: string[];
+  personIds?: string[];
+  placeIds?: string[];
   literaryProfile?: LiteraryProfile;
   operationProfile?: OperationProfile;
   subEvents?: SubEvent[];
@@ -314,6 +328,10 @@ export interface ModulesIndexFile {
   generatedAt?: string;
   buildDataHash?: string;
   prebuiltPath?: string;
+  entityRegistryPaths?: {
+    persons?: string;
+    places?: string;
+  };
   files: string[];
   onDemandFiles?: string[];
   campaignPacks?: CampaignPackRegistryEntry[];
@@ -411,6 +429,73 @@ export interface EnrichedEvent extends TimelineNode {
   retrospectiveLinks: RetrospectiveLinkInfo[];
 }
 
+export type PersonParticipationRole =
+  | 'ruler'
+  | 'statesman'
+  | 'military'
+  | 'diplomat'
+  | 'writer'
+  | 'scientist'
+  | 'artist'
+  | 'architect'
+  | 'physician'
+  | 'thinker'
+  | 'cleric'
+  | 'explorer'
+  | 'public_figure';
+
+export interface PersonEntityLifeYears {
+  birth?: number;
+  death?: number;
+  circa?: boolean;
+}
+
+export interface PersonEntityRecord {
+  id: string;
+  canonicalKey: string;
+  displayName: string;
+  aliases: string[];
+  wikidataId?: string;
+  lifeYears?: PersonEntityLifeYears;
+  roles: PersonParticipationRole[];
+  description?: string;
+}
+
+export interface PersonEntityRegistryFile {
+  schemaVersion: string;
+  entityType: 'persons';
+  updatedAt?: string;
+  entities: PersonEntityRecord[];
+}
+
+export interface PlaceHistoricalName {
+  name: string;
+  fromYear?: number;
+  toYear?: number;
+}
+
+export interface PlaceEntityRecord {
+  id: string;
+  name: string;
+  wikidataId?: string;
+  coordinates: [number, number];
+  macroRegion: Exclude<MacroRegionId, 'all' | 'unknown'>;
+  aliases: string[];
+  historicalNames?: PlaceHistoricalName[];
+}
+
+export interface PlaceEntityRegistryFile {
+  schemaVersion: string;
+  entityType: 'places';
+  updatedAt?: string;
+  entities: PlaceEntityRecord[];
+}
+
+export interface EntityRegistriesBundle {
+  persons: PersonEntityRegistryFile | null;
+  places: PlaceEntityRegistryFile | null;
+}
+
 export interface PersonDossier {
   key: string;
   displayName: string;
@@ -421,6 +506,11 @@ export interface PersonDossier {
   rulers: RulerPeriod[];
   yearRange: { min: number; max: number };
   branchCounts: Record<string, number>;
+  entityId?: string;
+  wikidataId?: string;
+  lifeYears?: PersonEntityLifeYears;
+  roles?: PersonParticipationRole[];
+  description?: string;
 }
 
 export interface RulerParticipantEntry {

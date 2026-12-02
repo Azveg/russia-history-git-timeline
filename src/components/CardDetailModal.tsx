@@ -25,8 +25,10 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { SourcesApparatusSection } from './AcademicCitationBar';
+import { ArchivalSourceAndDebateSection } from './ArchivalSourceAndDebateSection';
 import { ContextualReadingSection } from './ContextualReadingSection';
 import { DossierModalHeader } from './DossierModalHeader';
+import { LinkGrammarLegend, LinkStrokeIndicator } from './LinkStrokeIndicator';
 import { buildCanonicalDeepLink } from '../utils/citation';
 import { downloadMarkdownFile, formatCardToMarkdown } from '../utils/markdownExport';
 import { classifyEventMacroRegions, getMacroRegionOption } from '../engine/regionFilter';
@@ -100,6 +102,7 @@ interface GroupedCardLink {
   category: Exclude<LinksCategoryFilter, 'all'>;
   otherId: string;
   otherEvent: EnrichedEvent;
+  linkType: string;
   badge: string;
   directionMark: string;
   label: string;
@@ -268,6 +271,7 @@ export function CardDetailModal({
         category: 'cultural',
         otherId: otherEv.id,
         otherEvent: otherEv,
+        linkType: 'references',
         badge:
           rLink.direction === 'depicts'
             ? 'Повествует об эпохе / событии'
@@ -295,6 +299,7 @@ export function CardDetailModal({
           category: 'cultural',
           otherId: otherEv.id,
           otherEvent: otherEv,
+          linkType: link.type || 'references',
           badge: isScienceDiscoveryNode(otherEv)
             ? 'Наука и технологии'
             : isLiteraryWorkNode(otherEv)
@@ -314,6 +319,7 @@ export function CardDetailModal({
         category: 'prerequisites',
         otherId: otherEv.id,
         otherEvent: otherEv,
+        linkType: link.type,
         badge: 'Предпосылка / причина',
         directionMark: '←',
         label: link.label,
@@ -326,6 +332,7 @@ export function CardDetailModal({
         category: 'consequences',
         otherId: otherEv.id,
         otherEvent: otherEv,
+        linkType: link.type,
         badge: 'Прямое следствие',
         directionMark: '→',
         label: link.label,
@@ -340,6 +347,7 @@ export function CardDetailModal({
         category: 'consequences',
         otherId: otherEv.id,
         otherEvent: otherEv,
+        linkType: link.type || 'sync_context',
         badge: 'Последующая связь',
         directionMark: '→',
         label: link.label,
@@ -354,6 +362,7 @@ export function CardDetailModal({
         category: 'prerequisites',
         otherId: otherEv.id,
         otherEvent: otherEv,
+        linkType: link.type || 'sync_context',
         badge: 'Исторический контекст',
         directionMark: '←',
         label: link.label,
@@ -363,6 +372,7 @@ export function CardDetailModal({
         category: 'prerequisites',
         otherId: otherEv.id,
         otherEvent: otherEv,
+        linkType: link.type || 'sync_context',
         badge: 'Синхронный контекст',
         directionMark: '↔',
         label: link.label,
@@ -459,6 +469,7 @@ export function CardDetailModal({
                       <span aria-hidden="true" className="text-slate-600">
                         ·
                       </span>
+                      <LinkStrokeIndicator linkType={item.linkType} />
                       <span className={`font-semibold ${accentClass}`}>
                         {item.directionMark} {item.badge}
                       </span>
@@ -1245,6 +1256,14 @@ export function CardDetailModal({
                 </p>
               </section>
 
+              {/* Голос источника и дискуссии в историографии */}
+              <ArchivalSourceAndDebateSection
+                eventId={card.id}
+                primaryExcerpt={card.primaryExcerpt}
+                historiographyDebate={card.historiographyDebate}
+                variant="modal"
+              />
+
               {/* Хронология ключевых этапов (subEvents) */}
               {card.subEvents && card.subEvents.length > 0 && (
                 <section className="space-y-2.5">
@@ -1444,6 +1463,7 @@ export function CardDetailModal({
                 </div>
               ) : (
                 <div className="space-y-6">
+                  <LinkGrammarLegend />
                   {(linksCategory === 'all' || linksCategory === 'prerequisites') &&
                     renderLinkSection(
                       '1. Предпосылки и контекст',

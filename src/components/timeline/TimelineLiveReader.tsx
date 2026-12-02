@@ -26,6 +26,8 @@ import type {
   RulerPeriod,
 } from '../../types/timeline';
 import { CHRONICLE_SPHERE_LABELS } from './timelineChronicleModel';
+import { ArchivalSourceAndDebateSection } from '../ArchivalSourceAndDebateSection';
+import { LinkGrammarLegend, LinkStrokeIndicator } from '../LinkStrokeIndicator';
 
 type ReaderTabId = 'essence' | 'links' | 'concurrent';
 
@@ -36,6 +38,7 @@ export interface ReaderLinkItem {
   yearDelta: number;
   isHiddenBranch: boolean;
   linkLabel?: string;
+  linkType?: string;
   isExternalAtlas?: boolean;
   direction: 'up' | 'down' | 'off';
 }
@@ -344,6 +347,13 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
               </p>
             )}
 
+            <ArchivalSourceAndDebateSection
+              eventId={event.id}
+              primaryExcerpt={event.primaryExcerpt}
+              historiographyDebate={event.historiographyDebate}
+              variant="reader"
+            />
+
             {event.outcomesByScope &&
             (event.outcomesByScope.russia || event.outcomesByScope.world) ? (
               <div className="pt-3 border-t border-slate-800/80 space-y-2.5">
@@ -488,6 +498,7 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
               </p>
             ) : (
               <>
+                <LinkGrammarLegend />
                 {[
                   { id: 'up', label: 'Выше на ленте', icon: ArrowUp, items: upLinks },
                   { id: 'down', label: 'Ниже на ленте', icon: ArrowDown, items: downLinks },
@@ -516,8 +527,11 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
                               className="w-full text-left px-3 py-2 hover:bg-slate-900 transition-colors cursor-pointer"
                             >
                                 <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                                  <span className="text-amber-300 font-semibold tabular-nums shrink-0">
-                                    {lnk.targetEvent.period}
+                                  <span className="inline-flex items-center gap-1.5 shrink-0">
+                                    <LinkStrokeIndicator linkType={lnk.linkType} />
+                                    <span className="text-amber-300 font-semibold tabular-nums">
+                                      {lnk.targetEvent.period}
+                                    </span>
                                   </span>
                                   <span className="text-slate-400 truncate">{lnk.branchLabel}</span>
                                   {lnk.yearDelta !== 0 && (

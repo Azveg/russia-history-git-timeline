@@ -818,20 +818,27 @@ export const GitTimeline = memo(function GitTimeline({
     : null;
   const hoveredEventMeta = hoveredEvent ? (eventMetaById.get(hoveredEvent.id) ?? null) : null;
 
-  const linkedEventIds = useMemo(() => {
-    const set = new Set<string>();
+  const linkedTypeByEventId = useMemo(() => {
+    const map = new Map<string, string>();
     if (hoveredEvent) {
       hoveredEvent.explicitLinks.forEach((lnk) => {
-        set.add(lnk.targetEvent.id);
+        if (!map.has(lnk.targetEvent.id)) {
+          map.set(lnk.targetEvent.id, lnk.type);
+        }
       });
     } else if (effectiveActiveEventId) {
       (manifest.crossLinks || []).forEach((lnk) => {
-        if (lnk.from === effectiveActiveEventId) set.add(lnk.to);
-        if (lnk.to === effectiveActiveEventId) set.add(lnk.from);
+        if (lnk.from === effectiveActiveEventId && !map.has(lnk.to)) map.set(lnk.to, lnk.type);
+        if (lnk.to === effectiveActiveEventId && !map.has(lnk.from)) map.set(lnk.from, lnk.type);
       });
     }
-    return set;
+    return map;
   }, [hoveredEvent, effectiveActiveEventId, manifest.crossLinks]);
+
+  const linkedEventIds = useMemo(
+    () => new Set<string>(linkedTypeByEventId.keys()),
+    [linkedTypeByEventId],
+  );
 
   const buildLinkGeometryForEvent = useCallback(
     (sourceEvent: EnrichedEvent | null, requireInStream: boolean) => {
@@ -852,6 +859,7 @@ export const GitTimeline = memo(function GitTimeline({
         yearDelta: number;
         rowDelta: number | null;
         linkLabel: string;
+        linkType: string;
         isHiddenBranch: boolean;
       }> = [];
 
@@ -893,6 +901,7 @@ export const GitTimeline = memo(function GitTimeline({
               ? Math.abs(tRowIdx - sourceRowIdx)
               : null,
           linkLabel: lnk.label,
+          linkType: lnk.type,
           isHiddenBranch: activeBranches[t.task] === false,
         });
       });
@@ -1051,6 +1060,7 @@ export const GitTimeline = memo(function GitTimeline({
         yearDelta: i.yearDelta,
         isHiddenBranch: i.isHiddenBranch,
         linkLabel: i.linkLabel,
+        linkType: i.linkType,
         isExternalAtlas: isExt(i.targetEvent),
         direction: 'up' as const,
       })),
@@ -1061,6 +1071,7 @@ export const GitTimeline = memo(function GitTimeline({
         yearDelta: i.yearDelta,
         isHiddenBranch: i.isHiddenBranch,
         linkLabel: i.linkLabel,
+        linkType: i.linkType,
         isExternalAtlas: isExt(i.targetEvent),
         direction: 'down' as const,
       })),
@@ -1071,6 +1082,7 @@ export const GitTimeline = memo(function GitTimeline({
         yearDelta: i.yearDelta,
         isHiddenBranch: i.isHiddenBranch,
         linkLabel: i.linkLabel,
+        linkType: i.linkType,
         isExternalAtlas: isExt(i.targetEvent),
         direction: 'off' as const,
       })),
@@ -1771,6 +1783,11 @@ export const GitTimeline = memo(function GitTimeline({
                 focusDistance={focusDistance}
                 isJumpHighlighted={isJumpHighlighted}
                 isConnectedToBus={isConnectedToBus}
+                connectedLinkType={
+                  item.rowType === 'EVENT_COMMIT' && isCrossLinked
+                    ? linkedTypeByEventId.get(item.eventObj.id)
+                    : undefined
+                }
                 showBusSegment={showBusSegment}
                 busY1={busY1}
                 busY2={busY2}

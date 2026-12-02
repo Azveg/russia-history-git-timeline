@@ -11,7 +11,10 @@ import {
   isBranchFile,
   isPlainRecord,
   isRulersFile,
+  registerEntityRegistries,
   resolveMacroEras,
+  sanitizePersonEntityRegistryFile,
+  sanitizePlaceEntityRegistryFile,
 } from '../src/engine/timelineEngine.ts';
 import {
   buildPrebuiltCoreOverlays,
@@ -179,6 +182,31 @@ function collectTimelineBuildContext(publicDir: string) {
     }];
   });
 
+  // Подключаем канонические реестры персон и мест до сборки personIndex и prebuilt-снимка
+  const entityRegistryPaths: { persons?: string; places?: string } = {};
+  let personsRegistry = null;
+  let placesRegistry = null;
+
+  const personsRel = 'data/entities/persons.json';
+  const personsAbs = path.join(publicDir, personsRel);
+  if (fs.existsSync(personsAbs)) {
+    const rawPersons = fs.readFileSync(personsAbs, 'utf8');
+    fileHashes[personsRel] = crypto.createHash('sha256').update(rawPersons).digest('hex').slice(0, 12);
+    personsRegistry = sanitizePersonEntityRegistryFile(JSON.parse(rawPersons));
+    entityRegistryPaths.persons = personsRel;
+  }
+
+  const placesRel = 'data/entities/places.json';
+  const placesAbs = path.join(publicDir, placesRel);
+  if (fs.existsSync(placesAbs)) {
+    const rawPlaces = fs.readFileSync(placesAbs, 'utf8');
+    fileHashes[placesRel] = crypto.createHash('sha256').update(rawPlaces).digest('hex').slice(0, 12);
+    placesRegistry = sanitizePlaceEntityRegistryFile(JSON.parse(rawPlaces));
+    entityRegistryPaths.places = placesRel;
+  }
+
+  registerEntityRegistries({ persons: personsRegistry, places: placesRegistry });
+
   // Person index & prebuilt snapshot only include core modules (on_demand campaign packs stay isolated, ADR-008/018)
   const coreMountedFiles = mountedFiles.filter((m) => m.loadPolicy !== 'on_demand');
   const effectiveManifest: SyncManifest = { ...manifest, mountedFiles: coreMountedFiles };
@@ -219,6 +247,7 @@ function collectTimelineBuildContext(publicDir: string) {
     schemaVersion: manifest.schemaVersion,
     buildDataHash,
     prebuiltPath: 'data/timeline.prebuilt.json',
+    ...(entityRegistryPaths.persons || entityRegistryPaths.places ? { entityRegistryPaths } : {}),
     files: Object.keys(files).filter((filePath) => !onDemandSet.has(filePath)),
     ...(onDemandFiles.length > 0 ? { onDemandFiles: onDemandFiles.sort() } : {}),
     ...(campaignPacks.length > 0 ? { campaignPacks } : {}),

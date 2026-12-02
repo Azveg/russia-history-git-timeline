@@ -320,6 +320,24 @@ export function formatCardToMarkdown({
     lines.push('');
   }
 
+  if (card.primaryExcerpt?.text && card.primaryExcerpt?.source) {
+    lines.push('## Голос источника');
+    lines.push('');
+    lines.push(`> *${card.primaryExcerpt.text}*`);
+    lines.push(`>`);
+    lines.push(`> — ${card.primaryExcerpt.source}`);
+    lines.push('');
+  }
+
+  if (card.historiographyDebate && card.historiographyDebate.length > 0) {
+    lines.push('## Дискуссии в историографии');
+    lines.push('');
+    card.historiographyDebate.forEach((entry) => {
+      lines.push(`- **${entry.view}:** ${entry.summary}`);
+    });
+    lines.push('');
+  }
+
   if (card.operationProfile) {
     const op = card.operationProfile;
     lines.push('## Операционный паспорт');

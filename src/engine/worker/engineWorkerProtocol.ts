@@ -1,6 +1,7 @@
 import type {
   BranchDefinition,
   CampaignPackRegistryEntry,
+  EntityRegistriesBundle,
   RulerPeriod,
   SyncManifest,
   TimelineDataFile,
@@ -21,6 +22,7 @@ export interface ComputeRepositoryArtifactsPayload {
   computePersonIndex: boolean;
   computeSearchIndex: boolean;
   prebuiltSnapshot?: TimelinePrebuiltSnapshot | null;
+  entityRegistries?: EntityRegistriesBundle | null;
 }
 
 export interface ComputeRepositoryArtifactsResult {
@@ -43,6 +45,7 @@ export interface ComputeSecondaryIndexesPayload {
   /** Резервные входные данные на случай перезапуска воркера или fallback без кэша */
   fallbackManifest?: SyncManifest;
   fallbackFilesMap?: Record<string, TimelineDataFile>;
+  entityRegistries?: EntityRegistriesBundle | null;
 }
 
 export interface ComputeSecondaryIndexesResult {

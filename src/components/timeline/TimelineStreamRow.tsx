@@ -34,6 +34,7 @@ import type {
   StreamRow,
 } from '../../types/timeline';
 import type { PrecomputedEventMeta, PrecomputedRowRails } from './timelineLayoutPrecompute';
+import { getLinkVisualGrammar } from '../../utils/linkGrammar';
 
 export type NodeVisualKind = 'milestone' | 'process' | 'biography';
 
@@ -168,6 +169,7 @@ export interface TimelineStreamRowProps {
   focusDistance?: number;
   isJumpHighlighted: boolean;
   isConnectedToBus: boolean;
+  connectedLinkType?: string;
   showBusSegment: boolean;
   busY1: number;
   busY2: number | string;
@@ -667,6 +669,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
   focusDistance,
   isJumpHighlighted,
   isConnectedToBus,
+  connectedLinkType,
   showBusSegment,
   busY1,
   busY2,
@@ -1399,37 +1402,44 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                 linkedPassingRailSet,
               })}
 
-              {isConnectedToBus && (
-                <g>
-                  <path
-                    d={`M ${connectorBusX} ${commitY} C ${(connectorBusX + commitX) / 2} ${commitY}, ${(connectorBusX + commitX) / 2} ${commitY}, ${commitX} ${commitY}`}
-                    fill="none"
-                    stroke="#10b981"
-                    strokeWidth={2}
-                    strokeOpacity={0.95}
-                  />
-                  <circle
-                    cx={connectorBusX}
-                    cy={commitY}
-                    r={3.5}
-                    fill={isSelfHovered ? '#10b981' : '#050811'}
-                    stroke="#10b981"
-                    strokeWidth={2}
-                  />
-                  {showUpArrow && (
-                    <polygon
-                      points={`${connectorBusX},${Math.max(4, commitY - 14)} ${connectorBusX - 3.5},${Math.max(9, commitY - 9)} ${connectorBusX + 3.5},${Math.max(9, commitY - 9)}`}
-                      fill="#34d399"
+              {isConnectedToBus && (() => {
+                const busGrammar = getLinkVisualGrammar(
+                  isSelfHovered ? 'triggers' : connectedLinkType,
+                );
+                return (
+                  <g>
+                    <path
+                      d={`M ${connectorBusX} ${commitY} C ${(connectorBusX + commitX) / 2} ${commitY}, ${(connectorBusX + commitX) / 2} ${commitY}, ${commitX} ${commitY}`}
+                      fill="none"
+                      stroke={busGrammar.svgStrokeColor}
+                      strokeWidth={busGrammar.style === 'dotted' ? 2.2 : 2}
+                      strokeDasharray={busGrammar.svgDashArray}
+                      strokeLinecap={busGrammar.style === 'dotted' ? 'round' : 'butt'}
+                      strokeOpacity={0.95}
                     />
-                  )}
-                  {showDownArrow && (
-                    <polygon
-                      points={`${connectorBusX},${commitY + 14} ${connectorBusX - 3.5},${commitY + 9} ${connectorBusX + 3.5},${commitY + 9}`}
-                      fill="#34d399"
+                    <circle
+                      cx={connectorBusX}
+                      cy={commitY}
+                      r={3.5}
+                      fill={isSelfHovered ? busGrammar.svgStrokeColor : '#050811'}
+                      stroke={busGrammar.svgStrokeColor}
+                      strokeWidth={2}
                     />
-                  )}
-                </g>
-              )}
+                    {showUpArrow && (
+                      <polygon
+                        points={`${connectorBusX},${Math.max(4, commitY - 14)} ${connectorBusX - 3.5},${Math.max(9, commitY - 9)} ${connectorBusX + 3.5},${Math.max(9, commitY - 9)}`}
+                        fill="#34d399"
+                      />
+                    )}
+                    {showDownArrow && (
+                      <polygon
+                        points={`${connectorBusX},${commitY + 14} ${connectorBusX - 3.5},${commitY + 9} ${connectorBusX + 3.5},${commitY + 9}`}
+                        fill="#34d399"
+                      />
+                    )}
+                  </g>
+                );
+              })()}
 
               {!isAtomic && (
                 <>

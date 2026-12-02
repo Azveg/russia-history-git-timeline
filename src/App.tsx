@@ -160,6 +160,7 @@ export default function App() {
     isRetrying,
     partialLoadWarning,
     prebuiltSnapshot,
+    entityRegistries,
     reloadRepository,
     ensureAllModulesLoaded,
     loadCampaignPack,
@@ -273,6 +274,7 @@ export default function App() {
     filesMap,
     campaignPacks,
     prebuiltSnapshot,
+    entityRegistries,
     initialSecondaryRequest: {
       activeCampaignId: initialParams.get('campaign')?.trim() || null,
       computePersonIndex: isPersonIndexReady || initialModalNeedsPerson,

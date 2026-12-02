@@ -27,6 +27,36 @@ const VALID_DETAIL_SCOPES = new Set(['core', 'campaign']);
 const VALID_SOURCE_TYPES = new Set(['primary', 'document', 'historiography', 'reference']);
 const VALID_RULER_RELATION_TYPES = new Set(['ally', 'opponent', 'diplomacy', 'family', 'military']);
 const VALID_RULER_KINSHIP_GROUPS = new Set(['parent', 'uncle_aunt', 'spouse', 'sibling', 'child']);
+const VALID_PERSON_ROLES = new Set([
+  'ruler',
+  'statesman',
+  'military',
+  'diplomat',
+  'writer',
+  'scientist',
+  'artist',
+  'architect',
+  'physician',
+  'thinker',
+  'cleric',
+  'explorer',
+  'public_figure',
+]);
+const VALID_PLACE_MACRO_REGIONS = new Set([
+  'rus_center',
+  'rus_north_west',
+  'rus_south_caucasus',
+  'rus_volga_ural',
+  'rus_siberia_fareast',
+  'europe',
+  'asia_east',
+  'middle_east_africa',
+  'americas_global',
+]);
+const PERSON_ENTITY_ID_REGEX = /^person-[a-z0-9-]+$/;
+const PLACE_ENTITY_ID_REGEX = /^place-[a-z0-9-]+$/;
+const WIKIDATA_QID_REGEX = /^Q[1-9]\d*$/;
+const PRIMARY_EXCERPT_MAX_CHARS = 280;
 const HTTPS_URL_REGEX = /^https:\/\/\S+$/i;
 const DATE_REGEX = /^\d{3,4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?$/;
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
@@ -496,6 +526,246 @@ function main() {
     }
   }
 
+  const normalizeEntityAlias = (raw) =>
+    String(raw || '')
+      .normalize('NFC')
+      .replace(/\s*\([^)]*\)\s*/g, ' ')
+      .replace(/[«»"'`]/g, ' ')
+      .replace(/ё/g, 'е')
+      .replace(/Ё/g, 'Е')
+      .toLowerCase()
+      .replace(/\s*\.\s*/g, '. ')
+      .replace(/([а-яa-z])\.([а-яa-z])\./gi, '$1. $2.')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const validPersonEntityIds = new Set();
+  const validPlaceEntityIds = new Set();
+
+  // Валидация канонических справочников сущностей (public/data/entities/persons.json, places.json)
+  const personsRel = 'data/entities/persons.json';
+  const personsAbs = path.join(PUBLIC_DIR, personsRel);
+  if (fs.existsSync(personsAbs)) {
+    try {
+      const parsedPersons = JSON.parse(fs.readFileSync(personsAbs, 'utf8'));
+      if (!isPlainObject(parsedPersons) || parsedPersons.entityType !== 'persons' || !Array.isArray(parsedPersons.entities)) {
+        addError(personsRel, 'Корневая структура должна содержать entityType="persons" и массив "entities".');
+      } else {
+        const seenCanonicalKeys = new Map();
+        const seenWikidataIds = new Map();
+        const seenAliases = new Map();
+        parsedPersons.entities.forEach((ent, idx) => {
+          if (!isPlainObject(ent)) {
+            addError(personsRel, `entities[${idx}] должен быть объектом.`);
+            return;
+          }
+          const id = typeof ent.id === 'string' ? ent.id.trim() : '';
+          if (!id || !PERSON_ENTITY_ID_REGEX.test(id)) {
+            addError(personsRel, `entities[${idx}].id ("${id}") должен соответствовать формату person-[a-z0-9-]+.`);
+          } else if (validPersonEntityIds.has(id)) {
+            addError(personsRel, `Дублирующийся person entity id "${id}".`);
+          } else {
+            validPersonEntityIds.add(id);
+          }
+
+          const canonicalKey = typeof ent.canonicalKey === 'string' ? ent.canonicalKey.trim() : '';
+          if (!canonicalKey) {
+            addError(personsRel, `Персона "${id || idx}": отсутствует обязательное поле "canonicalKey".`);
+          } else if (seenCanonicalKeys.has(canonicalKey)) {
+            addError(personsRel, `Дублирующийся canonicalKey "${canonicalKey}" у "${id}" и "${seenCanonicalKeys.get(canonicalKey)}".`);
+          } else {
+            seenCanonicalKeys.set(canonicalKey, id || String(idx));
+          }
+
+          const displayName = typeof ent.displayName === 'string' ? ent.displayName.trim() : '';
+          if (!displayName) {
+            addError(personsRel, `Персона "${id || idx}": отсутствует обязательное поле "displayName".`);
+          }
+
+          if (ent.wikidataId !== undefined) {
+            const qid = typeof ent.wikidataId === 'string' ? ent.wikidataId.trim() : '';
+            if (!WIKIDATA_QID_REGEX.test(qid)) {
+              addError(personsRel, `Персона "${id || idx}": некорректный wikidataId "${ent.wikidataId}" (ожидается Q...).`);
+            } else if (seenWikidataIds.has(qid)) {
+              addError(personsRel, `Дублирующийся wikidataId "${qid}" у "${id}" и "${seenWikidataIds.get(qid)}".`);
+            } else {
+              seenWikidataIds.set(qid, id || String(idx));
+            }
+          }
+
+          if (ent.lifeYears !== undefined) {
+            if (!isPlainObject(ent.lifeYears)) {
+              addError(personsRel, `Персона "${id || idx}": поле "lifeYears" должно быть объектом.`);
+            } else {
+              const { birth, death } = ent.lifeYears;
+              if (birth !== undefined && (typeof birth !== 'number' || !Number.isFinite(birth))) {
+                addError(personsRel, `Персона "${id || idx}": lifeYears.birth должно быть числом.`);
+              }
+              if (death !== undefined && (typeof death !== 'number' || !Number.isFinite(death))) {
+                addError(personsRel, `Персона "${id || idx}": lifeYears.death должно быть числом.`);
+              }
+              if (typeof birth === 'number' && typeof death === 'number' && birth > death) {
+                addError(personsRel, `Персона "${id || idx}": lifeYears.birth (${birth}) > lifeYears.death (${death}).`);
+              }
+            }
+          }
+
+          if (!Array.isArray(ent.roles) || ent.roles.length === 0) {
+            addError(personsRel, `Персона "${id || idx}": поле "roles" должно быть непустым массивом.`);
+          } else {
+            ent.roles.forEach((role) => {
+              if (typeof role !== 'string' || !VALID_PERSON_ROLES.has(role)) {
+                addError(personsRel, `Персона "${id || idx}": неизвестная роль "${role}".`);
+              }
+            });
+          }
+
+          if (!Array.isArray(ent.aliases) || ent.aliases.length === 0) {
+            addError(personsRel, `Персона "${id || idx}": поле "aliases" должно быть непустым массивом строк.`);
+          } else {
+            const localNorms = new Set();
+            [displayName, ...ent.aliases].forEach((al) => {
+              if (typeof al !== 'string' || !al.trim()) {
+                addError(personsRel, `Персона "${id || idx}": пустой или нестроковый псевдоним в aliases.`);
+                return;
+              }
+              const norm = normalizeEntityAlias(al);
+              if (!norm || localNorms.has(norm)) return;
+              localNorms.add(norm);
+              if (seenAliases.has(norm)) {
+                addError(
+                  personsRel,
+                  `Коллизия псевдонима "${al}" (норм. "${norm}") между "${id}" и "${seenAliases.get(norm)}".`,
+                );
+              } else {
+                seenAliases.set(norm, id || String(idx));
+              }
+            });
+          }
+        });
+      }
+    } catch (err) {
+      addError(personsRel, `Ошибка синтаксиса JSON: ${err.message}`);
+    }
+  }
+
+  const placesRel = 'data/entities/places.json';
+  const placesAbs = path.join(PUBLIC_DIR, placesRel);
+  if (fs.existsSync(placesAbs)) {
+    try {
+      const parsedPlaces = JSON.parse(fs.readFileSync(placesAbs, 'utf8'));
+      if (!isPlainObject(parsedPlaces) || parsedPlaces.entityType !== 'places' || !Array.isArray(parsedPlaces.entities)) {
+        addError(placesRel, 'Корневая структура должна содержать entityType="places" и массив "entities".');
+      } else {
+        const seenWikidataIds = new Map();
+        const seenAliases = new Map();
+        parsedPlaces.entities.forEach((ent, idx) => {
+          if (!isPlainObject(ent)) {
+            addError(placesRel, `entities[${idx}] должен быть объектом.`);
+            return;
+          }
+          const id = typeof ent.id === 'string' ? ent.id.trim() : '';
+          if (!id || !PLACE_ENTITY_ID_REGEX.test(id)) {
+            addError(placesRel, `entities[${idx}].id ("${id}") должен соответствовать формату place-[a-z0-9-]+.`);
+          } else if (validPlaceEntityIds.has(id)) {
+            addError(placesRel, `Дублирующийся place entity id "${id}".`);
+          } else {
+            validPlaceEntityIds.add(id);
+          }
+
+          const name = typeof ent.name === 'string' ? ent.name.trim() : '';
+          if (!name) {
+            addError(placesRel, `Топоним "${id || idx}": отсутствует обязательное поле "name".`);
+          }
+
+          if (ent.wikidataId !== undefined) {
+            const qid = typeof ent.wikidataId === 'string' ? ent.wikidataId.trim() : '';
+            if (!WIKIDATA_QID_REGEX.test(qid)) {
+              addError(placesRel, `Топоним "${id || idx}": некорректный wikidataId "${ent.wikidataId}" (ожидается Q...).`);
+            } else if (seenWikidataIds.has(qid)) {
+              addError(placesRel, `Дублирующийся wikidataId "${qid}" у "${id}" и "${seenWikidataIds.get(qid)}".`);
+            } else {
+              seenWikidataIds.set(qid, id || String(idx));
+            }
+          }
+
+          if (
+            !Array.isArray(ent.coordinates) ||
+            ent.coordinates.length !== 2 ||
+            typeof ent.coordinates[0] !== 'number' ||
+            typeof ent.coordinates[1] !== 'number' ||
+            !Number.isFinite(ent.coordinates[0]) ||
+            !Number.isFinite(ent.coordinates[1]) ||
+            ent.coordinates[0] < -180 ||
+            ent.coordinates[0] > 180 ||
+            ent.coordinates[1] < -90 ||
+            ent.coordinates[1] > 90
+          ) {
+            addError(placesRel, `Топоним "${id || idx}": coordinates должны быть парой [lon, lat] в пределах [-180..180, -90..90].`);
+          }
+
+          if (typeof ent.macroRegion !== 'string' || !VALID_PLACE_MACRO_REGIONS.has(ent.macroRegion)) {
+            addError(placesRel, `Топоним "${id || idx}": недопустимый macroRegion "${ent.macroRegion}".`);
+          }
+
+          const collectedPlaceLabels = [name];
+          if (!Array.isArray(ent.aliases) || ent.aliases.length === 0) {
+            addError(placesRel, `Топоним "${id || idx}": поле "aliases" должно быть непустым массивом строк.`);
+          } else {
+            ent.aliases.forEach((al) => {
+              if (typeof al !== 'string' || !al.trim()) {
+                addError(placesRel, `Топоним "${id || idx}": пустой или нестроковый синоним в aliases.`);
+              } else {
+                collectedPlaceLabels.push(al.trim());
+              }
+            });
+          }
+
+          if (ent.historicalNames !== undefined) {
+            if (!Array.isArray(ent.historicalNames)) {
+              addError(placesRel, `Топоним "${id || idx}": поле "historicalNames" должно быть массивом.`);
+            } else {
+              ent.historicalNames.forEach((hn, hIdx) => {
+                if (!isPlainObject(hn) || typeof hn.name !== 'string' || !hn.name.trim()) {
+                  addError(placesRel, `Топоним "${id || idx}": historicalNames[${hIdx}] должен содержать непустое "name".`);
+                  return;
+                }
+                if (
+                  typeof hn.fromYear === 'number' &&
+                  typeof hn.toYear === 'number' &&
+                  hn.fromYear > hn.toYear
+                ) {
+                  addError(
+                    placesRel,
+                    `Топоним "${id || idx}": historicalNames[${hIdx}] fromYear (${hn.fromYear}) > toYear (${hn.toYear}).`,
+                  );
+                }
+                collectedPlaceLabels.push(hn.name.trim());
+              });
+            }
+          }
+
+          const localNorms = new Set();
+          collectedPlaceLabels.forEach((lbl) => {
+            const norm = normalizeEntityAlias(lbl);
+            if (!norm || localNorms.has(norm)) return;
+            localNorms.add(norm);
+            if (seenAliases.has(norm)) {
+              addError(
+                placesRel,
+                `Коллизия топонима "${lbl}" (норм. "${norm}") между "${id}" и "${seenAliases.get(norm)}".`,
+              );
+            } else {
+              seenAliases.set(norm, id || String(idx));
+            }
+          });
+        });
+      }
+    } catch (err) {
+      addError(placesRel, `Ошибка синтаксиса JSON: ${err.message}`);
+    }
+  }
+
   const moduleFiles = discoverTimelineModules(PUBLIC_DIR, manifest?.mountedFiles);
   const allBranchesById = new Map();
   const allNodesById = new Map();
@@ -507,6 +777,8 @@ function main() {
   const collectedCampaignParents = [];
   const syncTagsSet = new Set();
   const sourcesStats = { total: 0, withSources: 0, byFile: new Map() };
+  let primaryExcerptCount = 0;
+  let historiographyDebateCount = 0;
 
   const trackSourceCoverage = (relFromPublic, record) => {
     sourcesStats.total += 1;
@@ -952,6 +1224,34 @@ function main() {
           }
         }
 
+        if (node.personIds !== undefined) {
+          if (!Array.isArray(node.personIds)) {
+            addError(relFromPublic, `Узел "${nId}": поле "personIds" должно быть массивом строк.`);
+          } else {
+            node.personIds.forEach((pid) => {
+              if (typeof pid !== 'string' || !PERSON_ENTITY_ID_REGEX.test(pid.trim())) {
+                addError(relFromPublic, `Узел "${nId}": некорректный personId "${pid}".`);
+              } else if (validPersonEntityIds.size > 0 && !validPersonEntityIds.has(pid.trim())) {
+                addError(relFromPublic, `Узел "${nId}": personId "${pid}" отсутствует в data/entities/persons.json.`);
+              }
+            });
+          }
+        }
+
+        if (node.placeIds !== undefined) {
+          if (!Array.isArray(node.placeIds)) {
+            addError(relFromPublic, `Узел "${nId}": поле "placeIds" должно быть массивом строк.`);
+          } else {
+            node.placeIds.forEach((plid) => {
+              if (typeof plid !== 'string' || !PLACE_ENTITY_ID_REGEX.test(plid.trim())) {
+                addError(relFromPublic, `Узел "${nId}": некорректный placeId "${plid}".`);
+              } else if (validPlaceEntityIds.size > 0 && !validPlaceEntityIds.has(plid.trim())) {
+                addError(relFromPublic, `Узел "${nId}": placeId "${plid}" отсутствует в data/entities/places.json.`);
+              }
+            });
+          }
+        }
+
         if (typeof node.campaignId === 'string' && node.campaignId.trim()) {
           const cid = node.campaignId.trim();
           if (!TAG_FORMAT_REGEX.test(cid)) {
@@ -1043,6 +1343,48 @@ function main() {
                 `Узел "${nId}": outcomesByScope должно содержать хотя бы одно из полей "russia" или "world".`,
               );
             }
+          }
+        }
+
+        if (node.primaryExcerpt !== undefined) {
+          if (!isPlainObject(node.primaryExcerpt)) {
+            addError(relFromPublic, `Узел "${nId}": поле "primaryExcerpt" должно быть объектом.`);
+          } else {
+            const text = typeof node.primaryExcerpt.text === 'string' ? node.primaryExcerpt.text.trim() : '';
+            const source = typeof node.primaryExcerpt.source === 'string' ? node.primaryExcerpt.source.trim() : '';
+            if (!text) {
+              addError(relFromPublic, `Узел "${nId}": primaryExcerpt.text должно быть непустой строкой.`);
+            } else if (text.length > PRIMARY_EXCERPT_MAX_CHARS) {
+              addError(
+                relFromPublic,
+                `Узел "${nId}": primaryExcerpt.text превышает лимит ${PRIMARY_EXCERPT_MAX_CHARS} символов (сейчас ${text.length}).`,
+              );
+            }
+            if (source.length < 4) {
+              addError(relFromPublic, `Узел "${nId}": primaryExcerpt.source должно содержать библиографическую ссылку.`);
+            }
+            if (text && text.length <= PRIMARY_EXCERPT_MAX_CHARS && source.length >= 4) {
+              primaryExcerptCount += 1;
+            }
+          }
+        }
+
+        if (node.historiographyDebate !== undefined) {
+          if (!Array.isArray(node.historiographyDebate) || node.historiographyDebate.length === 0) {
+            addError(relFromPublic, `Узел "${nId}": поле "historiographyDebate" должно быть непустым массивом.`);
+          } else {
+            node.historiographyDebate.forEach((hd, hIdx) => {
+              if (!isPlainObject(hd) || typeof hd.view !== 'string' || !hd.view.trim() || typeof hd.summary !== 'string' || !hd.summary.trim()) {
+                addError(
+                  relFromPublic,
+                  `Узел "${nId}": historiographyDebate[${hIdx}] должен содержать непустые строковые поля "view" и "summary".`,
+                );
+              } else {
+                auditStyleText(relFromPublic, `Узел "${nId}"`, `historiographyDebate[${hIdx}].view`, hd.view);
+                auditStyleText(relFromPublic, `Узел "${nId}"`, `historiographyDebate[${hIdx}].summary`, hd.summary);
+              }
+            });
+            historiographyDebateCount += 1;
           }
         }
 
@@ -1319,6 +1661,8 @@ function main() {
   console.log(`Веток объявлено:  ${allBranchesById.size}`);
   console.log(`Событий (nodes):  ${allNodesById.size}`);
   console.log(`Правителей:       ${allRulersById.size}`);
+  console.log(`Реестр сущностей: персон ${validPersonEntityIds.size}, мест ${validPlaceEntityIds.size}`);
+  console.log(`Первоисточники / дискуссии: ${primaryExcerptCount} / ${historiographyDebateCount}`);
   console.log(`Библиография:     ${sourcesStats.withSources}/${sourcesStats.total} (${totalSourcesPct}%)`);
   console.log(`Активных тегов:   ${syncTagsSet.size > 0 ? Array.from(syncTagsSet).sort().join(', ') : 'нет'}`);
   console.log(`Ошибок: ${errors.length} | Предупреждений: ${warnings.length} | Стилистических замечаний (мягкий аудит): ${styleNotes.length}`);

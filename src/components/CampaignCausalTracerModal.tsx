@@ -26,6 +26,7 @@ import type {
   ModalHistoryItem,
 } from '../types/timeline';
 import { DossierModalHeader } from './DossierModalHeader';
+import { LinkStrokeIndicator } from './LinkStrokeIndicator';
 
 interface CampaignCausalTracerModalProps {
   rootEventId: string;
@@ -234,15 +235,16 @@ export function CampaignCausalTracerModal({
             </div>
 
             {entry.viaEdge?.label && (
-              <p className="text-xs text-slate-300 leading-relaxed max-w-3xl">
+              <p className="text-xs text-slate-300 leading-relaxed max-w-3xl flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <LinkStrokeIndicator linkType={entry.viaEdge.type} />
                 <span className="font-mono text-slate-400">
                   {tone === 'upstream'
-                    ? 'Причинная связь: '
+                    ? 'Причинная связь:'
                     : tone === 'downstream'
-                      ? 'Следствие: '
-                      : 'Связь: '}
+                      ? 'Следствие:'
+                      : 'Связь:'}
                 </span>
-                {entry.viaEdge.label}
+                <span>{entry.viaEdge.label}</span>
               </p>
             )}
 

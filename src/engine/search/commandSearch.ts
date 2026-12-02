@@ -187,12 +187,18 @@ export function buildCommandSearchIndex(params: {
     const yearsText = `${ev.startYear} ${ev.endYear} ${ev.period}`;
     const figuresText = (ev.keyFigures ?? []).join(' ');
     const tagsText = [...(ev.syncTags ?? []), ...(ev.referenceTags ?? [])].join(' ');
+    const debateText = (ev.historiographyDebate ?? [])
+      .map((entry) => `${entry.view} ${entry.summary}`)
+      .join(' ');
     const bodyText = [
       ev.details,
       ev.prerequisitesList.join(' '),
       ev.outcome,
       ev.outcomesByScope?.russia,
       ev.outcomesByScope?.world,
+      ev.primaryExcerpt?.text,
+      ev.primaryExcerpt?.source,
+      debateText,
       tagsText,
     ]
       .filter(Boolean)

@@ -1,5 +1,11 @@
 import type { EnrichedEvent, PersonDossier, RulerPeriod } from '../../types/timeline';
 import { isBiographyNode } from '../calendar/jdnCalendar.ts';
+import {
+  findPersonEntityById,
+  findPersonEntityByKey,
+  findPersonEntityByRaw,
+  type CompiledPersonRegistry,
+} from '../entities/entityRegistry.ts';
 
 function splitOutsideParens(input: string): string[] {
   const parts: string[] = [];
@@ -190,11 +196,45 @@ export interface PreliminaryPersonParsed {
   initials: string[];
   isMonarchOrAlias: boolean;
   preferredDisplay?: string;
+  entityId?: string;
 }
 
-export function extractPreliminaryPersonKey(raw: string): PreliminaryPersonParsed | null {
+function extractSurnameAndInitialsFromCanonicalKey(
+  canonicalKey: string,
+): { surname: string; initials: string[] } | null {
+  if (!canonicalKey.startsWith('person:')) return null;
+  const body = canonicalKey.slice('person:'.length);
+  const sepIdx = body.indexOf('|');
+  if (sepIdx <= 0) return null;
+  const surname = body.slice(0, sepIdx).trim();
+  const initials = body
+    .slice(sepIdx + 1)
+    .split('.')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (!surname || initials.length === 0) return null;
+  return { surname, initials };
+}
+
+export function extractPreliminaryPersonKey(
+  raw: string,
+  registry?: CompiledPersonRegistry | null,
+): PreliminaryPersonParsed | null {
   const cleaned = normalizeTextForKey(raw);
   if (!cleaned) return null;
+
+  const entityHit = findPersonEntityByRaw(raw, registry);
+  if (entityHit) {
+    const parsedFromKey = extractSurnameAndInitialsFromCanonicalKey(entityHit.canonicalKey);
+    return {
+      preliminaryKey: entityHit.canonicalKey,
+      surname: parsedFromKey ? parsedFromKey.surname : entityHit.canonicalKey,
+      initials: parsedFromKey ? parsedFromKey.initials : [],
+      isMonarchOrAlias: true,
+      preferredDisplay: entityHit.displayName,
+      entityId: entityHit.id,
+    };
+  }
 
   const rawTokens = cleaned.split(' ').filter(Boolean);
   while (rawTokens.length > 1 && PERSON_TITLE_PREFIXES.has(rawTokens[0])) {
@@ -366,6 +406,7 @@ function getOrBuildDossierLookupIndex(
 export function buildPersonDossierIndex(
   enrichedEvents: EnrichedEvent[],
   rulers: RulerPeriod[],
+  registry?: CompiledPersonRegistry | null,
 ): {
   dossiers: Map<string, PersonDossier>;
   rawToKey: Map<string, string>;
@@ -378,7 +419,7 @@ export function buildPersonDossierIndex(
     if (parsedByRaw.has(raw)) {
       return parsedByRaw.get(raw) ?? null;
     }
-    const parsed = extractPreliminaryPersonKey(raw);
+    const parsed = extractPreliminaryPersonKey(raw, registry);
     parsedByRaw.set(raw, parsed);
     return parsed;
   };
@@ -388,7 +429,8 @@ export function buildPersonDossierIndex(
     if (!figures || figures.length === 0) return;
     for (let i = 0; i < figures.length; i++) {
       const parsed = getParsed(figures[i]);
-      if (!parsed || parsed.isMonarchOrAlias || parsed.initials.length === 0) continue;
+      if (!parsed || parsed.initials.length === 0) continue;
+      if (parsed.isMonarchOrAlias && !parsed.entityId) continue;
       const initKey = parsed.initials.join('.');
       let initSet = initialsBySurname.get(parsed.surname);
       if (!initSet) {
@@ -458,30 +500,53 @@ export function buildPersonDossierIndex(
   const acc = new Map<string, Accumulator>();
 
   enrichedEvents.forEach((ev) => {
-    const figures = ev.keyFigures;
-    if (!figures || figures.length === 0) return;
     const isBio = isBiographyNode(ev);
-    for (let idx = 0; idx < figures.length; idx++) {
-      const raw = figures[idx];
-      const res = resolveCanonical(raw);
-      if (!res) continue;
-      rawToKey.set(raw, res.key);
+    const figures = ev.keyFigures;
+    if (figures && figures.length > 0) {
+      for (let idx = 0; idx < figures.length; idx++) {
+        const raw = figures[idx];
+        const res = resolveCanonical(raw);
+        if (!res) continue;
+        rawToKey.set(raw, res.key);
 
-      let entry = acc.get(res.key);
-      if (!entry) {
-        entry = {
-          variants: new Set<string>(),
-          preferred: res.preferred,
-          eventsMap: new Map<string, EnrichedEvent>(),
-          bioCard: null,
-        };
-        acc.set(res.key, entry);
+        let entry = acc.get(res.key);
+        if (!entry) {
+          entry = {
+            variants: new Set<string>(),
+            preferred: res.preferred,
+            eventsMap: new Map<string, EnrichedEvent>(),
+            bioCard: null,
+          };
+          acc.set(res.key, entry);
+        }
+        entry.variants.add(raw);
+        entry.eventsMap.set(ev.id, ev);
+
+        if (isBio && idx === 0 && !entry.bioCard) {
+          entry.bioCard = ev;
+        }
       }
-      entry.variants.add(raw);
-      entry.eventsMap.set(ev.id, ev);
+    }
 
-      if (isBio && idx === 0 && !entry.bioCard) {
-        entry.bioCard = ev;
+    if (ev.personIds && ev.personIds.length > 0) {
+      for (let idx = 0; idx < ev.personIds.length; idx++) {
+        const entity = findPersonEntityById(ev.personIds[idx], registry);
+        if (!entity) continue;
+        let entry = acc.get(entity.canonicalKey);
+        if (!entry) {
+          entry = {
+            variants: new Set<string>(),
+            preferred: entity.displayName,
+            eventsMap: new Map<string, EnrichedEvent>(),
+            bioCard: null,
+          };
+          acc.set(entity.canonicalKey, entry);
+        }
+        entry.variants.add(entity.displayName);
+        entry.eventsMap.set(ev.id, ev);
+        if (isBio && idx === 0 && !entry.bioCard) {
+          entry.bioCard = ev;
+        }
       }
     }
   });
@@ -496,7 +561,11 @@ export function buildPersonDossierIndex(
     });
     const eventIds = new Set(events.map((e) => e.id));
     const variants = Array.from(entry.variants);
-    const displayName = pickBestPersonDisplayName(variants, entry.preferred);
+    const entityMeta = findPersonEntityByKey(key, registry);
+    const displayName = pickBestPersonDisplayName(
+      variants,
+      entry.preferred ?? entityMeta?.displayName,
+    );
 
     const touchedRulerIds = new Set<string>();
     const branchCounts: Record<string, number> = {};
@@ -528,6 +597,15 @@ export function buildPersonDossierIndex(
         max: Number.isFinite(maxYear) ? maxYear : 2000,
       },
       branchCounts,
+      ...(entityMeta
+        ? {
+            entityId: entityMeta.id,
+            ...(entityMeta.wikidataId ? { wikidataId: entityMeta.wikidataId } : {}),
+            ...(entityMeta.lifeYears ? { lifeYears: entityMeta.lifeYears } : {}),
+            ...(entityMeta.roles.length > 0 ? { roles: entityMeta.roles } : {}),
+            ...(entityMeta.description ? { description: entityMeta.description } : {}),
+          }
+        : {}),
     });
   });
 
@@ -538,10 +616,16 @@ export function resolvePersonKey(
   rawName: string,
   dossiers: Map<string, PersonDossier>,
   rawToKey?: Map<string, string>,
+  registry?: CompiledPersonRegistry | null,
 ): string | null {
   if (dossiers.has(rawName)) return rawName;
   if (rawToKey && rawToKey.has(rawName)) {
     return rawToKey.get(rawName) ?? null;
+  }
+
+  const byEntityId = findPersonEntityById(rawName, registry);
+  if (byEntityId && dossiers.has(byEntityId.canonicalKey)) {
+    return byEntityId.canonicalKey;
   }
 
   const lookupIndex = getOrBuildDossierLookupIndex(dossiers);
@@ -550,7 +634,7 @@ export function resolvePersonKey(
     return exactVariantHit;
   }
 
-  const prelim = extractPreliminaryPersonKey(rawName);
+  const prelim = extractPreliminaryPersonKey(rawName, registry);
   if (!prelim) return null;
   if (dossiers.has(prelim.preliminaryKey)) {
     return prelim.preliminaryKey;

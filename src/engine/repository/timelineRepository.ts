@@ -3,11 +3,14 @@ import type {
   BranchFile,
   CampaignPackRegistryEntry,
   DetailScope,
+  EntityRegistriesBundle,
+  HistoriographyDebateEntry,
   ModulesIndexFile,
   MountedFileMeta,
   OperationBelligerent,
   OperationProfile,
   OutcomeByScope,
+  PrimaryExcerpt,
   RulerPeriod,
   RulersFile,
   SourceEntry,
@@ -16,6 +19,10 @@ import type {
   TimelineDataFile,
   TimelineNode,
 } from '../../types/timeline';
+import {
+  sanitizePersonEntityRegistryFile,
+  sanitizePlaceEntityRegistryFile,
+} from '../entities/entityRegistry.ts';
 import { parseKeyFiguresList } from '../nlp/personExtractor.ts';
 import type { TimelinePrebuiltSnapshot } from '../worker/engineSerialization.ts';
 import {
@@ -293,6 +300,24 @@ export function sanitizeTimelineNode(raw: unknown, fallbackTask?: string): Timel
   }
 
   const keyFigures = parseKeyFiguresList(raw.keyFigures);
+  const personIds = Array.isArray(raw.personIds)
+    ? Array.from(
+        new Set(
+          raw.personIds
+            .filter((idVal): idVal is string => typeof idVal === 'string' && idVal.trim().length > 0)
+            .map((idVal) => idVal.trim()),
+        ),
+      )
+    : undefined;
+  const placeIds = Array.isArray(raw.placeIds)
+    ? Array.from(
+        new Set(
+          raw.placeIds
+            .filter((idVal): idVal is string => typeof idVal === 'string' && idVal.trim().length > 0)
+            .map((idVal) => idVal.trim()),
+        ),
+      )
+    : undefined;
 
   const rawLit = isPlainRecord(raw.literaryProfile) ? raw.literaryProfile : null;
   const literaryProfile = rawLit
@@ -403,6 +428,32 @@ export function sanitizeTimelineNode(raw: unknown, fallbackTask?: string): Timel
     }
   }
 
+  let primaryExcerpt: PrimaryExcerpt | undefined;
+  if (isPlainRecord(raw.primaryExcerpt)) {
+    const text = typeof raw.primaryExcerpt.text === 'string' ? raw.primaryExcerpt.text.trim() : '';
+    const source =
+      typeof raw.primaryExcerpt.source === 'string' ? raw.primaryExcerpt.source.trim() : '';
+    if (text && source) {
+      primaryExcerpt = { text, source };
+    }
+  }
+
+  let historiographyDebate: HistoriographyDebateEntry[] | undefined;
+  if (Array.isArray(raw.historiographyDebate)) {
+    const parsedDebate = raw.historiographyDebate
+      .map((item): HistoriographyDebateEntry | null => {
+        if (!isPlainRecord(item)) return null;
+        const view = typeof item.view === 'string' ? item.view.trim() : '';
+        const summary = typeof item.summary === 'string' ? item.summary.trim() : '';
+        if (!view || !summary) return null;
+        return { view, summary };
+      })
+      .filter((entry): entry is HistoriographyDebateEntry => entry !== null);
+    if (parsedDebate.length > 0) {
+      historiographyDebate = parsedDebate;
+    }
+  }
+
   return {
     id,
     startYear: hasStartYear ? (raw.startYear as number) : undefined,
@@ -430,7 +481,11 @@ export function sanitizeTimelineNode(raw: unknown, fallbackTask?: string): Timel
       Array.isArray(prerequisites) && prerequisites.length === 0 ? undefined : prerequisites,
     outcome,
     ...(outcomesByScope ? { outcomesByScope } : {}),
+    ...(primaryExcerpt ? { primaryExcerpt } : {}),
+    ...(historiographyDebate ? { historiographyDebate } : {}),
     keyFigures,
+    ...(personIds && personIds.length > 0 ? { personIds } : {}),
+    ...(placeIds && placeIds.length > 0 ? { placeIds } : {}),
     literaryProfile:
       literaryProfile &&
       (literaryProfile.genre ||
@@ -714,6 +769,10 @@ export interface TimelineRepositorySnapshot {
   failedCampaignIds: string[];
   buildDataHash?: string;
   prebuiltPath?: string;
+  entityRegistryPaths?: {
+    persons?: string;
+    places?: string;
+  };
 }
 
 interface RepositoryBootstrapState {
@@ -731,6 +790,10 @@ interface RepositoryBootstrapState {
   fallbackVersion: string;
   buildDataHash: string;
   prebuiltPath?: string;
+  entityRegistryPaths?: {
+    persons?: string;
+    places?: string;
+  };
 }
 
 interface RepositoryCache {
@@ -877,6 +940,7 @@ function buildSnapshotFromFiles(
     failedCampaignIds,
     ...(bootstrap.buildDataHash ? { buildDataHash: bootstrap.buildDataHash } : {}),
     ...(bootstrap.prebuiltPath ? { prebuiltPath: bootstrap.prebuiltPath } : {}),
+    ...(bootstrap.entityRegistryPaths ? { entityRegistryPaths: bootstrap.entityRegistryPaths } : {}),
   };
 }
 
@@ -1051,6 +1115,7 @@ async function loadRepositoryBootstrap(epoch: number): Promise<RepositoryBootstr
   let fileHashes: Record<string, string> = {};
   let indexVersion = cacheVersion;
   let prebuiltPath: string | undefined;
+  let entityRegistryPaths: { persons?: string; places?: string } | undefined;
 
   if (idxData) {
     if (Array.isArray(idxData.files)) {
@@ -1077,6 +1142,22 @@ async function loadRepositoryBootstrap(epoch: number): Promise<RepositoryBootstr
     }
     if (typeof idxData.prebuiltPath === 'string' && idxData.prebuiltPath.trim()) {
       prebuiltPath = normalizeDataPath(idxData.prebuiltPath);
+    }
+    if (isPlainRecord(idxData.entityRegistryPaths)) {
+      const personsPath =
+        typeof idxData.entityRegistryPaths.persons === 'string' && idxData.entityRegistryPaths.persons.trim()
+          ? normalizeDataPath(idxData.entityRegistryPaths.persons)
+          : undefined;
+      const placesPath =
+        typeof idxData.entityRegistryPaths.places === 'string' && idxData.entityRegistryPaths.places.trim()
+          ? normalizeDataPath(idxData.entityRegistryPaths.places)
+          : undefined;
+      if (personsPath || placesPath) {
+        entityRegistryPaths = {
+          ...(personsPath ? { persons: personsPath } : {}),
+          ...(placesPath ? { places: placesPath } : {}),
+        };
+      }
     }
   }
 
@@ -1140,6 +1221,7 @@ async function loadRepositoryBootstrap(epoch: number): Promise<RepositoryBootstr
     fallbackVersion: indexVersion,
     buildDataHash: effectiveBuildHash,
     prebuiltPath,
+    entityRegistryPaths,
   };
 }
 
@@ -1494,6 +1576,72 @@ export async function fetchTimelinePrebuiltSnapshot(options?: {
   } catch {
     return null;
   }
+}
+
+/**
+ * Загружает канонические реестры персон и топонимов (`persons.json`, `places.json`)
+ * с адресацией по хэшам `fileHashes` и кэшированием в IndexedDB по `buildDataHash`.
+ */
+export async function fetchEntityRegistries(options?: {
+  buildDataHash?: string;
+  entityRegistryPaths?: { persons?: string; places?: string };
+}): Promise<EntityRegistriesBundle | null> {
+  const epoch = repositoryEpoch;
+  const bootstrap = repositoryCache.current?.bootstrap;
+  const buildDataHash =
+    options?.buildDataHash?.trim() ||
+    bootstrap?.buildDataHash ||
+    getBuildDataHash();
+
+  const personsPath =
+    options?.entityRegistryPaths?.persons?.trim() ||
+    bootstrap?.entityRegistryPaths?.persons ||
+    'data/entities/persons.json';
+  const placesPath =
+    options?.entityRegistryPaths?.places?.trim() ||
+    bootstrap?.entityRegistryPaths?.places ||
+    'data/entities/places.json';
+
+  if (buildDataHash && isIndexedDbCacheAvailable()) {
+    const cached = await getCachedBuildMeta<EntityRegistriesBundle>('entities', buildDataHash);
+    if (cached && (cached.persons || cached.places)) {
+      return cached;
+    }
+  }
+
+  const fetchRegistryJson = async (relPath: string): Promise<unknown | null> => {
+    try {
+      const normPath = normalizeDataPath(relPath);
+      const contentHash = bootstrap?.fileHashes[normPath];
+      const version = contentHash || buildDataHash || bootstrap?.fallbackVersion || DATA_SCHEMA_CACHE_KEY;
+      const url = buildVersionedDataUrl(normPath, version, Boolean(contentHash));
+      const res = await fetch(url, { cache: contentHash ? 'force-cache' : 'no-cache' });
+      const ct = res.headers.get('content-type') || '';
+      if (!res.ok || ct.includes('text/html')) {
+        return null;
+      }
+      return (await res.json()) as unknown;
+    } catch {
+      return null;
+    }
+  };
+
+  const [rawPersons, rawPlaces] = await Promise.all([
+    fetchRegistryJson(personsPath),
+    fetchRegistryJson(placesPath),
+  ]);
+
+  const persons = sanitizePersonEntityRegistryFile(rawPersons);
+  const places = sanitizePlaceEntityRegistryFile(rawPlaces);
+  if (!persons && !places) {
+    return null;
+  }
+
+  const bundle: EntityRegistriesBundle = { persons, places };
+  if (buildDataHash) {
+    void putCachedBuildMeta('entities', buildDataHash, bundle, () => repositoryEpoch === epoch);
+  }
+  return bundle;
 }
 
 export function extractBranchesFromStore(
