@@ -5,6 +5,7 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   Crown,
+  Layers,
   Link2,
 } from 'lucide-react';
 import { Fragment, memo, useMemo, useState } from 'react';
@@ -29,6 +30,7 @@ interface TimelineChronicleViewProps {
   onSelectEvent: (eventId: string) => void;
   onOpenCardModal: (eventId: string) => void;
   onOpenEraModal: (eraId: string) => void;
+  onOpenEraInBands?: (startYear: number, endYear: number) => void;
   onOpenPeriodModal: (rulerId: string) => void;
 }
 
@@ -47,6 +49,7 @@ export const TimelineChronicleView = memo(function TimelineChronicleView({
   onSelectEvent,
   onOpenCardModal,
   onOpenEraModal,
+  onOpenEraInBands,
   onOpenPeriodModal,
 }: TimelineChronicleViewProps) {
   const [visibleCountByEra, setVisibleCountByEra] = useState<Record<string, number>>({});
@@ -233,13 +236,26 @@ export const TimelineChronicleView = memo(function TimelineChronicleView({
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onOpenEraModal(chapter.era.id)}
-                    className="px-2.5 py-1 rounded-lg bg-amber-500/12 hover:bg-amber-500/22 border border-amber-500/35 text-xs font-mono text-amber-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                  >
-                    Досье эпохи →
-                  </button>
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    {onOpenEraInBands && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenEraInBands(chapter.era.startYear, chapter.era.endYear)}
+                        className="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-sky-500/35 hover:border-sky-400/60 text-xs font-mono text-sky-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        title={`Открыть период ${chapter.era.period} на «Карте полос»`}
+                      >
+                        <Layers className="w-3 h-3 text-sky-400 shrink-0" />
+                        <span>Срез на полосах →</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onOpenEraModal(chapter.era.id)}
+                      className="px-2.5 py-1 rounded-lg bg-amber-500/12 hover:bg-amber-500/22 border border-amber-500/35 text-xs font-mono text-amber-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      Досье эпохи →
+                    </button>
+                  </div>
                 </div>
 
                 {/* Список событий главы (с пагинацией по 24 записи для быстрого DOM) */}

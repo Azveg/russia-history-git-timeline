@@ -133,11 +133,11 @@ describe('Wave A: 5-lane cold start «Стержень истории» & overvi
     );
     expect(repoSrc).toContain("'data/world.json'");
 
-    const filterPanelSrc = readFileSync(
-      resolve(process.cwd(), 'src/components/FilterPanel.tsx'),
+    const dashboardHeaderSrc = readFileSync(
+      resolve(process.cwd(), 'src/components/DashboardHeader.tsx'),
       'utf8',
     );
-    expect(filterPanelSrc).toContain('atlas-welcome-dismissed-v1');
+    expect(dashboardHeaderSrc).toContain('atlas-welcome-dismissed-v1');
 
     const overlapSrc = readFileSync(
       resolve(process.cwd(), 'src/components/OverlapMapSection.tsx'),

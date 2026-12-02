@@ -1,5 +1,6 @@
-import { BookOpenCheck } from 'lucide-react';
-import { memo } from 'react';
+import { BookOpenCheck, X } from 'lucide-react';
+import { memo, useMemo, useState } from 'react';
+import { EPOCH_SLICE_PRESETS, type EpochSlicePreset } from './EraSelectorPopover';
 
 interface DashboardHeaderProps {
   visibleLanesCount: number;
@@ -10,6 +11,11 @@ interface DashboardHeaderProps {
   onRevealHiddenLinks?: () => void;
   minYear?: number;
   maxYear?: number;
+  isCampaignMode?: boolean;
+  isFullRange?: boolean;
+  onSelectYearRange?: (from: number, to: number) => void;
+  onQuickStartHotNode?: (preset: EpochSlicePreset) => void;
+  onOpenCompareModal?: () => void;
 }
 
 export const DashboardHeader = memo(function DashboardHeader({
@@ -21,7 +27,40 @@ export const DashboardHeader = memo(function DashboardHeader({
   onRevealHiddenLinks,
   minYear = 862,
   maxYear = 2000,
+  isCampaignMode = false,
+  isFullRange = true,
+  onSelectYearRange,
+  onQuickStartHotNode,
+  onOpenCompareModal,
 }: DashboardHeaderProps) {
+  const [isWelcomeDismissed, setIsWelcomeDismissed] = useState<boolean>(() => {
+    try {
+      return (
+        typeof window !== 'undefined' &&
+        window.localStorage.getItem('atlas-welcome-dismissed-v1') === '1'
+      );
+    } catch {
+      return false;
+    }
+  });
+
+  const primaryHotPreset = useMemo(
+    () => EPOCH_SLICE_PRESETS.find((p) => p.hot) ?? null,
+    [],
+  );
+
+  const dismissWelcomeStrip = () => {
+    setIsWelcomeDismissed(true);
+    try {
+      window.localStorage.setItem('atlas-welcome-dismissed-v1', '1');
+    } catch {
+      // ignore storage errors in private mode
+    }
+  };
+
+  const showWelcomeStrip =
+    !isCampaignMode && !isWelcomeDismissed && isFullRange && Boolean(onSelectYearRange);
+
   return (
     <header className="relative border-b border-slate-800/80 bg-gradient-to-b from-slate-900/70 via-[#070d1b] to-[#050811]">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 relative z-10">
@@ -90,6 +129,58 @@ export const DashboardHeader = memo(function DashboardHeader({
             </div>
           </div>
         </div>
+
+        {showWelcomeStrip && (
+          <div className="mt-2 pt-2 border-t border-slate-800/70 flex flex-wrap items-center justify-between gap-2 text-2xs font-mono">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span className="text-slate-400 shrink-0">С чего начать:</span>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectYearRange?.(minYear, maxYear);
+                  dismissWelcomeStrip();
+                }}
+                className="px-2 py-1 rounded-md bg-slate-950/80 hover:bg-slate-800 border border-slate-800 text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              >
+                1. Сквозь века ({minYear}–{maxYear})
+              </button>
+              {primaryHotPreset && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    dismissWelcomeStrip();
+                    if (onQuickStartHotNode) onQuickStartHotNode(primaryHotPreset);
+                    else onSelectYearRange?.(primaryHotPreset.from, primaryHotPreset.to);
+                  }}
+                  className="px-2 py-1 rounded-md bg-amber-500/12 hover:bg-amber-500/22 border border-amber-500/35 text-amber-200 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  2. Узел: {primaryHotPreset.compactLabel}
+                </button>
+              )}
+              {onOpenCompareModal && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    dismissWelcomeStrip();
+                    onOpenCompareModal();
+                  }}
+                  className="px-2 py-1 rounded-md bg-sky-500/12 hover:bg-sky-500/22 border border-sky-500/35 text-sky-200 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  3. Сравнить две эпохи
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={dismissWelcomeStrip}
+              aria-label="Скрыть стартовые сценарии"
+              title="Скрыть стартовые сценарии"
+              className="min-w-7 min-h-7 p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

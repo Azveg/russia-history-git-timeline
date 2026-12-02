@@ -50,6 +50,10 @@ import { isApplePlatform } from '../utils/scrollBehavior';
 import { BranchSelectorPopover } from './BranchSelectorPopover';
 import { EPOCH_SLICE_PRESETS, EraSelectorPopover } from './EraSelectorPopover';
 import { RulerSelectorPopover } from './RulerSelectorPopover';
+import {
+  WORKSPACE_MODE_META,
+  type TimelineDisplayMode,
+} from './timeline/timelineChronicleModel';
 
 interface TopControlBarProps {
   branchControls: Array<BranchDefinition & { count: number }>;
@@ -95,6 +99,9 @@ interface TopControlBarProps {
   onChangeTimeScaleMode: (mode: TimeScaleMode) => void;
   showEndNodes: boolean;
   onToggleShowEndNodes: () => void;
+  displayMode?: TimelineDisplayMode;
+  includeUndatedYearEvents?: boolean;
+  onToggleIncludeUndatedYearEvents?: () => void;
   onOpenWindowModal?: (from: number, to: number) => void;
   onResetTimeFilter?: () => void;
   isFiltersCollapsed: boolean;
@@ -175,6 +182,9 @@ export const TopControlBar = memo(function TopControlBar({
   onChangeTimeScaleMode,
   showEndNodes,
   onToggleShowEndNodes,
+  displayMode = 'graph',
+  includeUndatedYearEvents = false,
+  onToggleIncludeUndatedYearEvents,
   onOpenWindowModal,
   onResetTimeFilter,
   isFiltersCollapsed,
@@ -290,11 +300,19 @@ export const TopControlBar = memo(function TopControlBar({
   }, [isPresetMenuOpen, isRegionMenuOpen, isViewMenuOpen]);
 
   const hasCustomViewSettings =
-    cardDensity === 'compact' || !showEndNodes || timeScaleMode === 'proportional';
+    displayMode === 'graph'
+      ? cardDensity === 'compact' || !showEndNodes || timeScaleMode === 'proportional'
+      : displayMode === 'bands'
+        ? Boolean(exactDateRange && includeUndatedYearEvents)
+        : false;
   const viewSummaryParts: string[] = [];
-  if (cardDensity === 'compact') viewSummaryParts.push('Компактно');
-  if (timeScaleMode === 'proportional') viewSummaryParts.push('Пропорц.');
-  if (!showEndNodes) viewSummaryParts.push('Без вех');
+  if (displayMode === 'graph') {
+    if (cardDensity === 'compact') viewSummaryParts.push('Компактно');
+    if (timeScaleMode === 'proportional') viewSummaryParts.push('Пропорц.');
+    if (!showEndNodes) viewSummaryParts.push('Без вех');
+  } else if (displayMode === 'bands' && exactDateRange && includeUndatedYearEvents) {
+    viewSummaryParts.push('С годовыми записями');
+  }
   const viewModeSummary = viewSummaryParts.length > 0 ? viewSummaryParts.join(' · ') : null;
 
   const resolvedEras = useMemo(() => resolveMacroEras(eras), [eras]);
@@ -855,111 +873,161 @@ export const TopControlBar = memo(function TopControlBar({
                   aria-label="Настройки отображения ленты"
                   className="fixed xl:absolute left-3 right-3 xl:left-auto xl:right-0 top-[calc(var(--top-bar-height,49px)+6px)] xl:top-full xl:mt-2 max-w-sm xl:max-w-none xl:w-80 mx-auto xl:mx-0 bg-[#090e1c] border border-slate-700/90 rounded-2xl shadow-2xl z-50 p-2.5 space-y-2.5 max-h-[80dvh] overflow-y-auto overscroll-contain animate-modal"
                 >
-                  <div>
-                    <div className="px-1.5 pb-1.5 text-[10px] font-mono text-slate-400">
-                      Плотность карточек в ленте
-                    </div>
-                    <div
-                      className="grid grid-cols-2 gap-1 rounded-xl bg-slate-950 border border-slate-800 p-1 text-[11px] font-mono"
-                      role="group"
-                      aria-label="Плотность карточек"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onChangeCardDensity('detailed')}
-                        className={`px-2 py-1.5 rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                          cardDensity === 'detailed'
-                            ? 'bg-amber-500 text-slate-950 font-bold'
-                            : 'text-slate-300 hover:text-white hover:bg-slate-900'
-                        }`}
-                      >
-                        <Rows3 className="w-3.5 h-3.5 shrink-0" />
-                        <span>Подробно</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onChangeCardDensity('compact')}
-                        className={`px-2 py-1.5 rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                          cardDensity === 'compact'
-                            ? 'bg-amber-500 text-slate-950 font-bold'
-                            : 'text-slate-300 hover:text-white hover:bg-slate-900'
-                        }`}
-                      >
-                        <Rows4 className="w-3.5 h-3.5 shrink-0" />
-                        <span>Компактно</span>
-                      </button>
-                    </div>
+                  <div className="px-1.5 pb-1.5 border-b border-slate-800/80 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
+                    <span>Вид · {WORKSPACE_MODE_META[displayMode].label}</span>
+                    <span className="text-slate-500">клавиша {WORKSPACE_MODE_META[displayMode].hotkey}</span>
                   </div>
 
-                  <div className="border-t border-slate-800/80 pt-2">
-                    <div className="px-1.5 pb-1.5 text-[10px] font-mono text-slate-400">
-                      Масштаб оси времени
-                    </div>
-                    <div
-                      className="grid grid-cols-2 gap-1 rounded-xl bg-slate-950 border border-slate-800 p-1 text-[11px] font-mono"
-                      role="group"
-                      aria-label="Режим шкалы времени"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onChangeTimeScaleMode('compact')}
-                        className={`px-2 py-1.5 rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                          timeScaleMode === 'compact'
-                            ? 'bg-amber-500 text-slate-950 font-bold'
-                            : 'text-slate-300 hover:text-white hover:bg-slate-900'
-                        }`}
-                        title="Плотная событийная лента без пустых вертикальных промежутков"
-                      >
-                        <Rows4 className="w-3.5 h-3.5 shrink-0" />
-                        <span>Событийная</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onChangeTimeScaleMode('proportional')}
-                        className={`px-2 py-1.5 rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                          timeScaleMode === 'proportional'
-                            ? 'bg-amber-500 text-slate-950 font-bold'
-                            : 'text-slate-300 hover:text-white hover:bg-slate-900'
-                        }`}
-                        title="Пропорциональная шкала: визуальные интервалы между строками отражают дистанцию в годах"
-                      >
-                        <Ruler className="w-3.5 h-3.5 shrink-0" />
-                        <span>По годам</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="border-t border-slate-800/80 pt-2">
-                    <button
-                      type="button"
-                      aria-pressed={showEndNodes}
-                      onClick={onToggleShowEndNodes}
-                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
-                        showEndNodes
-                          ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200 hover:bg-emerald-500/15'
-                          : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:bg-slate-900'
-                      }`}
-                    >
-                      <div className="min-w-0 flex items-start gap-2">
-                        <Flag className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-400" />
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold text-white">Вехи завершения</div>
-                          <div className="text-[11px] text-slate-400 leading-snug">
-                            Отметки окончания правлений и процессов
-                          </div>
+                  {displayMode === 'graph' ? (
+                    <>
+                      <div>
+                        <div className="px-1.5 pb-1.5 text-[10px] font-mono text-slate-400">
+                          Плотность карточек в ленте
+                        </div>
+                        <div
+                          className="grid grid-cols-2 gap-1 rounded-xl bg-slate-950 border border-slate-800 p-1 text-[11px] font-mono"
+                          role="group"
+                          aria-label="Плотность карточек"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => onChangeCardDensity('detailed')}
+                            className={`px-2 py-1.5 rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                              cardDensity === 'detailed'
+                                ? 'bg-amber-500 text-slate-950 font-bold'
+                                : 'text-slate-300 hover:text-white hover:bg-slate-900'
+                            }`}
+                          >
+                            <Rows3 className="w-3.5 h-3.5 shrink-0" />
+                            <span>Подробно</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onChangeCardDensity('compact')}
+                            className={`px-2 py-1.5 rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                              cardDensity === 'compact'
+                                ? 'bg-amber-500 text-slate-950 font-bold'
+                                : 'text-slate-300 hover:text-white hover:bg-slate-900'
+                            }`}
+                          >
+                            <Rows4 className="w-3.5 h-3.5 shrink-0" />
+                            <span>Компактно</span>
+                          </button>
                         </div>
                       </div>
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 ${
-                          showEndNodes
-                            ? 'bg-emerald-500 text-slate-950'
-                            : 'bg-slate-800 text-slate-400'
-                        }`}
-                      >
-                        {showEndNodes ? 'ВКЛ' : 'ВЫКЛ'}
-                      </span>
-                    </button>
-                  </div>
+
+                      <div className="border-t border-slate-800/80 pt-2">
+                        <div className="px-1.5 pb-1.5 text-[10px] font-mono text-slate-400">
+                          Масштаб оси времени
+                        </div>
+                        <div
+                          className="grid grid-cols-2 gap-1 rounded-xl bg-slate-950 border border-slate-800 p-1 text-[11px] font-mono"
+                          role="group"
+                          aria-label="Режим шкалы времени"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => onChangeTimeScaleMode('compact')}
+                            className={`px-2 py-1.5 rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                              timeScaleMode === 'compact'
+                                ? 'bg-amber-500 text-slate-950 font-bold'
+                                : 'text-slate-300 hover:text-white hover:bg-slate-900'
+                            }`}
+                            title="Плотная событийная лента без пустых вертикальных промежутков"
+                          >
+                            <Rows4 className="w-3.5 h-3.5 shrink-0" />
+                            <span>Событийная</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onChangeTimeScaleMode('proportional')}
+                            className={`px-2 py-1.5 rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                              timeScaleMode === 'proportional'
+                                ? 'bg-amber-500 text-slate-950 font-bold'
+                                : 'text-slate-300 hover:text-white hover:bg-slate-900'
+                            }`}
+                            title="Пропорциональная шкала: визуальные интервалы между строками отражают дистанцию в годах"
+                          >
+                            <Ruler className="w-3.5 h-3.5 shrink-0" />
+                            <span>По годам</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="border-t border-slate-800/80 pt-2">
+                        <button
+                          type="button"
+                          aria-pressed={showEndNodes}
+                          onClick={onToggleShowEndNodes}
+                          className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
+                            showEndNodes
+                              ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200 hover:bg-emerald-500/15'
+                              : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:bg-slate-900'
+                          }`}
+                        >
+                          <div className="min-w-0 flex items-start gap-2">
+                            <Flag className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-400" />
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-white">Вехи завершения</div>
+                              <div className="text-[11px] text-slate-400 leading-snug">
+                                Отметки окончания правлений и процессов
+                              </div>
+                            </div>
+                          </div>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 ${
+                              showEndNodes
+                                ? 'bg-emerald-500 text-slate-950'
+                                : 'bg-slate-800 text-slate-400'
+                            }`}
+                          >
+                            {showEndNodes ? 'ВКЛ' : 'ВЫКЛ'}
+                          </span>
+                        </button>
+                      </div>
+                    </>
+                  ) : displayMode === 'bands' ? (
+                    <div className="space-y-2 px-1">
+                      <p className="text-[11px] leading-relaxed text-slate-300">
+                        В режиме «Карта полос» охват и шкала (адаптивная / линейная) управляются
+                        напрямую на полотне полос. Плотность карточек и вехи завершения относятся
+                        к «Графу связей».
+                      </p>
+                      {exactDateRange && onToggleIncludeUndatedYearEvents && (
+                        <button
+                          type="button"
+                          aria-pressed={includeUndatedYearEvents}
+                          onClick={onToggleIncludeUndatedYearEvents}
+                          className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
+                            includeUndatedYearEvents
+                              ? 'bg-amber-500/12 border-amber-500/40 text-amber-200'
+                              : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:bg-slate-900'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-white">Записи без точного дня</div>
+                            <div className="text-[11px] text-slate-400 leading-snug">
+                              Показывать годовые события в узком окне
+                            </div>
+                          </div>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 ${
+                              includeUndatedYearEvents
+                                ? 'bg-amber-500 text-slate-950'
+                                : 'bg-slate-800 text-slate-400'
+                            }`}
+                          >
+                            {includeUndatedYearEvents ? 'ВКЛ' : 'ВЫКЛ'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="px-1 text-[11px] leading-relaxed text-slate-300">
+                      В режиме «Хроника» события сгруппированы по главам эпох и 5 сферам.
+                      Плотность карточек, масштаб оси и вехи завершения применяются в «Графе связей».
+                    </div>
+                  )}
 
                   <div className="border-t border-slate-800/80 pt-2 px-1.5 space-y-1 text-[11px] leading-relaxed text-slate-400">
                     <div className="font-mono text-[10px] text-amber-300/90">
@@ -981,8 +1049,8 @@ export const TopControlBar = memo(function TopControlBar({
               aria-expanded={!isFiltersCollapsed}
               aria-label={
                 isFiltersCollapsed
-                  ? 'Включить профи-режим анализа: карта полос, режим кампаний и расширенные фильтры'
-                  : 'Свернуть профи-режим анализа'
+                  ? 'Открыть панель анализа: фильтры связей, сюжетов и спецрежимы'
+                  : 'Свернуть панель анализа'
               }
               className={`px-2 sm:px-2.5 py-1.5 rounded-lg border text-[11px] font-mono font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 !isFiltersCollapsed
@@ -991,7 +1059,7 @@ export const TopControlBar = memo(function TopControlBar({
                     ? 'bg-emerald-500/15 border-emerald-400/55 text-emerald-200 hover:bg-emerald-500/25'
                     : 'bg-transparent border-transparent text-slate-300 hover:bg-slate-800/70 hover:text-white'
               }`}
-              title="Профи-режим анализа: открыть или свернуть карту полос, режим кампаний, связи, сюжеты, сравнение периодов и досье окна"
+              title="Панель анализа: фильтры связей, сюжетов, пары веток и спецрежимы (кампании, сравнение периодов)"
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400/85 shrink-0" />
               <span className="hidden min-[360px]:inline">Анализ</span>

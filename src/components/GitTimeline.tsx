@@ -12,14 +12,20 @@ import {
   GitBranch,
   GitMerge,
   HelpCircle,
-  List,
   Lock,
   LockOpen,
-  MapPin,
   X,
 } from 'lucide-react';
-import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getMacroRegionOption } from '../engine/regionFilter';
+import {
+  memo,
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   DEFAULT_MAX_TIMELINE_SVG_WIDTH,
   classifyEventToEraSphere,
@@ -41,6 +47,7 @@ import type {
   AuditCandidateInfo,
   AxisResolution,
   BranchDefinition,
+  BranchSubLaneLayout,
   CampaignPackRegistryEntry,
   CardDensity,
   EnrichedEvent,
@@ -49,6 +56,7 @@ import type {
   MacroRegionId,
   ResolvedMacroEra,
   RulerPeriod,
+  RulerSubLaneLayout,
   StreamRow,
   SyncManifest,
   TimeScaleMode,
@@ -60,6 +68,7 @@ import {
   TimelineStreamRow,
   computeNodeVisualStatusMeta,
 } from './timeline/TimelineStreamRow';
+import { WorkspaceHeaderBar } from './timeline/WorkspaceHeaderBar';
 import {
   EMPTY_CHRONICLE_DATA,
   buildEraJumpEntries,
@@ -70,7 +79,16 @@ import {
   type EraJumpEntry,
   type TimelineDisplayMode,
 } from './timeline/timelineChronicleModel';
-import { precomputeTimelineLayout } from './timeline/timelineLayoutPrecompute';
+import {
+  precomputeTimelineLayout,
+  type TimelinePrecomputedLayout,
+} from './timeline/timelineLayoutPrecompute';
+
+export interface BandsCanvasRenderContext {
+  selectedEventId: string | null;
+  onSelectEvent: (eventId: string) => void;
+  onShowInGraph: (eventId: string) => void;
+}
 
 interface GitTimelineProps {
   stream: StreamRow[];
@@ -122,6 +140,8 @@ interface GitTimelineProps {
   onOpenCausalTracer?: (eventId: string) => void;
   displayMode?: TimelineDisplayMode;
   onChangeDisplayMode?: (mode: TimelineDisplayMode) => void;
+  renderBandsCanvas?: (ctx: BandsCanvasRenderContext) => ReactNode;
+  bandsLanesCount?: number;
 }
 
 interface HoveredCardTooltipState {
@@ -138,6 +158,40 @@ const RESOLUTION_LABELS: Record<AxisResolution, string> = {
   month: 'Месяцы (окно ≤ 12 л.)',
   day: 'Дни и точные даты (окно ≤ 2 л.)',
 };
+
+const EMPTY_RULER_LAYOUT: RulerSubLaneLayout = {
+  slotByRulerId: new Map(),
+  colorByRulerId: new Map(),
+  laneCount: 0,
+  railXs: [],
+  timeSpineX: 28,
+};
+
+const EMPTY_SUB_LANE_LAYOUT: BranchSubLaneLayout = {
+  slotByEventId: new Map(),
+  branchLayouts: new Map(),
+  totalSvgWidth: 56,
+};
+
+function buildLightweightPrecomputedLayout(stream: StreamRow[]): TimelinePrecomputedLayout {
+  const rowIndexByEventId = new Map<string, number>();
+  for (let i = 0; i < stream.length; i += 1) {
+    const row = stream[i];
+    if (row.rowType === 'EVENT_COMMIT' && !rowIndexByEventId.has(row.eventObj.id)) {
+      rowIndexByEventId.set(row.eventObj.id, i);
+    }
+  }
+  return {
+    rowRailsByIdx: [],
+    spacerRailsByIdx: [],
+    eventMetaById: new Map(),
+    carryOverWarsByEraId: new Map(),
+    ongoingWarsByRulerId: new Map(),
+    rowIndexByEventId,
+    eventsWithEndRowInStream: new Set(),
+    rowIndexByDomId: new Map(),
+  };
+}
 
 const INITIAL_VISIBLE_ROWS = 48;
 const LOAD_MORE_ROWS_STEP = 64;
@@ -242,6 +296,8 @@ export const GitTimeline = memo(function GitTimeline({
   onOpenCausalTracer,
   displayMode: controlledDisplayMode,
   onChangeDisplayMode,
+  renderBandsCanvas,
+  bandsLanesCount,
 }: GitTimelineProps) {
   const isDesktopGraph = useIsSmUp();
   const streamContainerRef = useRef<HTMLDivElement | null>(null);
@@ -535,47 +591,63 @@ export const GitTimeline = memo(function GitTimeline({
   );
 
   const rulerLayout = useMemo(
-    () => computeRulerSubLaneLayout(matchingRulers, hasRulersLane),
-    [matchingRulers, hasRulersLane],
+    () =>
+      displayMode === 'graph'
+        ? computeRulerSubLaneLayout(matchingRulers, hasRulersLane)
+        : EMPTY_RULER_LAYOUT,
+    [displayMode, matchingRulers, hasRulersLane],
   );
 
   const timeSpineX = rulerLayout.timeSpineX;
 
   const subLaneLayout = useMemo(
     () =>
-      computeBranchSubLaneLayout(
-        matchingEvents,
-        thematicLanes,
-        branches,
-        axisResolution,
-        timeSpineX,
-        {
-          collapsedParents,
-          maxSvgWidth: DEFAULT_MAX_TIMELINE_SVG_WIDTH,
-        },
-      ),
-    [matchingEvents, thematicLanes, branches, axisResolution, timeSpineX, collapsedParents],
+      displayMode === 'graph'
+        ? computeBranchSubLaneLayout(
+            matchingEvents,
+            thematicLanes,
+            branches,
+            axisResolution,
+            timeSpineX,
+            {
+              collapsedParents,
+              maxSvgWidth: DEFAULT_MAX_TIMELINE_SVG_WIDTH,
+            },
+          )
+        : EMPTY_SUB_LANE_LAYOUT,
+    [
+      displayMode,
+      matchingEvents,
+      thematicLanes,
+      branches,
+      axisResolution,
+      timeSpineX,
+      collapsedParents,
+    ],
   );
 
   const svgWidth = subLaneLayout.totalSvgWidth;
 
-  // O(N) sweep-line precomputation of rails, per-event metadata, ongoing/carry-over wars & jump indices
+  // O(N) sweep-line precomputation runs only when Graph canvas is active
   const precomputed = useMemo(
     () =>
-      precomputeTimelineLayout({
-        stream,
-        matchingEvents,
-        matchingRulers,
-        branches,
-        activeBranches,
-        collapsedParents,
-        hasRulersLane,
-        rulerLayout,
-        subLaneLayout,
-        timeSpineX,
-        includeSpacers: timeScaleMode === 'proportional',
-      }),
+      displayMode === 'graph'
+        ? precomputeTimelineLayout({
+            stream,
+            matchingEvents,
+            matchingRulers,
+            branches,
+            activeBranches,
+            collapsedParents,
+            hasRulersLane,
+            rulerLayout,
+            subLaneLayout,
+            timeSpineX,
+            includeSpacers: timeScaleMode === 'proportional',
+          })
+        : buildLightweightPrecomputedLayout(stream),
     [
+      displayMode,
       stream,
       matchingEvents,
       matchingRulers,
@@ -646,6 +718,7 @@ export const GitTimeline = memo(function GitTimeline({
 
   // Progressive infinite expansion as user scrolls down (non-blocking via startTransition)
   useEffect(() => {
+    if (displayMode !== 'graph') return;
     const sentinel = loadMoreSentinelRef.current;
     if (!sentinel || visibleRowCount >= stream.length) return;
     if (typeof IntersectionObserver === 'undefined') return;
@@ -933,8 +1006,8 @@ export const GitTimeline = memo(function GitTimeline({
   );
 
   const activeLinkGeometry = useMemo(
-    () => buildLinkGeometryForEvent(hoveredEvent, true),
-    [buildLinkGeometryForEvent, hoveredEvent],
+    () => (displayMode === 'graph' ? buildLinkGeometryForEvent(hoveredEvent, true) : null),
+    [displayMode, buildLinkGeometryForEvent, hoveredEvent],
   );
 
   const linkedEventsInWindowCount = useMemo(
@@ -959,14 +1032,26 @@ export const GitTimeline = memo(function GitTimeline({
     [displayMode, matchingEvents, matchingRulers, resolvedEras, branches, chronicleSphere],
   );
 
-  const eraJumpEntries = useMemo(() => displayMode === 'chronicle'
-    ? chronicleData.chapters.map(({ era, events }) => ({
-        era, eventCount: events.length, firstStreamIdx: null, firstDomId: chronicleEraAnchor(era.id),
-      }))
-    : buildEraJumpEntries({
-        resolvedEras, stream, matchingEvents, yearFrom, yearTo: effectiveSliceEndYear,
-      }).filter((entry) => entry.firstDomId !== null),
-  [displayMode, chronicleData.chapters, resolvedEras, stream, matchingEvents, yearFrom, effectiveSliceEndYear]);
+  const eraJumpEntries = useMemo(
+    () =>
+      displayMode === 'bands'
+        ? []
+        : displayMode === 'chronicle'
+          ? chronicleData.chapters.map(({ era, events }) => ({
+              era,
+              eventCount: events.length,
+              firstStreamIdx: null,
+              firstDomId: chronicleEraAnchor(era.id),
+            }))
+          : buildEraJumpEntries({
+              resolvedEras,
+              stream,
+              matchingEvents,
+              yearFrom,
+              yearTo: effectiveSliceEndYear,
+            }).filter((entry) => entry.firstDomId !== null),
+    [displayMode, chronicleData.chapters, resolvedEras, stream, matchingEvents, yearFrom, effectiveSliceEndYear],
+  );
 
   const graphOrderedEventIds = useMemo(() => {
     const ids: string[] = [];
@@ -1111,10 +1196,44 @@ export const GitTimeline = memo(function GitTimeline({
       setSelectedReaderEventId(nextId);
       setPinnedHoverEventId(nextId);
 
-      if (displayMode === 'chronicle') setPendingChronicleEventId(nextId);
-      else triggerScrollToDomRow(timelineEventAnchor(nextId, 'graph'), nextId);
+      if (displayMode === 'chronicle') {
+        setPendingChronicleEventId(nextId);
+      } else if (displayMode === 'graph') {
+        triggerScrollToDomRow(timelineEventAnchor(nextId, 'graph'), nextId);
+      }
     },
     [orderedReaderIds, activeReaderEvent, displayMode, triggerScrollToDomRow],
+  );
+
+  const handleShowInGraph = useCallback(
+    (eventId: string) => {
+      setSelectedReaderEventId(eventId);
+      setPinnedHoverEventId(eventId);
+      setIsMobileReaderOpen(false);
+      pendingScrollDomIdRef.current = timelineEventAnchor(eventId, 'graph');
+      setDisplayMode('graph');
+      onJumpToEvent(eventId);
+    },
+    [setDisplayMode, onJumpToEvent],
+  );
+
+  const handleShowInBands = useCallback(
+    (eventId: string) => {
+      setSelectedReaderEventId(eventId);
+      setPinnedHoverEventId(eventId);
+      setIsMobileReaderOpen(false);
+      setDisplayMode('bands');
+    },
+    [setDisplayMode],
+  );
+
+  const handleOpenEraInBands = useCallback(
+    (startYear: number, endYear: number) => {
+      setIsMobileReaderOpen(false);
+      onSelectYearRange(startYear, endYear);
+      setDisplayMode('bands');
+    },
+    [onSelectYearRange, setDisplayMode],
   );
 
   const handleToggleChronicleEra = useCallback((eraId: string) => {
@@ -1164,310 +1283,301 @@ export const GitTimeline = memo(function GitTimeline({
 
   const effectiveVisibleCount = Math.min(stream.length, Math.max(INITIAL_VISIBLE_ROWS, visibleRowCount));
   const renderedStream = useMemo(
-    () => (effectiveVisibleCount < stream.length ? stream.slice(0, effectiveVisibleCount) : stream),
-    [stream, effectiveVisibleCount],
+    () =>
+      displayMode !== 'graph'
+        ? []
+        : effectiveVisibleCount < stream.length
+          ? stream.slice(0, effectiveVisibleCount)
+          : stream,
+    [displayMode, stream, effectiveVisibleCount],
   );
-  const remainingRowsCount = Math.max(0, stream.length - renderedStream.length);
+  const remainingRowsCount =
+    displayMode === 'graph' ? Math.max(0, stream.length - renderedStream.length) : 0;
+
+  const headerContextContent =
+    displayMode === 'graph' ? (
+      <>
+        {visibleLanes.map((lane, laneIdx) => {
+          const isTimeAxis = lane.id === 'TIME_AXIS';
+          const subCount =
+            lane.id === 'MAIN_RULERS'
+              ? rulerLayout.laneCount
+              : (subLaneLayout.branchLayouts.get(lane.id)?.subLaneCount ?? 1);
+          const isCollapsedParentLane =
+            hasChildBranches(lane.id, branches) && Boolean(collapsedParents[lane.id]);
+
+          if (isCollapsedParentLane) {
+            const activeChildCount = getDirectChildBranches(lane.id, branches).filter((child) =>
+              isBranchOrDescendantActive(child, branches, activeBranches),
+            ).length;
+
+            return (
+              <button
+                key={lane.id}
+                type="button"
+                onClick={() => onToggleCollapseParent(lane.id)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/50 text-xs font-sans text-amber-100 shrink-0 cursor-pointer transition-colors"
+                title={`${lane.label}: свёрнуто веток (${activeChildCount}). Нажмите, чтобы развернуть в отдельные линии.`}
+              >
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: lane.color }} />
+                <span className="font-semibold">{lane.label}</span>
+                {subCount > 1 && (
+                  <span className="font-mono text-amber-300 font-bold tabular-nums">×{subCount}</span>
+                )}
+                <GitBranch className="w-3 h-3 text-amber-300 ml-0.5 shrink-0" />
+                <span className="text-amber-300 font-semibold">Развернуть ({activeChildCount})</span>
+              </button>
+            );
+          }
+
+          return (
+            <div
+              key={lane.id}
+              className={`inline-flex items-center gap-1.5 text-xs font-sans shrink-0 whitespace-nowrap ${
+                isTimeAxis ? 'text-white font-semibold' : 'text-slate-300'
+              }`}
+              title={
+                subCount > 1
+                  ? `${lane.label}: до ${subCount} параллельных линий в окне`
+                  : lane.label
+              }
+            >
+              {laneIdx > 0 && (
+                <span aria-hidden="true" className="text-slate-600 mr-0.5">
+                  ·
+                </span>
+              )}
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: lane.color }} />
+              <span>{lane.label}</span>
+              {subCount > 1 && (
+                <span className="font-mono text-amber-300 font-bold tabular-nums">×{subCount}</span>
+              )}
+            </div>
+          );
+        })}
+
+        {expandedCollapsibleParents.map((parent) => {
+          const activeChildCount = getDirectChildBranches(parent.id, branches).filter((child) =>
+            isBranchOrDescendantActive(child, branches, activeBranches),
+          ).length;
+          return (
+            <button
+              key={`collapse-${parent.id}`}
+              type="button"
+              onClick={() => onToggleCollapseParent(parent.id)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-700/80 bg-slate-900/90 hover:bg-slate-800 hover:border-amber-400/50 text-xs font-sans text-slate-300 hover:text-amber-200 shrink-0 cursor-pointer transition-colors whitespace-nowrap"
+              title={`Свернуть ${activeChildCount} веток группы «${parent.label}» в одну линию`}
+            >
+              <GitMerge className="w-3 h-3 text-amber-400 shrink-0" />
+              <span>Свернуть «{parent.label}» ({activeChildCount} → 1)</span>
+            </button>
+          );
+        })}
+      </>
+    ) : displayMode === 'bands' ? (
+      <div className="hidden sm:flex items-center gap-2 text-xs font-mono text-slate-400 tabular-nums whitespace-nowrap">
+        <span>
+          Событий: <strong className="text-amber-300">{matchingEvents.length}</strong>
+        </span>
+        {typeof bandsLanesCount === 'number' && (
+          <>
+            <span aria-hidden="true" className="text-slate-600">
+              ·
+            </span>
+            <span>
+              Полос: <strong className="text-slate-200">{bandsLanesCount}</strong>
+            </span>
+          </>
+        )}
+      </div>
+    ) : (
+      <div className="hidden sm:flex items-center gap-2 text-xs font-mono text-slate-400 tabular-nums whitespace-nowrap">
+        <span>
+          Глав эпох: <strong className="text-slate-200">{chronicleData.chapters.length}</strong>
+        </span>
+        <span aria-hidden="true" className="text-slate-600">
+          ·
+        </span>
+        <span>
+          Событий: <strong className="text-amber-300">{chronicleData.orderedEventIds.length}</strong>
+        </span>
+      </div>
+    );
+
+  const headerRightContent = (
+    <div
+      ref={graphHelpRef}
+      className="relative flex items-center gap-2 shrink-0 text-[11px] font-mono text-slate-400"
+    >
+      {displayMode === 'graph' && (
+        <>
+          <span className="hidden xl:inline text-slate-300">
+            Масштаб: <strong className="text-sky-300 font-semibold">{RESOLUTION_LABELS[axisResolution]}</strong>
+          </span>
+          {timeScaleMode === 'proportional' && (
+            <>
+              <span aria-hidden="true" className="hidden xl:inline text-slate-400">
+                ·
+              </span>
+              <span
+                className="hidden xl:inline text-amber-300 font-semibold"
+                title="Включена пропорциональная шкала времени: вертикальные промежутки отражают дистанцию в годах между событиями"
+              >
+                по годам
+              </span>
+            </>
+          )}
+          {axisResolution !== 'year' && yearFrom <= 1918 && (yearTo === undefined || yearTo >= 1582) && (
+            <>
+              <span aria-hidden="true" className="hidden xl:inline text-slate-400">
+                ·
+              </span>
+              <span
+                className="hidden xl:inline text-amber-300/90 tabular-nums"
+                title="В 1582–1918 годах события старого (юлианского) стиля сдвинуты на единую григорианскую шкалу (+10…+13 дн.) для точного сопоставления с Европой"
+              >
+                единая шкала: н. ст.
+              </span>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => setIsGraphHelpOpen((prev) => !prev)}
+            className={`px-2 py-1 rounded-lg border text-xs font-sans inline-flex items-center gap-1 transition-colors cursor-pointer ${
+              isGraphHelpOpen
+                ? 'bg-amber-500/20 border-amber-400/60 text-amber-200 font-bold'
+                : 'bg-slate-900 border-slate-700/80 text-slate-300 hover:border-slate-500 hover:text-white'
+            }`}
+            title="Памятка: как читать линии, события и связи хронографа"
+          >
+            <HelpCircle className="w-3.5 h-3.5 text-amber-400" />
+            <span className="hidden sm:inline">Схема</span>
+          </button>
+        </>
+      )}
+
+      {isGraphHelpOpen && displayMode === 'graph' && (
+        <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[calc(var(--top-bar-height,49px)+56px)] sm:top-full sm:mt-2 max-w-md sm:max-w-none sm:w-96 mx-auto sm:mx-0 bg-[#090e1c] border border-slate-700/90 rounded-2xl shadow-2xl p-3.5 z-50 text-left space-y-2.5">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <span className="text-xs font-bold text-white">Обозначения на хронографе</span>
+            <button
+              type="button"
+              onClick={() => setIsGraphHelpOpen(false)}
+              className="text-slate-400 hover:text-white cursor-pointer"
+              aria-label="Закрыть памятку"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="text-[11px] font-sans text-slate-300 space-y-2 leading-snug">
+            <div className="flex items-center gap-2.5">
+              <span className="w-4 h-1 bg-slate-300 rounded shrink-0" />
+              <span>
+                <strong className="text-white">Ось времени (центр)</strong> — главный хронологический ствол (годы → месяцы → дни).
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <span className="w-4 h-1 bg-amber-400 rounded shrink-0" />
+              <span>
+                <strong className="text-white">Сплошная линия</strong> — длительность правления или исторического процесса (параллельные центры власти и одновременные войны идут по соседним нитям).
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <span className="w-2.5 h-2.5 rotate-45 border-2 border-sky-400 bg-slate-950 shrink-0 ml-0.5 mr-1" />
+              <span>
+                <strong className="text-white">Ромб на ветке</strong> — точечное историческое событие, публикация книги, открытие или биография.
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <span className="w-4 h-2 rounded border border-emerald-400 bg-emerald-950/60 shrink-0" />
+              <span>
+                <strong className="text-emerald-300">Изумрудный контур</strong> — причинно-следственная или культурная связь при наведении.
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  const headerSubBarContent =
+    displayMode === 'bands' ? null : (
+      <>
+        <TimelineEraJumpBar
+          entries={eraJumpEntries}
+          activeEraId={activeJumpEraId}
+          onJumpToEra={handleJumpToEra}
+        />
+
+        {displayMode === 'graph' && activeStickyRuler && (
+          <div className="px-3 sm:px-5 py-1.5 border-t border-slate-800/80 bg-slate-950/90 flex items-center justify-between gap-2 text-[11px] font-mono">
+            <div className="flex items-center gap-2 min-w-0 truncate">
+              {activeStickyEra && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onOpenEraModal(activeStickyEra.id)}
+                    title={`Открыть карточку периода «${activeStickyEra.displayShortTitle}» (${activeStickyEra.period})`}
+                    className="text-amber-400 hover:text-amber-200 underline decoration-amber-400/40 underline-offset-2 font-bold shrink-0 cursor-pointer truncate max-w-[200px]"
+                  >
+                    {activeStickyEra.displayShortTitle}
+                  </button>
+                  <span aria-hidden="true" className="text-slate-400 shrink-0">
+                    ·
+                  </span>
+                </>
+              )}
+              <span className="inline-flex items-center gap-1 text-white font-bold truncate">
+                <Crown className="w-3 h-3 text-amber-400 shrink-0" />
+                <span className="truncate">{activeStickyRuler.shortRuler}</span>
+              </span>
+              <span className="text-amber-300/90 tabular-nums shrink-0">{activeStickyRuler.reignPeriod}</span>
+              <span className="hidden sm:inline text-slate-400 truncate">· {activeStickyRuler.reignTitle}</span>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="hidden sm:inline text-slate-400 tabular-nums">
+                {activeStickyRulerEventCount} соб.
+              </span>
+              {!focusedEvent && (
+                <button
+                  type="button"
+                  onClick={() => onSelectYearRange(activeStickyRuler.startYear, activeStickyRuler.endYear)}
+                  className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition-colors cursor-pointer"
+                  title="Отфильтровать временное окно по годам этого правителя"
+                >
+                  Окно
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onOpenPeriodModal(activeStickyRuler.id)}
+                className="px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-semibold transition-colors cursor-pointer"
+              >
+                Сводка →
+              </button>
+            </div>
+          </div>
+        )}
+      </>
+    );
 
   return (
     <div className="min-w-0 w-full xl:grid xl:grid-cols-[minmax(0,1fr)_384px] 2xl:grid-cols-[minmax(0,1fr)_408px] xl:gap-5 xl:items-start pb-20 xl:pb-0">
       <div className="min-w-0 @container/timeline">
-        <div className="sticky top-[var(--top-bar-height,49px)] z-30 bg-[#050811]/95 backdrop-blur-md border border-slate-800/90 rounded-t-2xl shadow-md">
-          <div className="px-3 sm:px-5 py-2 flex items-center justify-between gap-2.5">
-            <div className="flex items-center gap-3 overflow-x-auto no-scrollbar min-w-0">
-              <div
-                className="inline-flex items-center rounded-lg bg-slate-950 border border-slate-800 p-0.5 text-xs font-sans shrink-0"
-                role="group"
-                aria-label="Режим отображения оси времени"
-              >
-                <button
-                  type="button"
-                  aria-pressed={displayMode === 'graph'}
-                  onClick={() => setDisplayMode('graph')}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                    displayMode === 'graph'
-                      ? 'bg-amber-500 text-slate-950 font-bold'
-                      : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  <GitBranch className="w-3.5 h-3.5 shrink-0" />
-                  <span>Граф веток</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={displayMode === 'chronicle'}
-                  onClick={() => setDisplayMode('chronicle')}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                    displayMode === 'chronicle'
-                      ? 'bg-amber-500 text-slate-950 font-bold'
-                      : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  <List className="w-3.5 h-3.5 shrink-0" />
-                  <span>Хроника по сферам</span>
-                </button>
-              </div>
-
-              {displayMode === 'graph' ? (
-                <>
-                  {visibleLanes.map((lane, laneIdx) => {
-                    const isTimeAxis = lane.id === 'TIME_AXIS';
-                    const subCount =
-                      lane.id === 'MAIN_RULERS'
-                        ? rulerLayout.laneCount
-                        : (subLaneLayout.branchLayouts.get(lane.id)?.subLaneCount ?? 1);
-                    const isCollapsedParentLane =
-                      hasChildBranches(lane.id, branches) && Boolean(collapsedParents[lane.id]);
-
-                    if (isCollapsedParentLane) {
-                      const activeChildCount = getDirectChildBranches(lane.id, branches).filter((child) =>
-                        isBranchOrDescendantActive(child, branches, activeBranches),
-                      ).length;
-
-                      return (
-                        <button
-                          key={lane.id}
-                          type="button"
-                          onClick={() => onToggleCollapseParent(lane.id)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/50 text-xs font-sans text-amber-100 shrink-0 cursor-pointer transition-colors"
-                          title={`${lane.label}: свёрнуто веток (${activeChildCount}). Нажмите, чтобы развернуть в отдельные линии.`}
-                        >
-                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: lane.color }} />
-                          <span className="font-semibold">{lane.label}</span>
-                          {subCount > 1 && (
-                            <span className="font-mono text-amber-300 font-bold tabular-nums">×{subCount}</span>
-                          )}
-                          <GitBranch className="w-3 h-3 text-amber-300 ml-0.5 shrink-0" />
-                          <span className="text-amber-300 font-semibold">Развернуть ({activeChildCount})</span>
-                        </button>
-                      );
-                    }
-
-                    return (
-                      <div
-                        key={lane.id}
-                        className={`inline-flex items-center gap-1.5 text-xs font-sans shrink-0 whitespace-nowrap ${
-                          isTimeAxis ? 'text-white font-semibold' : 'text-slate-300'
-                        }`}
-                        title={
-                          subCount > 1
-                            ? `${lane.label}: до ${subCount} параллельных линий в окне`
-                            : lane.label
-                        }
-                      >
-                        {laneIdx > 0 && (
-                          <span aria-hidden="true" className="text-slate-600 mr-0.5">
-                            ·
-                          </span>
-                        )}
-                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: lane.color }} />
-                        <span>{lane.label}</span>
-                        {subCount > 1 && (
-                          <span className="font-mono text-amber-300 font-bold tabular-nums">×{subCount}</span>
-                        )}
-                      </div>
-                    );
-                  })}
-
-                  {expandedCollapsibleParents.map((parent) => {
-                    const activeChildCount = getDirectChildBranches(parent.id, branches).filter((child) =>
-                      isBranchOrDescendantActive(child, branches, activeBranches),
-                    ).length;
-                    return (
-                      <button
-                        key={`collapse-${parent.id}`}
-                        type="button"
-                        onClick={() => onToggleCollapseParent(parent.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-700/80 bg-slate-900/90 hover:bg-slate-800 hover:border-amber-400/50 text-xs font-sans text-slate-300 hover:text-amber-200 shrink-0 cursor-pointer transition-colors whitespace-nowrap"
-                        title={`Свернуть ${activeChildCount} веток группы «${parent.label}» в одну линию`}
-                      >
-                        <GitMerge className="w-3 h-3 text-amber-400 shrink-0" />
-                        <span>Свернуть «{parent.label}» ({activeChildCount} → 1)</span>
-                      </button>
-                    );
-                  })}
-                </>
-              ) : (
-                <div className="hidden sm:flex items-center gap-2 text-xs font-mono text-slate-400 tabular-nums whitespace-nowrap">
-                  <span>Глав эпох: <strong className="text-slate-200">{chronicleData.chapters.length}</strong></span>
-                  <span aria-hidden="true" className="text-slate-600">·</span>
-                  <span>Событий: <strong className="text-amber-300">{chronicleData.orderedEventIds.length}</strong></span>
-                </div>
-              )}
-            </div>
-
-            <div
-              ref={graphHelpRef}
-              className="relative flex items-center gap-2 shrink-0 text-[11px] font-mono text-slate-400"
-            >
-              {selectedMacroRegion !== 'all' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-400/50 text-amber-200 font-semibold">
-                  <MapPin className="w-3 h-3 text-amber-400 shrink-0" />
-                  <span>{getMacroRegionOption(selectedMacroRegion).shortLabel}</span>
-                  {onSelectMacroRegion && (
-                    <button
-                      type="button"
-                      onClick={() => onSelectMacroRegion('all')}
-                      aria-label="Сбросить фильтр по макрорегиону"
-                      title="Сбросить фильтр по макрорегиону"
-                      className="ml-0.5 text-amber-300 hover:text-white cursor-pointer"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  )}
-                </span>
-              )}
-              {displayMode === 'graph' && (
-                <>
-                  <span className="hidden xl:inline text-slate-300">
-                    Масштаб: <strong className="text-sky-300 font-semibold">{RESOLUTION_LABELS[axisResolution]}</strong>
-                  </span>
-                  {timeScaleMode === 'proportional' && (
-                    <>
-                      <span aria-hidden="true" className="hidden xl:inline text-slate-400">
-                        ·
-                      </span>
-                      <span
-                        className="hidden xl:inline text-amber-300 font-semibold"
-                        title="Включена пропорциональная шкала времени: вертикальные промежутки отражают дистанцию в годах между событиями"
-                      >
-                        по годам
-                      </span>
-                    </>
-                  )}
-                  {axisResolution !== 'year' && yearFrom <= 1918 && (yearTo === undefined || yearTo >= 1582) && (
-                    <>
-                      <span aria-hidden="true" className="hidden xl:inline text-slate-400">
-                        ·
-                      </span>
-                      <span
-                        className="hidden xl:inline text-amber-300/90 tabular-nums"
-                        title="В 1582–1918 годах события старого (юлианского) стиля сдвинуты на единую григорианскую шкалу (+10…+13 дн.) для точного сопоставления с Европой"
-                      >
-                        единая шкала: н. ст.
-                      </span>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setIsGraphHelpOpen((prev) => !prev)}
-                    className={`px-2 py-1 rounded-lg border text-xs font-sans inline-flex items-center gap-1 transition-colors cursor-pointer ${
-                      isGraphHelpOpen
-                        ? 'bg-amber-500/20 border-amber-400/60 text-amber-200 font-bold'
-                        : 'bg-slate-900 border-slate-700/80 text-slate-300 hover:border-slate-500 hover:text-white'
-                    }`}
-                    title="Памятка: как читать линии, события и связи хронографа"
-                  >
-                    <HelpCircle className="w-3.5 h-3.5 text-amber-400" />
-                    <span className="hidden sm:inline">Схема</span>
-                  </button>
-                </>
-              )}
-
-              {isGraphHelpOpen && displayMode === 'graph' && (
-                <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[106px] sm:top-full sm:mt-2 max-w-md sm:max-w-none sm:w-96 mx-auto sm:mx-0 bg-[#090e1c] border border-slate-700/90 rounded-2xl shadow-2xl p-3.5 z-50 text-left space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
-                    <span className="text-xs font-bold text-white">Обозначения на хронографе</span>
-                    <button
-                      type="button"
-                      onClick={() => setIsGraphHelpOpen(false)}
-                      className="text-slate-400 hover:text-white cursor-pointer"
-                      aria-label="Закрыть памятку"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                  <div className="text-[11px] font-sans text-slate-300 space-y-2 leading-snug">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-4 h-1 bg-slate-300 rounded shrink-0" />
-                      <span>
-                        <strong className="text-white">Ось времени (центр)</strong> — главный хронологический ствол (годы → месяцы → дни).
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-4 h-1 bg-amber-400 rounded shrink-0" />
-                      <span>
-                        <strong className="text-white">Сплошная линия</strong> — длительность правления или исторического процесса (параллельные центры власти и одновременные войны идут по соседним нитям).
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-2.5 h-2.5 rotate-45 border-2 border-sky-400 bg-slate-950 shrink-0 ml-0.5 mr-1" />
-                      <span>
-                        <strong className="text-white">Ромб на ветке</strong> — точечное историческое событие, публикация книги, открытие или биография.
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-4 h-2 rounded border border-emerald-400 bg-emerald-950/60 shrink-0" />
-                      <span>
-                        <strong className="text-emerald-300">Изумрудный контур</strong> — причинно-следственная или культурная связь при наведении.
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <TimelineEraJumpBar
-            entries={eraJumpEntries}
-            activeEraId={activeJumpEraId}
-            onJumpToEra={handleJumpToEra}
-          />
-
-          {displayMode === 'graph' && activeStickyRuler && (
-            <div className="px-3 sm:px-5 py-1.5 border-t border-slate-800/80 bg-slate-950/90 flex items-center justify-between gap-2 text-[11px] font-mono">
-              <div className="flex items-center gap-2 min-w-0 truncate">
-                {activeStickyEra && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => onOpenEraModal(activeStickyEra.id)}
-                      title={`Открыть карточку периода «${activeStickyEra.displayShortTitle}» (${activeStickyEra.period})`}
-                      className="text-amber-400 hover:text-amber-200 underline decoration-amber-400/40 underline-offset-2 font-bold shrink-0 cursor-pointer truncate max-w-[200px]"
-                    >
-                      {activeStickyEra.displayShortTitle}
-                    </button>
-                    <span aria-hidden="true" className="text-slate-400 shrink-0">
-                      ·
-                    </span>
-                  </>
-                )}
-                <span className="inline-flex items-center gap-1 text-white font-bold truncate">
-                  <Crown className="w-3 h-3 text-amber-400 shrink-0" />
-                  <span className="truncate">{activeStickyRuler.shortRuler}</span>
-                </span>
-                <span className="text-amber-300/90 tabular-nums shrink-0">{activeStickyRuler.reignPeriod}</span>
-                <span className="hidden sm:inline text-slate-400 truncate">· {activeStickyRuler.reignTitle}</span>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="hidden sm:inline text-slate-400 tabular-nums">
-                  {activeStickyRulerEventCount} соб.
-                </span>
-                {!focusedEvent && (
-                  <button
-                    type="button"
-                    onClick={() => onSelectYearRange(activeStickyRuler.startYear, activeStickyRuler.endYear)}
-                    className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition-colors cursor-pointer"
-                    title="Отфильтровать временное окно по годам этого правителя"
-                  >
-                    Окно
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => onOpenPeriodModal(activeStickyRuler.id)}
-                  className="px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-semibold transition-colors cursor-pointer"
-                >
-                  Сводка →
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+        <WorkspaceHeaderBar
+          displayMode={displayMode}
+          onChangeDisplayMode={setDisplayMode}
+          contextContent={headerContextContent}
+          rightContent={headerRightContent}
+          subBarContent={headerSubBarContent}
+        />
 
         <div
           ref={streamContainerRef}
+          id={`workspace-panel-${displayMode}`}
+          role="tabpanel"
+          aria-labelledby={`workspace-tab-${displayMode}`}
           className="border-x border-b border-slate-800/90 rounded-b-2xl bg-slate-950/40 divide-y divide-slate-800/50 overflow-hidden"
         >
           {focusedEvent && (
@@ -1623,8 +1733,17 @@ export const GitTimeline = memo(function GitTimeline({
               onSelectEvent={handleSelectReaderEvent}
               onOpenCardModal={onOpenCardModal}
               onOpenEraModal={onOpenEraModal}
+              onOpenEraInBands={handleOpenEraInBands}
               onOpenPeriodModal={onOpenPeriodModal}
             />
+          ) : displayMode === 'bands' ? (
+            renderBandsCanvas ? (
+              renderBandsCanvas({
+                selectedEventId: activeReaderEvent?.id ?? null,
+                onSelectEvent: handleSelectReaderEvent,
+                onShowInGraph: handleShowInGraph,
+              })
+            ) : null
           ) : (
             <>
               {renderedStream.map((item, idx) => {
@@ -1777,9 +1896,17 @@ export const GitTimeline = memo(function GitTimeline({
                 hasEndRowInStream={hasEndRowInStream}
                 hasStartRowInStream={hasStartRowInStream}
                 isSelfHovered={isSelfHovered}
+                isSelectedForReader={
+                  item.rowType === 'EVENT_COMMIT' && activeReaderEvent?.id === item.eventObj.id
+                }
                 isCrossLinked={isCrossLinked}
                 isOverlapping={isOverlapping}
                 isFocusedTarget={isFocusedTarget}
+                linkedCampaignPack={
+                  item.rowType === 'EVENT_COMMIT'
+                    ? findCampaignPackForEvent(campaignPacks, item.eventObj.id)
+                    : null
+                }
                 focusDistance={focusDistance}
                 isJumpHighlighted={isJumpHighlighted}
                 isConnectedToBus={isConnectedToBus}
@@ -1805,6 +1932,9 @@ export const GitTimeline = memo(function GitTimeline({
                 onDirectOpenCardModal={handleRowDirectOpenCardModal}
                 onOpenPeriodModal={handleRowOpenPeriodModal}
                 onOpenEraModal={handleRowOpenEraModal}
+                onOpenEraInBands={handleOpenEraInBands}
+                onShowInBands={handleShowInBands}
+                onOpenCampaign={onOpenCampaign}
                 onSelectYearRange={handleRowSelectYearRange}
                 onToggleFocusEvent={handleRowToggleFocusEvent}
                 onRevealBranches={onRevealBranches ? handleRowRevealBranches : undefined}
@@ -1885,6 +2015,9 @@ export const GitTimeline = memo(function GitTimeline({
           onOpenPeriodModal={onOpenPeriodModal}
           onOpenPersonModal={onOpenPersonModal}
           onToggleFocusEvent={onToggleFocusEvent}
+          displayMode={displayMode}
+          onShowInGraph={handleShowInGraph}
+          onShowInBands={handleShowInBands}
           linkedCampaignPack={activeReaderCampaignPack}
           onOpenCampaign={onOpenCampaign}
           onOpenCausalTracer={onOpenCausalTracer}
@@ -2262,6 +2395,9 @@ export const GitTimeline = memo(function GitTimeline({
                     : undefined
                 }
                 onToggleFocusEvent={onToggleFocusEvent}
+                displayMode={displayMode}
+                onShowInGraph={handleShowInGraph}
+                onShowInBands={handleShowInBands}
                 linkedCampaignPack={activeReaderCampaignPack}
                 onOpenCampaign={
                   onOpenCampaign

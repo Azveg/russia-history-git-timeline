@@ -65,7 +65,10 @@ interface OverlapMapSectionProps {
   minYear: number;
   maxYear: number;
   hoveredEventId: string | null;
+  selectedEventId?: string | null;
   onHoverEvent: (id: string | null) => void;
+  onSelectEvent?: (id: string) => void;
+  onShowInGraph?: (id: string) => void;
   onOpenCardModal: (id: string) => void;
   onOpenPeriodModal: (rulerId: string) => void;
   onOpenWindowModal?: (from: number, to: number) => void;
@@ -74,6 +77,7 @@ interface OverlapMapSectionProps {
   zoomHistoryCount: number;
   lastZoomStep: YearRangeStep | null;
   isExpanded: boolean;
+  embeddedInWorkspace?: boolean;
   onStepBackZoom: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -114,7 +118,10 @@ export const OverlapMapSection = memo(function OverlapMapSection({
   minYear,
   maxYear,
   hoveredEventId,
+  selectedEventId = null,
   onHoverEvent,
+  onSelectEvent,
+  onShowInGraph,
   onOpenCardModal,
   onOpenPeriodModal,
   onOpenWindowModal,
@@ -123,6 +130,7 @@ export const OverlapMapSection = memo(function OverlapMapSection({
   zoomHistoryCount,
   lastZoomStep,
   isExpanded,
+  embeddedInWorkspace = false,
   onStepBackZoom,
   onZoomIn,
   onZoomOut,
@@ -247,9 +255,14 @@ export const OverlapMapSection = memo(function OverlapMapSection({
     return best;
   }, [densityBins]);
 
+  const activeHighlightEventId = hoveredEventId ?? selectedEventId ?? null;
+
   const hoveredEvent = useMemo(
-    () => (hoveredEventId ? matchingEvents.find((e) => e.id === hoveredEventId) ?? null : null),
-    [hoveredEventId, matchingEvents],
+    () =>
+      activeHighlightEventId
+        ? matchingEvents.find((e) => e.id === activeHighlightEventId) ?? null
+        : null,
+    [activeHighlightEventId, matchingEvents],
   );
 
   const linkedIds = useMemo(() => {
@@ -1015,7 +1028,11 @@ export const OverlapMapSection = memo(function OverlapMapSection({
   return (
     <section
       aria-label="Интерактивный скраббер времени и карта наложения процессов"
-      className="rounded-2xl bg-slate-900/65 border border-slate-800/80 overflow-hidden"
+      className={
+        embeddedInWorkspace
+          ? 'bg-[#070d1b]/95 overflow-hidden'
+          : 'rounded-2xl bg-slate-900/65 border border-slate-800/80 overflow-hidden'
+      }
     >
       {/* Компактный интерактивный скраббер окна времени (Time Brush) — виден всегда */}
       <div
@@ -1038,7 +1055,7 @@ export const OverlapMapSection = memo(function OverlapMapSection({
             <span className="text-[11px] font-mono text-slate-400 tabular-nums">
               <strong className="text-slate-200 font-semibold">{windowRangeLabel}</strong> · {matchingEvents.length} соб.
             </span>
-            {isExpanded && onOpenWindowModal && (
+            {isExpanded && !embeddedInWorkspace && onOpenWindowModal && (
               <button
                 type="button"
                 onClick={() => onOpenWindowModal(yearFrom, yearTo)}
@@ -1052,10 +1069,11 @@ export const OverlapMapSection = memo(function OverlapMapSection({
           </div>
         </div>
 
-        {/* Полная панель управления масштабом, шагом окна и пресетами охвата — только при раскрытой карте */}
+        {/* Полная панель управления масштабом, шагом окна и пресетами охвата — в embedded-режиме без дублей TopControlBar */}
         {isExpanded && (
           <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-            <div className="flex flex-wrap items-center gap-1.5">
+            {!embeddedInWorkspace && (
+              <div className="flex flex-wrap items-center gap-1.5">
               {/* Кнопка возврата на предыдущий шаг масштаба */}
               <button
                 type="button"
@@ -1174,7 +1192,8 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                   <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                 </button>
               </div>
-            </div>
+              </div>
+            )}
 
             {/* Быстрые зум-переключатели масштаба (вплоть до 1 недели / 7 дней) */}
             <div
@@ -1857,6 +1876,8 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                             const rowIdx = rowById.get(ev.id) ?? 0;
                             const topPx = pad + rowIdx * (rowHeight + rowGap);
                             const isHovered = hoveredEventId === ev.id;
+                            const isSelected = selectedEventId === ev.id;
+                            const isHighlightedBar = isHovered || isSelected;
                             const isLinked = linkedIds.has(ev.id);
                             const isConcurrent =
                               hoveredEvent !== null &&
@@ -1877,45 +1898,61 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                               <button
                                 key={ev.id}
                                 type="button"
+                                aria-pressed={onSelectEvent ? isSelected : undefined}
                                 onMouseEnter={() => onHoverEvent(ev.id)}
                                 onMouseLeave={() => onHoverEvent(null)}
                                 onClick={(e) => {
                                   e.stopPropagation();
+                                  if (onSelectEvent) {
+                                    onSelectEvent(ev.id);
+                                  } else {
+                                    onOpenCardModal(ev.id);
+                                  }
+                                }}
+                                onDoubleClick={(e) => {
+                                  e.stopPropagation();
                                   onOpenCardModal(ev.id);
                                 }}
                                 title={
-                                  isBio
+                                  (isBio
                                     ? `${ev.title} (годы жизни: ${ev.period}, активен: ${ev.activeFrom}–${ev.activeTo}) · связей: ${ev.explicitLinks.length}`
-                                    : `${ev.period}: ${ev.title} (правлений: ${ev.overlappingRulers.length}, связей: ${ev.explicitLinks.length})`
+                                    : `${ev.period}: ${ev.title} (правлений: ${ev.overlappingRulers.length}, связей: ${ev.explicitLinks.length})`) +
+                                  (onSelectEvent
+                                    ? ' · клик — в читалку, двойной клик — паспорт'
+                                    : '')
                                 }
                                 style={{
                                   left: `${leftPct}%`,
                                   width: `${widthPct}%`,
                                   top: `${topPx}px`,
                                   height: `${rowHeight}px`,
-                                  backgroundColor: isHovered
+                                  backgroundColor: isHighlightedBar
                                     ? branch.color
                                     : isLinked
                                       ? '#10b981'
                                       : isAtScanDate
                                         ? `${branch.color}80`
                                         : `${branch.color}36`,
-                                  borderColor: isHovered
-                                    ? branch.color
-                                    : isLinked
-                                      ? '#34d399'
-                                      : `${branch.color}a6`,
+                                  borderColor: isSelected
+                                    ? '#fcd34d'
+                                    : isHovered
+                                      ? branch.color
+                                      : isLinked
+                                        ? '#34d399'
+                                        : `${branch.color}a6`,
                                 }}
                                 className={`absolute rounded border text-left px-1 overflow-hidden transition-all cursor-pointer hover:z-20 flex items-center ${
-                                  isHovered
-                                    ? 'z-30 ring-2 ring-white'
-                                    : isLinked
-                                      ? 'z-20 ring-2 ring-emerald-300'
-                                      : isConcurrent
-                                        ? 'z-10 ring-1 ring-amber-300/70'
-                                        : isAtScanDate
-                                          ? 'z-10 ring-1 ring-amber-300/85'
-                                          : ''
+                                  isSelected
+                                    ? 'z-30 ring-2 ring-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.45)]'
+                                    : isHovered
+                                      ? 'z-30 ring-2 ring-white'
+                                      : isLinked
+                                        ? 'z-20 ring-2 ring-emerald-300'
+                                        : isConcurrent
+                                          ? 'z-10 ring-1 ring-amber-300/70'
+                                          : isAtScanDate
+                                            ? 'z-10 ring-1 ring-amber-300/85'
+                                            : ''
                                 }`}
                               >
                                 {widthPct > 4.2 && (
@@ -2032,7 +2069,11 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                       {isPinned ? (
                         <span className="inline-flex items-center gap-1 text-amber-300 font-semibold">
                           <Pin className="w-3 h-3" />
-                          <span>Зафиксирован · кликните по пункту для открытия</span>
+                          <span>
+                            {onSelectEvent
+                              ? 'Зафиксирован · клик — в читалку, ↗ — паспорт'
+                              : 'Зафиксирован · кликните по пункту для открытия'}
+                          </span>
                         </span>
                       ) : scanSlice.sample.segmentKind === 'gap' ? (
                         <span>Сжатая пауза без новых событий · клик фиксирует дату</span>
@@ -2130,20 +2171,37 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                               const evBounds = eventJdnMap.get(ev.id);
                               const isPoint = evBounds?.isPoint ?? ev.startYear === ev.endYear;
                               const isEvHovered = hoveredEventId === ev.id;
+                              const isEvSelected = selectedEventId === ev.id;
                               return (
-                                <button
+                                <div
                                   key={`slice-ev-${ev.id}`}
-                                  type="button"
                                   onMouseEnter={() => onHoverEvent(ev.id)}
                                   onMouseLeave={() => onHoverEvent(null)}
-                                  onClick={() => onOpenCardModal(ev.id)}
-                                  className={`w-full text-left px-2.5 py-1.5 rounded-lg border transition-colors flex items-start justify-between gap-2 cursor-pointer ${
-                                    isEvHovered
-                                      ? 'bg-slate-800 border-amber-400/70'
-                                      : 'bg-slate-900/75 hover:bg-slate-800 border-slate-800/80 hover:border-slate-600'
+                                  className={`rounded-lg border transition-colors flex items-stretch gap-1 ${
+                                    isEvSelected
+                                      ? 'bg-amber-500/12 border-amber-400/70'
+                                      : isEvHovered
+                                        ? 'bg-slate-800 border-amber-400/70'
+                                        : 'bg-slate-900/75 hover:bg-slate-800 border-slate-800/80 hover:border-slate-600'
                                   }`}
                                 >
-                                  <div className="min-w-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (onSelectEvent) {
+                                        onSelectEvent(ev.id);
+                                      } else {
+                                        onOpenCardModal(ev.id);
+                                      }
+                                    }}
+                                    onDoubleClick={() => onOpenCardModal(ev.id)}
+                                    className="flex-1 min-w-0 text-left px-2.5 py-1.5 cursor-pointer"
+                                    title={
+                                      onSelectEvent
+                                        ? 'Клик — открыть в читалке · двойной клик — паспорт'
+                                        : 'Открыть паспорт события'
+                                    }
+                                  >
                                     <div className="flex items-center gap-1.5 text-xs font-sans text-slate-400">
                                       <span className="font-mono text-amber-300/95 font-semibold tabular-nums">{ev.period}</span>
                                       {isPoint && (
@@ -2153,11 +2211,35 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                                     <div className="text-xs font-medium text-slate-100 leading-snug line-clamp-2">
                                       {ev.title}
                                     </div>
-                                  </div>
+                                  </button>
                                   {isPinned && (
-                                    <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                                    <div className="flex items-center gap-0.5 pr-1.5 shrink-0">
+                                      {onShowInGraph && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setPinnedState(null);
+                                            onShowInGraph(ev.id);
+                                          }}
+                                          aria-label={`Показать «${ev.title}» в Графе связей`}
+                                          title="Показать в Графе связей ↓"
+                                          className="p-1.5 rounded-md text-emerald-300 hover:text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer"
+                                        >
+                                          <GitBranch className="w-3.5 h-3.5" />
+                                        </button>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() => onOpenCardModal(ev.id)}
+                                        aria-label={`Открыть паспорт «${ev.title}»`}
+                                        title="Открыть паспорт события"
+                                        className="p-1.5 rounded-md text-amber-300 hover:text-slate-950 hover:bg-amber-400 transition-colors cursor-pointer"
+                                      >
+                                        <ArrowUpRight className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
                                   )}
-                                </button>
+                                </div>
                               );
                             })}
                           </div>

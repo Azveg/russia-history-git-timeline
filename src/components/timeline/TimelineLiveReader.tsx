@@ -25,7 +25,10 @@ import type {
   EraEventSphereId,
   RulerPeriod,
 } from '../../types/timeline';
-import { CHRONICLE_SPHERE_LABELS } from './timelineChronicleModel';
+import {
+  CHRONICLE_SPHERE_LABELS,
+  type TimelineDisplayMode,
+} from './timelineChronicleModel';
 import { ArchivalSourceAndDebateSection } from '../ArchivalSourceAndDebateSection';
 import { LinkGrammarLegend, LinkStrokeIndicator } from '../LinkStrokeIndicator';
 
@@ -65,6 +68,9 @@ interface TimelineLiveReaderProps {
   onOpenPeriodModal: (rulerId: string) => void;
   onOpenPersonModal?: (personKeyOrRaw: string) => void;
   onToggleFocusEvent: (eventId: string) => void;
+  displayMode?: TimelineDisplayMode;
+  onShowInGraph?: (eventId: string) => void;
+  onShowInBands?: (eventId: string) => void;
   onCloseMobileSheet?: () => void;
   variant?: 'sidebar' | 'sheet';
 }
@@ -91,6 +97,9 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
   onOpenPeriodModal,
   onOpenPersonModal,
   onToggleFocusEvent,
+  displayMode = 'graph',
+  onShowInGraph,
+  onShowInBands,
   onCloseMobileSheet,
   variant = 'sidebar',
 }: TimelineLiveReaderProps) {
@@ -129,8 +138,8 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
           <span>Живая читалка</span>
         </div>
         <p className="text-xs text-slate-400 leading-relaxed">
-          Выберите любое событие в ленте — здесь сразу откроются подробности, связи и синхронный
-          контекст с листанием «Назад / Далее».
+          Выберите любое событие в графе, на карте полос или в хронике — здесь сразу откроются
+          подробности, связи и синхронный контекст с листанием «Назад / Далее».
         </p>
       </section>
     );
@@ -643,6 +652,33 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
           </button>
         )}
 
+        {((displayMode !== 'graph' && onShowInGraph) || (displayMode !== 'bands' && onShowInBands)) && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {displayMode !== 'graph' && onShowInGraph && (
+              <button
+                type="button"
+                onClick={() => onShowInGraph(event.id)}
+                className="flex-1 min-h-8 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-emerald-500/35 hover:border-emerald-400/60 text-xs font-mono font-semibold text-emerald-200 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                title="Переключиться в «Граф связей», центрировать событие и подсветить его дуги"
+              >
+                <GitBranch className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>Показать в Графе ↓</span>
+              </button>
+            )}
+            {displayMode !== 'bands' && onShowInBands && (
+              <button
+                type="button"
+                onClick={() => onShowInBands(event.id)}
+                className="flex-1 min-h-8 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-sky-500/35 hover:border-sky-400/60 text-xs font-mono font-semibold text-sky-200 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                title="Открыть «Карту полос» с подсветкой этого события и одновременных процессов"
+              >
+                <Layers className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                <span>Срез на полосах →</span>
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="flex items-center justify-between gap-1.5">
           <div className="flex items-center gap-1.5">
             <button
@@ -681,8 +717,9 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
             type="button"
             onClick={() => onOpenCardModal(event.id)}
             className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-mono font-semibold text-amber-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            title="Открыть полный паспорт события"
           >
-            <span>Карточка</span>
+            <span>Паспорт →</span>
             <ExternalLink className="w-3.5 h-3.5 shrink-0" />
           </button>
         </div>

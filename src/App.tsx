@@ -4,11 +4,15 @@ import { DashboardHeader } from './components/DashboardHeader';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import type { EpochSlicePreset } from './components/EraSelectorPopover';
 import { FilterPanel } from './components/FilterPanel';
-import { GitTimeline } from './components/GitTimeline';
+import { GitTimeline, type BandsCanvasRenderContext } from './components/GitTimeline';
 import { HiddenLinksNotice } from './components/HiddenLinksNotice';
 import { PwaStatusBanner } from './components/PwaStatusBanner';
 import { CampaignModeBar } from './components/timeline/CampaignModeBar';
-import type { TimelineDisplayMode } from './components/timeline/timelineChronicleModel';
+import {
+  parseTimelineDisplayModeParam,
+  resolveWorkspaceModeFromHotkey,
+  type TimelineDisplayMode,
+} from './components/timeline/timelineChronicleModel';
 import { TopControlBar } from './components/TopControlBar';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { getPreferredScrollBehavior } from './utils/scrollBehavior';
@@ -219,7 +223,7 @@ export default function App() {
     initialParams.get('scale') === 'proportional' ? 'proportional' : 'compact',
   );
   const [displayMode, setDisplayMode] = useState<TimelineDisplayMode>(() =>
-    initialParams.get('view') === 'chronicle' ? 'chronicle' : 'graph',
+    parseTimelineDisplayModeParam(initialParams.get('view')),
   );
   const [focusedEventId, setFocusedEventId] = useState<string | null>(null);
   const [focusScope, setFocusScope] = useState<FocusScope>('sync_only');
@@ -238,8 +242,7 @@ export default function App() {
   const [highlightedJumpId, setHighlightedJumpId] = useState<string | null>(null);
   const [showEndNodes, setShowEndNodes] = useState(true);
   const [isFiltersCollapsed, setIsFiltersCollapsed] = useState(true);
-  const [isOverlapMapExpanded, setIsOverlapMapExpanded] = useState(false);
-  const showOverlapMatrix = !isFiltersCollapsed;
+  const showOverlapMatrix = displayMode === 'bands';
   const [forceShowHiddenLinks, setForceShowHiddenLinks] = useState(false);
   const [dismissedHiddenLinks, setDismissedHiddenLinks] = useState(false);
   const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
@@ -431,7 +434,6 @@ export default function App() {
     setAuditUnlinkedMode,
     setFocusedEventId,
     setHighlightedJumpId,
-    setIsOverlapMapExpanded,
     onCloseAllModals: () => closeAllModalsRef.current(),
     showToast,
   });
@@ -1238,7 +1240,6 @@ export default function App() {
 
   function handleResetAll() {
     resetCampaignSessionState();
-    setIsOverlapMapExpanded(false);
     handleResetFiltersOnly();
     const nextCollapsed: Record<string, boolean> = {};
     branches.forEach((b) => {
@@ -1627,13 +1628,6 @@ export default function App() {
     }
     preserveViewportScrollAnchor(() => {
       setIsFiltersCollapsed(true);
-      setIsOverlapMapExpanded(false);
-    });
-  }
-
-  function handleToggleOverlapMap() {
-    preserveViewportScrollAnchor(() => {
-      setIsOverlapMapExpanded((prev) => !prev);
     });
   }
 
@@ -1655,6 +1649,7 @@ export default function App() {
   ]);
 
   const activeAdvancedCount =
+    (searchQuery.trim() ? 1 : 0) +
     (onlyWithSyncLinks || syncLinkTypeFilter !== 'all' ? 1 : 0) +
     (!activeCampaignPack && selectedSyncTag ? 1 : 0) +
     (!activeCampaignPack && selectedMacroRegion !== 'all' ? 1 : 0) +
@@ -1688,7 +1683,6 @@ export default function App() {
     handleZoomByFactor,
     handleShiftWindow,
     handleToggleFilters,
-    handleToggleOverlapMap,
     handleQuickStartHotNode,
     handleToggleOnlySynced,
     handleChangeSyncLinkTypeFilter,
@@ -1721,7 +1715,6 @@ export default function App() {
     handleZoomByFactor,
     handleShiftWindow,
     handleToggleFilters,
-    handleToggleOverlapMap,
     handleQuickStartHotNode,
     handleToggleOnlySynced,
     handleChangeSyncLinkTypeFilter,
@@ -1814,7 +1807,6 @@ export default function App() {
     actionsRef.current.handleSelectEra('ALL');
   }, []);
   const stableToggleFilters = useCallback(() => actionsRef.current.handleToggleFilters(), []);
-  const stableToggleOverlapMap = useCallback(() => actionsRef.current.handleToggleOverlapMap(), []);
   const stableRevealHiddenLinks = useCallback(() => {
     setDismissedHiddenLinks(false);
     setForceShowHiddenLinks(true);
@@ -1824,14 +1816,6 @@ export default function App() {
         el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'center' });
       }
     }, 40);
-  }, []);
-  const stableChangeYearFrom = useCallback((y: number) => {
-    setSelectedEra('ALL');
-    actionsRef.current.handleYearRangeChange(y, actionsRef.current.effectiveYearTo);
-  }, []);
-  const stableChangeYearTo = useCallback((y: number) => {
-    setSelectedEra('ALL');
-    actionsRef.current.handleYearRangeChange(actionsRef.current.effectiveYearFrom, y);
   }, []);
   const stableQuickStartHotNode = useCallback(
     (preset: EpochSlicePreset) => actionsRef.current.handleQuickStartHotNode(preset),
@@ -1896,6 +1880,99 @@ export default function App() {
   const memoizedWindowRange = useMemo(
     () => ({ from: yearFrom, to: yearTo }),
     [yearFrom, yearTo],
+  );
+
+  // Глобальные быстрые клавиши 1 / 2 / 3 для переключения первичных холстов (строго вне полей ввода и модалок)
+  useEffect(() => {
+    function handleWorkspaceModeHotkey(e: KeyboardEvent) {
+      const hasOpenModal =
+        activeModal.type !== 'NONE' ||
+        isCommandPaletteOpen ||
+        Boolean(document.querySelector('[aria-modal="true"]'));
+      const nextMode = resolveWorkspaceModeFromHotkey(e, hasOpenModal);
+      if (!nextMode) return;
+      e.preventDefault();
+      setDisplayMode(nextMode);
+    }
+    window.addEventListener('keydown', handleWorkspaceModeHotkey);
+    return () => window.removeEventListener('keydown', handleWorkspaceModeHotkey);
+  }, [activeModal.type, isCommandPaletteOpen]);
+
+  const renderBandsCanvas = useCallback(
+    ({ selectedEventId, onSelectEvent, onShowInGraph }: BandsCanvasRenderContext) => (
+      <Suspense
+        fallback={
+          <div className="bg-[#070d1b]/95 px-4 py-10 text-center text-xs font-mono text-slate-400">
+            Загрузка синхронной карты полос…
+          </div>
+        }
+      >
+        <OverlapMapSection
+          matchingEvents={matchingEvents}
+          rulers={rulers}
+          eras={manifest?.macroEras}
+          branches={branches}
+          activeBranches={effectiveActiveBranches}
+          yearFrom={effectiveYearFrom}
+          yearTo={effectiveYearTo}
+          exactDateRange={exactDateRange}
+          omittedYearOnlyCount={omittedYearOnlyCount}
+          includeUndatedYearEvents={includeUndatedYearEvents}
+          onToggleIncludeUndatedYearEvents={stableToggleIncludeUndatedYearEvents}
+          minYear={effectiveNavBounds.minYear}
+          maxYear={effectiveNavBounds.maxYear}
+          hoveredEventId={hoveredEventId}
+          selectedEventId={selectedEventId}
+          onHoverEvent={setHoveredEventId}
+          onSelectEvent={onSelectEvent}
+          onShowInGraph={onShowInGraph}
+          onOpenCardModal={handleOpenCardModal}
+          onOpenPeriodModal={handleOpenPeriodModal}
+          onOpenWindowModal={handleOpenWindowModal}
+          onSelectYearRange={stableSelectYearRangeResettingEra}
+          onSelectExactDateRange={stableSelectExactDateRange}
+          zoomHistoryCount={zoomHistory.length}
+          lastZoomStep={lastZoomStep}
+          isExpanded
+          embeddedInWorkspace
+          onStepBackZoom={stableStepBackZoom}
+          onZoomIn={stableZoomIn}
+          onZoomOut={stableZoomOut}
+          onShiftWindow={stableShiftWindow}
+          onApplySpanPreset={stableApplySpanPreset}
+          onRecordZoomCheckpoint={stableRecordZoomCheckpoint}
+        />
+      </Suspense>
+    ),
+    [
+      matchingEvents,
+      rulers,
+      manifest?.macroEras,
+      branches,
+      effectiveActiveBranches,
+      effectiveYearFrom,
+      effectiveYearTo,
+      exactDateRange,
+      omittedYearOnlyCount,
+      includeUndatedYearEvents,
+      stableToggleIncludeUndatedYearEvents,
+      effectiveNavBounds.minYear,
+      effectiveNavBounds.maxYear,
+      hoveredEventId,
+      handleOpenCardModal,
+      handleOpenPeriodModal,
+      handleOpenWindowModal,
+      stableSelectYearRangeResettingEra,
+      stableSelectExactDateRange,
+      zoomHistory.length,
+      lastZoomStep,
+      stableStepBackZoom,
+      stableZoomIn,
+      stableZoomOut,
+      stableShiftWindow,
+      stableApplySpanPreset,
+      stableRecordZoomCheckpoint,
+    ],
   );
 
   if (loading || (Boolean(manifest) && !loadError && !isEngineReady)) {
@@ -1997,6 +2074,9 @@ export default function App() {
         onChangeTimeScaleMode={stableChangeTimeScaleMode}
         showEndNodes={showEndNodes}
         onToggleShowEndNodes={stableToggleShowEndNodes}
+        displayMode={displayMode}
+        includeUndatedYearEvents={includeUndatedYearEvents}
+        onToggleIncludeUndatedYearEvents={stableToggleIncludeUndatedYearEvents}
         onOpenWindowModal={handleOpenWindowModal}
         onResetTimeFilter={stableResetTimeFilter}
         isFiltersCollapsed={isFiltersCollapsed}
@@ -2031,6 +2111,11 @@ export default function App() {
         onRevealHiddenLinks={stableRevealHiddenLinks}
         minYear={timelineBounds.minYear}
         maxYear={timelineBounds.maxYear}
+        isCampaignMode={Boolean(activeCampaignPack)}
+        isFullRange={!isWindowNarrowedOrFiltered}
+        onSelectYearRange={stableSelectYearRangeResettingEra}
+        onQuickStartHotNode={stableQuickStartHotNode}
+        onOpenCompareModal={handleOpenCompareFromHeader}
       />
 
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 space-y-3.5">
@@ -2108,7 +2193,6 @@ export default function App() {
           syncTagOptions={syncTagOptions}
           selectedSyncTag={selectedSyncTag}
           selectedMacroRegion={selectedMacroRegion}
-          macroRegionCounts={macroRegionCounts}
           branchPairFilter={branchPairFilter}
           showAuditTools={isAuditDebugEnabled}
           auditUnlinkedMode={isAuditDebugEnabled && auditUnlinkedMode}
@@ -2123,15 +2207,8 @@ export default function App() {
           activeCampaignTitle={activeCampaignPack?.title ?? null}
           campaignPacksCount={campaignPacks.length}
           onOpenCampaignCatalogModal={handleOpenCampaignCatalogModal}
-          isOverlapMapExpanded={isOverlapMapExpanded}
-          overlapLanesCount={overlapLanesCount}
-          onToggleOverlapMap={stableToggleOverlapMap}
           isAdvancedExpanded={!isFiltersCollapsed}
           onToggleAdvanced={stableToggleFilters}
-          onChangeYearFrom={stableChangeYearFrom}
-          onChangeYearTo={stableChangeYearTo}
-          onSelectYearRange={stableSelectYearRangeResettingEra}
-          onQuickStartHotNode={stableQuickStartHotNode}
           onChangeSearch={setSearchQuery}
           onToggleOnlySynced={stableToggleOnlySynced}
           onChangeSyncLinkTypeFilter={stableChangeSyncLinkTypeFilter}
@@ -2140,56 +2217,13 @@ export default function App() {
           onChangeBranchPair={stableChangeBranchPair}
           onToggleAuditUnlinkedMode={stableToggleAuditUnlinkedMode}
           onOpenCompareModal={handleOpenCompareFromHeader}
-          onOpenWindowModal={handleOpenWindowModal}
           onOpenPersonModal={handleOpenPersonModal}
           onClearPersonFilter={stableClearPersonFilter}
           onResetFilters={stableResetFiltersOnly}
         />
 
-        {showOverlapMatrix && (
-          <Suspense
-            fallback={
-              <div className="rounded-2xl border border-slate-800/80 bg-[#0b1325]/60 px-4 py-6 text-center text-xs font-mono text-slate-400">
-                Загрузка синхронной карты полос…
-              </div>
-            }
-          >
-            <OverlapMapSection
-              matchingEvents={matchingEvents}
-              rulers={rulers}
-              eras={manifest?.macroEras}
-              branches={branches}
-              activeBranches={effectiveActiveBranches}
-              yearFrom={effectiveYearFrom}
-              yearTo={effectiveYearTo}
-              exactDateRange={exactDateRange}
-              omittedYearOnlyCount={omittedYearOnlyCount}
-              includeUndatedYearEvents={includeUndatedYearEvents}
-              onToggleIncludeUndatedYearEvents={stableToggleIncludeUndatedYearEvents}
-              minYear={effectiveNavBounds.minYear}
-              maxYear={effectiveNavBounds.maxYear}
-              hoveredEventId={hoveredEventId}
-              onHoverEvent={setHoveredEventId}
-              onOpenCardModal={handleOpenCardModal}
-              onOpenPeriodModal={handleOpenPeriodModal}
-              onOpenWindowModal={handleOpenWindowModal}
-              onSelectYearRange={stableSelectYearRangeResettingEra}
-              onSelectExactDateRange={stableSelectExactDateRange}
-              zoomHistoryCount={zoomHistory.length}
-              lastZoomStep={lastZoomStep}
-              isExpanded={isOverlapMapExpanded}
-              onStepBackZoom={stableStepBackZoom}
-              onZoomIn={stableZoomIn}
-              onZoomOut={stableZoomOut}
-              onShiftWindow={stableShiftWindow}
-              onApplySpanPreset={stableApplySpanPreset}
-              onRecordZoomCheckpoint={stableRecordZoomCheckpoint}
-            />
-          </Suspense>
-        )}
-
         {exactDateRange &&
-          !isOverlapMapExpanded &&
+          displayMode !== 'bands' &&
           (omittedYearOnlyCount > 0 || includeUndatedYearEvents) && (
             <div className="rounded-xl border border-slate-800/80 bg-[#0b1325]/85 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-300">
               <span className="tabular-nums">
@@ -2312,6 +2346,8 @@ export default function App() {
             onOpenCausalTracer={handleOpenCausalTracer}
             displayMode={displayMode}
             onChangeDisplayMode={setDisplayMode}
+            renderBandsCanvas={renderBandsCanvas}
+            bandsLanesCount={overlapLanesCount}
           />
         )}
       </main>
@@ -2350,7 +2386,12 @@ export default function App() {
               onClose={handleCloseAllModals}
               onNavigateBack={handleModalNavigateBack}
               onSelectCard={handleOpenCardModal}
-              onJumpToTimelineRow={handleJumpToEvent}
+              onJumpToTimelineRow={(targetId) => {
+                if (displayMode === 'bands') {
+                  setDisplayMode('graph');
+                }
+                handleJumpToEvent(targetId);
+              }}
               onRevealBranch={handleRevealBranch}
               onToggleFocusEvent={handleToggleFocusEvent}
               onFilterByRuler={handleSelectReign}
@@ -2415,7 +2456,12 @@ export default function App() {
               onClose={handleCloseAllModals}
               onNavigateBack={handleModalNavigateBack}
               onOpenCard={handleOpenCardModal}
-              onJumpToTimelineRow={handleJumpToEvent}
+              onJumpToTimelineRow={(targetId) => {
+                if (displayMode === 'bands') {
+                  setDisplayMode('graph');
+                }
+                handleJumpToEvent(targetId);
+              }}
               onApplyTracedChain={handleApplyTracedChain}
             />
           )}

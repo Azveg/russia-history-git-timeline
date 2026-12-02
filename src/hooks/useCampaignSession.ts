@@ -67,7 +67,7 @@ export interface UseCampaignSessionOptions {
   setAuditUnlinkedMode: Dispatch<SetStateAction<boolean>>;
   setFocusedEventId: Dispatch<SetStateAction<string | null>>;
   setHighlightedJumpId: Dispatch<SetStateAction<string | null>>;
-  setIsOverlapMapExpanded: Dispatch<SetStateAction<boolean>>;
+  setIsOverlapMapExpanded?: Dispatch<SetStateAction<boolean>>;
   onCloseAllModals: () => void;
   showToast: (msg: string) => void;
 }
@@ -276,7 +276,7 @@ export function useCampaignSession({
     setIncludeAtlasContext(false);
     setTracedChainFilter(null);
     setFocusedEventId(null);
-    setIsOverlapMapExpanded(false);
+    setIsOverlapMapExpanded?.(false);
     setZoomHistory([]);
     setExactDateRange(null);
     setIncludeUndatedYearEvents(false);

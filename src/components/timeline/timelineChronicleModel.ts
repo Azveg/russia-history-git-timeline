@@ -13,8 +13,116 @@ import type {
   StreamRow,
 } from '../../types/timeline';
 
-export type TimelineDisplayMode = 'graph' | 'chronicle';
+export type TimelineDisplayMode = 'graph' | 'bands' | 'chronicle';
 export type ChronicleSphereFilter = 'all' | EraEventSphereId;
+
+export interface WorkspaceModeMeta {
+  id: TimelineDisplayMode;
+  label: string;
+  shortLabel: string;
+  hotkey: '1' | '2' | '3';
+  subtitle: string;
+}
+
+export const WORKSPACE_MODE_ORDER: readonly TimelineDisplayMode[] = ['graph', 'bands', 'chronicle'];
+
+export const WORKSPACE_MODE_META: Record<TimelineDisplayMode, WorkspaceModeMeta> = {
+  graph: {
+    id: 'graph',
+    label: 'Граф связей',
+    shortLabel: 'Граф',
+    hotkey: '1',
+    subtitle: 'Поток событий и причинно-следственные связи',
+  },
+  bands: {
+    id: 'bands',
+    label: 'Карта полос',
+    shortLabel: 'Полосы',
+    hotkey: '2',
+    subtitle: 'Одновременные процессы, длительности и плотность',
+  },
+  chronicle: {
+    id: 'chronicle',
+    label: 'Хроника',
+    shortLabel: 'Хроника',
+    hotkey: '3',
+    subtitle: 'Систематический конспект по эпохам и 5 сферам',
+  },
+};
+
+export function parseTimelineDisplayModeParam(
+  raw: string | null | undefined,
+): TimelineDisplayMode {
+  const normalized = raw?.trim().toLowerCase();
+  if (normalized === 'bands') return 'bands';
+  if (normalized === 'chronicle') return 'chronicle';
+  return 'graph';
+}
+
+export function serializeTimelineDisplayModeParam(
+  mode: TimelineDisplayMode | undefined,
+): string | null {
+  if (mode === 'bands') return 'bands';
+  if (mode === 'chronicle') return 'chronicle';
+  return null;
+}
+
+export interface WorkspaceHotkeyEventLike {
+  key: string;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  altKey?: boolean;
+  shiftKey?: boolean;
+  defaultPrevented?: boolean;
+  target?: EventTarget | { tagName?: string; isContentEditable?: boolean } | null;
+}
+
+function isEditableHotkeyTarget(
+  target: WorkspaceHotkeyEventLike['target'],
+): boolean {
+  if (!target || typeof target !== 'object') return false;
+  if ('isContentEditable' in target && target.isContentEditable) return true;
+  if ('tagName' in target && typeof target.tagName === 'string') {
+    const tag = target.tagName.toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  }
+  if (
+    typeof HTMLElement !== 'undefined' &&
+    target instanceof HTMLElement &&
+    Boolean(target.closest('[contenteditable="true"]'))
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Pure resolver for top-level 1 / 2 / 3 workspace mode shortcuts.
+ * Returns null when a modifier is pressed, focus is inside an input/editable element,
+ * or a modal/dialog is currently active.
+ */
+export function resolveWorkspaceModeFromHotkey(
+  event: WorkspaceHotkeyEventLike,
+  hasOpenModal = false,
+): TimelineDisplayMode | null {
+  if (
+    hasOpenModal ||
+    event.defaultPrevented ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey ||
+    event.shiftKey
+  ) {
+    return null;
+  }
+  if (isEditableHotkeyTarget(event.target)) {
+    return null;
+  }
+  if (event.key === '1') return 'graph';
+  if (event.key === '2') return 'bands';
+  if (event.key === '3') return 'chronicle';
+  return null;
+}
 
 export const CHRONICLE_SPHERE_LABELS: Record<EraEventSphereId, string> = {
   wars: 'Войны',

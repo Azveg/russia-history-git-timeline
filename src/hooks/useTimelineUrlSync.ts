@@ -17,8 +17,14 @@ import type {
   MacroRegionId,
   TracedChainFilter,
 } from '../types/timeline';
-import type { TimelineDisplayMode } from '../components/timeline/timelineChronicleModel';
+import {
+  parseTimelineDisplayModeParam,
+  serializeTimelineDisplayModeParam,
+  type TimelineDisplayMode,
+} from '../components/timeline/timelineChronicleModel';
 import { syncSeoPageUrls } from '../utils/seoMeta';
+
+export { parseTimelineDisplayModeParam, serializeTimelineDisplayModeParam };
 
 export interface TimelineUrlModalState {
   activeCardId: string | null;
@@ -297,7 +303,8 @@ export function useTimelineUrlSync({
       if (chainParam) params.set('chain', chainParam);
       else params.delete('chain');
 
-      if (displayMode === 'chronicle') params.set('view', 'chronicle');
+      const viewParam = serializeTimelineDisplayModeParam(displayMode);
+      if (viewParam) params.set('view', viewParam);
       else params.delete('view');
 
       if (activeCampaignId) params.set('campaign', activeCampaignId);
@@ -379,7 +386,7 @@ export function useTimelineUrlSync({
         setBranchPairFilter(parseBranchPairParam(params.get('pair')));
       }
       if (setDisplayMode) {
-        setDisplayMode(params.get('view') === 'chronicle' ? 'chronicle' : 'graph');
+        setDisplayMode(parseTimelineDisplayModeParam(params.get('view')));
       }
       if (onPopCampaignFromUrl) {
         onPopCampaignFromUrl(params.get('campaign'));
