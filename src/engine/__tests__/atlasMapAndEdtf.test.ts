@@ -149,11 +149,13 @@ describe('v2.6.0 Part 1 · AtlasMapPanel TopoJSON & Geo Engine', () => {
       detailScope: 'campaign',
       operationProfile: {
         theater: 'Северо-Западный фронт',
-        belligerents: ['Россия'],
+        belligerents: [{ side: 'Россия', commanders: [] }],
       },
       explicitLinks: [
         {
           id: 'lnk-moscow-spb',
+          from: 'ev-petrograd',
+          to: 'ev-moscow',
           otherId: 'ev-moscow',
           direction: 'outgoing',
           type: 'references',
@@ -354,14 +356,32 @@ describe('v2.6.0 Part 1 · ISO 8601-2 / EDTF Uncertainty Date Engine', () => {
     expect(clean?.latestEndYear).toBe(884);
 
     const manifest: SyncManifest = {
+      project: 'Historical Atlas Chronograph Test',
       schemaVersion: '1.0',
-      generatedAt: '2026-12-03',
-      eras: [{ id: 'ERA_1', roman: 'I', title: 'Древняя Русь', period: '862–1054', startYear: 862, endYear: 1054 }],
+      timeAxis: {
+        minYear: 862,
+        maxYear: 2000,
+        resolution: 'year',
+        overlapRule: 'exact',
+      },
+      macroEras: [
+        {
+          id: 'ERA_1',
+          roman: 'I',
+          title: 'Древняя Русь',
+          period: '862–1054',
+          startYear: 862,
+          endYear: 1054,
+        },
+      ],
+      crossLinks: [],
       mountedFiles: [
         {
           fileId: 'branch_state',
           path: 'data/branch_state.json',
-          role: 'events_branch',
+          role: 'thematic_branch',
+          branchIds: ['BRANCH_STATE'],
+          title: 'Государство',
           enabled: true,
         },
       ],
@@ -382,8 +402,8 @@ describe('v2.6.0 Part 1 · ISO 8601-2 / EDTF Uncertainty Date Engine', () => {
 
     const filesMap: Record<string, TimelineDataFile> = {
       'data/branch_state.json': {
-        schemaVersion: '1.0',
         fileId: 'branch_state',
+        path: 'data/branch_state.json',
         branches: [branch],
         nodes: [clean!],
       },

@@ -426,7 +426,7 @@ function getPlaceRegistryForBuilder(
   if (!explicit) {
     return getActiveEntityRegistries().places;
   }
-  if ('entities' in explicit) {
+  if ('entityType' in explicit) {
     return compilePlaceRegistry(explicit);
   }
   return explicit;
