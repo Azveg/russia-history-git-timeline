@@ -369,6 +369,7 @@ describe('v2.6.0 Part 1 · ISO 8601-2 / EDTF Uncertainty Date Engine', () => {
           id: 'ERA_1',
           roman: 'I',
           title: 'Древняя Русь',
+          thesis: 'Формирование и консолидация древнерусской государственности.',
           period: '862–1054',
           startYear: 862,
           endYear: 1054,
