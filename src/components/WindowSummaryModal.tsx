@@ -25,12 +25,17 @@ import {
   Swords,
   Users,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { DossierModalHeader } from './DossierModalHeader';
 import { EraAnalyticalProfileSection } from './EraAnalyticalProfileSection';
 import { buildCanonicalDeepLink } from '../utils/citation';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { downloadMarkdownFile, formatWindowDossierToMarkdown } from '../utils/markdownExport';
+
+const LazyAtlasMapPanel = lazyWithRetry(() =>
+  import('./AtlasMapPanel').then((m) => ({ default: m.AtlasMapPanel })),
+);
 import {
   ERA_SPHERE_META,
   ERA_SPHERE_ORDER,
@@ -283,6 +288,7 @@ export function WindowSummaryModal({
   // Tab 1: Обзор
   const [expandCarryIn, setExpandCarryIn] = useState(false);
   const [expandCarryOut, setExpandCarryOut] = useState(false);
+  const [showWindowMap, setShowWindowMap] = useState(false);
   const [openCrossLinks, setOpenCrossLinks] = useState(false);
   const [crossLinkCircuit, setCrossLinkCircuit] = useState<CrossLinkCircuitFilter>('all');
   const [selectedBranchPairKey, setSelectedBranchPairKey] = useState<string>('all');
@@ -1174,6 +1180,51 @@ export function WindowSummaryModal({
                     : undefined
                 }
               />
+
+              {/* Ленивая векторная карта событий выбранного окна */}
+              {windowSphereEvents.length > 0 && (
+                <section className="rounded-xl border border-slate-800/90 bg-slate-900/60 overflow-hidden">
+                  <button
+                    type="button"
+                    aria-expanded={showWindowMap}
+                    onClick={() => setShowWindowMap((prev) => !prev)}
+                    className="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-mono text-slate-200 hover:bg-slate-900/90 transition-colors cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2 font-semibold">
+                      <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <span>Пространственная карта событий отрезка</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] text-amber-300 shrink-0">
+                      <span>{showWindowMap ? 'Свернуть карту' : 'Открыть карту'}</span>
+                      {showWindowMap ? (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      )}
+                    </span>
+                  </button>
+                  {showWindowMap && (
+                    <div className="p-3 border-t border-slate-800/80">
+                      <Suspense
+                        fallback={
+                          <div className="py-8 text-center text-xs font-mono text-slate-400">
+                            Загрузка картографического модуля…
+                          </div>
+                        }
+                      >
+                        <LazyAtlasMapPanel
+                          variant="dossier"
+                          title={`Карта отрезка ${yearFrom}–${yearTo} гг.`}
+                          events={windowSphereEvents}
+                          branches={branches}
+                          focusYear={Math.round((yearFrom + yearTo) / 2)}
+                          onSelectEvent={onSelectEvent}
+                        />
+                      </Suspense>
+                    </div>
+                  )}
+                </section>
+              )}
 
               {/* Окна переходящих событий через границы окна */}
               {(carryOverInEvents.length > 0 || carryOverOutEvents.length > 0) && (

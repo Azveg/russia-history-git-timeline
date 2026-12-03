@@ -1,4 +1,5 @@
 export type AxisResolution = 'year' | 'month' | 'day';
+export type DateCertainty = 'exact' | 'circa' | 'interval';
 
 export interface ExactJdnWindow {
   fromJdn: number;
@@ -25,6 +26,10 @@ export interface PreciseDateParts extends DateCalendarParts {
   gregorianParts?: DateCalendarParts;
   offsetDays: number;
   hasStyleSplit: boolean;
+  certainty?: DateCertainty;
+  isApproximate?: boolean;
+  isUncertain?: boolean;
+  edtfRaw?: string;
 }
 
 export type BranchCategoryKey = 'rulers' | 'military' | 'economy' | 'world' | 'other';
@@ -267,6 +272,9 @@ export interface TimelineNode {
   startDate?: string;
   endDate?: string;
   calendarStyle?: CalendarStyle;
+  dateCertainty?: DateCertainty;
+  earliestStartYear?: number;
+  latestEndYear?: number;
   isAtomic?: boolean;
   period: string;
   title: string;
@@ -414,6 +422,9 @@ export interface EnrichedEvent extends TimelineNode {
   activeStartPrecision: PreciseDateParts;
   endPrecision: PreciseDateParts;
   datePrecision?: AxisResolution;
+  resolvedDateCertainty?: DateCertainty;
+  earliestStartJdn?: number;
+  latestEndJdn?: number;
   isAtomic: boolean;
   duration: number;
   eraId: string;

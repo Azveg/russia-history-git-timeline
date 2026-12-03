@@ -472,6 +472,17 @@ export function sanitizeTimelineNode(raw: unknown, fallbackTask?: string): Timel
       raw.calendarStyle === 'julian' || raw.calendarStyle === 'gregorian' || raw.calendarStyle === 'both'
         ? raw.calendarStyle
         : undefined,
+    ...(raw.dateCertainty === 'exact' ||
+    raw.dateCertainty === 'circa' ||
+    raw.dateCertainty === 'interval'
+      ? { dateCertainty: raw.dateCertainty }
+      : {}),
+    ...(typeof raw.earliestStartYear === 'number' && Number.isFinite(raw.earliestStartYear)
+      ? { earliestStartYear: Math.trunc(raw.earliestStartYear) }
+      : {}),
+    ...(typeof raw.latestEndYear === 'number' && Number.isFinite(raw.latestEndYear)
+      ? { latestEndYear: Math.trunc(raw.latestEndYear) }
+      : {}),
     isAtomic: raw.isAtomic === true ? true : undefined,
     period,
     title,

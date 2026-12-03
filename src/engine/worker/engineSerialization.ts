@@ -46,6 +46,9 @@ export interface PrebuiltEventOverlay {
   activeStartPrecision: PreciseDateParts;
   endPrecision: PreciseDateParts;
   datePrecision?: AxisResolution;
+  resolvedDateCertainty?: EnrichedEvent['resolvedDateCertainty'];
+  earliestStartJdn?: number;
+  latestEndJdn?: number;
   isAtomic: boolean;
   duration: number;
   eraId: string;
@@ -185,6 +188,9 @@ export function buildPrebuiltCoreOverlays(events: EnrichedEvent[]): PrebuiltEven
     activeStartPrecision: ev.activeStartPrecision,
     endPrecision: ev.endPrecision,
     ...(ev.datePrecision ? { datePrecision: ev.datePrecision } : {}),
+    ...(ev.resolvedDateCertainty ? { resolvedDateCertainty: ev.resolvedDateCertainty } : {}),
+    ...(ev.earliestStartJdn !== undefined ? { earliestStartJdn: ev.earliestStartJdn } : {}),
+    ...(ev.latestEndJdn !== undefined ? { latestEndJdn: ev.latestEndJdn } : {}),
     isAtomic: ev.isAtomic,
     duration: ev.duration,
     eraId: ev.eraId,
@@ -265,6 +271,9 @@ export function rehydrateCoreEventsFromPrebuilt(
         activeStartPrecision: ov.activeStartPrecision,
         endPrecision: ov.endPrecision,
         datePrecision: ov.datePrecision,
+        ...(ov.resolvedDateCertainty ? { resolvedDateCertainty: ov.resolvedDateCertainty } : {}),
+        ...(ov.earliestStartJdn !== undefined ? { earliestStartJdn: ov.earliestStartJdn } : {}),
+        ...(ov.latestEndJdn !== undefined ? { latestEndJdn: ov.latestEndJdn } : {}),
         isAtomic: ov.isAtomic,
         duration: ov.duration,
         eraId: ov.eraId,

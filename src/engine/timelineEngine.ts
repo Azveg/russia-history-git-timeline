@@ -34,6 +34,7 @@ import {
   parseEventYears,
   parsePreciseDate,
   resolveMacroEras,
+  resolveNodeDateUncertainty,
 } from './calendar/jdnCalendar.ts';
 import {
   doesEventMatchSubYearWindow,
@@ -41,6 +42,8 @@ import {
   getInclusiveWindowDays,
   getRulerJdnBounds,
   isFullCalendarYearRange,
+  yearEndJdn,
+  yearStartJdn,
 } from './layout/adaptiveOverlapScale.ts';
 import {
   RULER_ALT_COLORS,
@@ -76,6 +79,7 @@ export * from './regionFilter.ts';
 export * from './campaigns/campaignPacks.ts';
 export * from './campaigns/causalChainTracer.ts';
 export * from './reading/readingCollections.ts';
+export * from './geo/atlasGeo.ts';
 
 /**
  * Вычисляет O(N + Y) префиксные суммы синхронности (concurrentCount) и навешивает
@@ -277,14 +281,34 @@ export function getEnrichedEvents(
 
       const startYear = parsed.startYear;
       const endYear = Math.max(startYear, parsed.endYear);
+      const dateUncertainty = resolveNodeDateUncertainty({
+        dateCertainty: ev.dateCertainty,
+        earliestStartYear: ev.earliestStartYear,
+        latestEndYear: ev.latestEndYear,
+        startYear,
+        endYear,
+        startDate: ev.startDate,
+        endDate: ev.endDate,
+        period: ev.period,
+      });
       const startPrecision = parsePreciseDate(ev.startDate, startYear, false, {
         calendarStyle: ev.calendarStyle,
         task: ev.task,
+        dateCertainty:
+          dateUncertainty.dateCertainty !== 'exact' ? dateUncertainty.dateCertainty : ev.dateCertainty,
       });
       const endPrecision = parsePreciseDate(ev.endDate, endYear, true, {
         calendarStyle: ev.calendarStyle,
         task: ev.task,
+        dateCertainty:
+          dateUncertainty.dateCertainty !== 'exact' ? dateUncertainty.dateCertainty : ev.dateCertainty,
       });
+      const earliestStartJdn =
+        dateUncertainty.earliestStartYear < startYear
+          ? yearStartJdn(dateUncertainty.earliestStartYear)
+          : undefined;
+      const latestEndJdn =
+        dateUncertainty.latestEndYear > endYear ? yearEndJdn(dateUncertainty.latestEndYear) : undefined;
       const duration = endYear - startYear;
       const isAtomic = ev.isAtomic === true || (startYear === endYear && startPrecision.sortKey === endPrecision.sortKey);
 
@@ -310,6 +334,11 @@ export function getEnrichedEvents(
         activeStartPrecision: startPrecision,
         endPrecision,
         datePrecision: startPrecision.precision,
+        ...(dateUncertainty.dateCertainty !== 'exact' || ev.dateCertainty
+          ? { resolvedDateCertainty: dateUncertainty.dateCertainty }
+          : {}),
+        ...(earliestStartJdn !== undefined ? { earliestStartJdn } : {}),
+        ...(latestEndJdn !== undefined ? { latestEndJdn } : {}),
         isAtomic,
         duration,
         eraId: eraObj?.id || 'ERA_1',

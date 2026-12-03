@@ -308,3 +308,19 @@
      - При `?embed=1` скрываются `TopControlBar`, `PwaStatusBanner`, `DashboardHeader` и верхняя панель фильтров/уведомлений (`--top-bar-height: 0px`), оставляя чистый выбранный холст среза (`?view=graph | bands | chronicle` + `TimelineLiveReader`) и лаконичную строку атрибуции с выходом «Открыть полный интерактивный атлас ↗».
      - В `WorkspaceHeaderBar` (вне `?embed=1`) подключён `EmbedCodePopover` (без инлайн-`style={...}`, добавлен в `verify-agent-invariants.mjs`) с выбором высоты (`520/640/760px`) и копированием готового `<iframe>` или прямой ссылки `?embed=1`.
 - **Последствия**: Завершена Волна B дорожной карты (`v2.5.0`–`v2.5.3`): любой узел, эпоха, сравнение или цепочка выгружаются в готовый архивный постер PNG/SVG, а любой тематический срез встраивается внешним `iframe`-виджетом.
+
+---
+
+### ADR-033 · Автономный векторный модуль AtlasMapPanel (TopoJSON) и поддержка нечётких дат ISO 8601-2 / EDTF (Волна C, `v2.6.0` · Часть 1)
+- **Статус**: Принято (2026-12-03; развивает `ADR-002`, `ADR-011`, `ADR-017`, `ADR-021`)
+- **Контекст**: Для пространственного анализа эпох, кампаний и отдельных карточек историкам требовалась географическая карта без сторонних тайл-серверов (из-за строгого CSP `connect-src 'self'`), а для раннесредневековых и спорных узлов — машиночитаемая модель нечёткой датировки до внедрения визуализации границ и асинхронного Web Worker в Части 2.
+- **Решение**:
+  1. **Автономная векторная основа `public/data/geo/world-atlas.topo.json` (`<= 90 КБ` gzip) и движок `src/engine/geo/atlasGeo.ts`**:
+     - В репозиторий добавлена компактная квантованная основа TopoJSON (`~2.3 КБ` gzip) с контурами суши Евразии, Европы, Дальнего Востока, Америки, внутренними морями и основными речными артериями при 100% попадании всех 81 канонического топонима из `public/data/entities/places.json` на сушу и нулевых внешних сетевых запросах.
+     - Нулевые сторонние зависимости: чистый декодер дуг TopoJSON (`decodeTopologyToSvgPaths`) и проектор координат в 4 масштабах (`rus_europe`, `ww1_europe`, `eurasia`, `global`), использующий существующие хелперы `resolveEventPlaces`, `classifyEventMacroRegions` и `getPlaceHistoricalNameForYear`.
+  2. **Строго ленивый компонент `src/components/AtlasMapPanel.tsx` (`0` инлайн-`style`)**:
+     - Подключается через `lazyWithRetry` + `Suspense` и загружает TopoJSON по `./data/geo/world-atlas.topo.json` строго в момент раскрытия карты в 3 контекстах: сводные досье (`EraSummaryModal`, `WindowSummaryModal`), миникарта правой читалки (`TimelineLiveReader`) и панель военной кампании (`CampaignModeBar`). Добавлен в перечень проверки `verify-agent-invariants.mjs`.
+  3. **Поддержка ISO 8601-2 / EDTF в ядре календаря (`jdnCalendar.ts`, `adaptiveOverlapScale.ts`, `timelineRepository.ts`, `engineSerialization.ts`, `validate-branches.mjs`)**:
+     - Добавлены поля `dateCertainty?: 'exact' | 'circa' | 'interval'`, `earliestStartYear?: number`, `latestEndYear?: number`, парсер EDTF-токенов (`~YYYY`, `YYYY~`, `YYYY?`, `YYYY%`, `YYYY-XX`, `[YYYY..YYYY]`) и вывод JDN-конвертов неопределённости без нарушения обратной совместимости для классических точных дат.
+- **Последствия**: Атлас получает офлайн-готовую пространственную карту для эпох, читалки и фронтов без роста стартового бандла и фундамент EDTF для визуализации нечётких периодов в `v2.6.0` · Часть 2.
+

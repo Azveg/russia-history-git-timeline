@@ -5,6 +5,7 @@ import {
   CalendarRange,
   ChevronLeft,
   ChevronRight,
+  Compass,
   Crosshair,
   Crown,
   ExternalLink,
@@ -12,12 +13,18 @@ import {
   Globe2,
   Layers,
   Link2,
+  MapPin,
   Shield,
   Swords,
   Users,
   X,
 } from 'lucide-react';
-import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, Suspense, memo, useEffect, useMemo, useRef, useState } from 'react';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
+
+const LazyAtlasMapPanel = lazyWithRetry(() =>
+  import('../AtlasMapPanel').then((m) => ({ default: m.AtlasMapPanel })),
+);
 import { useDossierTabs } from '../../hooks/useDossierTabs';
 import type {
   BranchDefinition,
@@ -117,7 +124,21 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
   const [activeTab, setActiveTab] = useState<ReaderTabId>('essence');
   const { handleTabKeyDown, tabProps, panelProps } = useDossierTabs(activeTab);
   const [visibleConcurrentCount, setVisibleConcurrentCount] = useState(8);
+  const [showMinimap, setShowMinimap] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const readerMapEvents = useMemo(() => {
+    if (!event) return [];
+    const seen = new Set<string>([event.id]);
+    const list: EnrichedEvent[] = [event];
+    for (const item of linkItems.slice(0, 6)) {
+      if (!seen.has(item.targetEvent.id)) {
+        seen.add(item.targetEvent.id);
+        list.push(item.targetEvent);
+      }
+    }
+    return list;
+  }, [event, linkItems]);
 
   useEffect(() => {
     setVisibleConcurrentCount(8);
@@ -752,6 +773,48 @@ export const TimelineLiveReader = memo(function TimelineLiveReader({
                     </Fragment>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {/* Компактная ленивая миникарта читалки */}
+            {readerMapEvents.length > 0 && (
+              <div className="pt-3 border-t border-slate-800/80 space-y-2">
+                <button
+                  type="button"
+                  aria-expanded={showMinimap}
+                  onClick={() => setShowMinimap((prev) => !prev)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-800 bg-slate-900/65 hover:bg-slate-900 text-xs font-mono text-slate-200 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1.5 font-semibold">
+                    <Compass className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>Миникарта места и связей</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[11px] text-amber-300">
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    <span>{showMinimap ? 'Скрыть' : 'На карте'}</span>
+                  </span>
+                </button>
+                {showMinimap && (
+                  <Suspense
+                    fallback={
+                      <div className="py-5 text-center text-xs font-mono text-slate-400">
+                        Загрузка миникарты…
+                      </div>
+                    }
+                  >
+                    <LazyAtlasMapPanel
+                      variant="minimap"
+                      events={readerMapEvents}
+                      branches={branches}
+                      focusYear={event.startYear}
+                      selectedEventId={event.id}
+                      onSelectEvent={(targetId) => {
+                        onSelectEvent(targetId);
+                        onJumpToEvent(targetId);
+                      }}
+                    />
+                  </Suspense>
+                )}
               </div>
             )}
           </div>

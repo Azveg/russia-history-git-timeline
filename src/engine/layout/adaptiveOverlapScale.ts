@@ -2,6 +2,7 @@ import type {
   AxisResolution,
   BranchDefinition,
   DateCalendarParts,
+  DateCertainty,
   EnrichedEvent,
   ExactJdnWindow,
   RulerPeriod,
@@ -14,6 +15,7 @@ import {
   jdnToGregorian,
   jdnToJulian,
   parsePreciseDate,
+  resolveNodeDateUncertainty,
 } from '../calendar/jdnCalendar.ts';
 
 export type OverlapScaleMode = 'adaptive' | 'linear';
@@ -23,6 +25,9 @@ export interface EventJdnBounds {
   endJdn: number;
   isPoint: boolean;
   precision: AxisResolution;
+  dateCertainty?: DateCertainty;
+  earliestStartJdn?: number;
+  latestEndJdn?: number;
 }
 
 export interface AdaptiveScaleSegment {
@@ -559,16 +564,34 @@ export function getEventJdnBounds(
   ev: EnrichedEvent,
   branches?: BranchDefinition[],
 ): EventJdnBounds {
+  const uncertainty = resolveNodeDateUncertainty({
+    dateCertainty: ev.resolvedDateCertainty ?? ev.dateCertainty,
+    earliestStartYear: ev.earliestStartYear,
+    latestEndYear: ev.latestEndYear,
+    startYear: ev.startYear,
+    endYear: ev.endYear,
+    startDate: ev.startDate,
+    endDate: ev.endDate,
+    period: ev.period,
+  });
+
   if (isBiographyNode(ev, branches)) {
     const startYear = typeof ev.activeFrom === 'number' ? ev.activeFrom : ev.startYear;
     const endYear = Math.max(startYear, typeof ev.activeTo === 'number' ? ev.activeTo : ev.endYear);
     const startJdn = yearStartJdn(startYear);
     const endJdn = yearEndJdn(endYear);
+    const earliestStartJdn =
+      uncertainty.earliestStartYear < startYear ? yearStartJdn(uncertainty.earliestStartYear) : undefined;
+    const latestEndJdn =
+      uncertainty.latestEndYear > endYear ? yearEndJdn(uncertainty.latestEndYear) : undefined;
     return {
       startJdn,
       endJdn,
       isPoint: false,
       precision: 'year',
+      ...(uncertainty.dateCertainty !== 'exact' ? { dateCertainty: uncertainty.dateCertainty } : {}),
+      ...(earliestStartJdn !== undefined ? { earliestStartJdn } : {}),
+      ...(latestEndJdn !== undefined ? { latestEndJdn } : {}),
     };
   }
 
@@ -599,11 +622,48 @@ export function getEventJdnBounds(
     (finestPrecision === 'day' && endJdn - startJdn <= 1) ||
     (finestPrecision === 'year' && ev.startYear === ev.endYear);
 
+  const resolvedEndJdn = isPoint && finestPrecision === 'day' ? startJdn : endJdn;
+  const earliestStartJdn =
+    uncertainty.earliestStartYear < ev.startYear
+      ? Math.min(startJdn, yearStartJdn(uncertainty.earliestStartYear))
+      : undefined;
+  const latestEndJdn =
+    uncertainty.latestEndYear > ev.endYear
+      ? Math.max(resolvedEndJdn, yearEndJdn(uncertainty.latestEndYear))
+      : undefined;
+
   return {
     startJdn,
-    endJdn: isPoint && finestPrecision === 'day' ? startJdn : endJdn,
+    endJdn: resolvedEndJdn,
     isPoint,
     precision: finestPrecision,
+    ...(uncertainty.dateCertainty !== 'exact' ? { dateCertainty: uncertainty.dateCertainty } : {}),
+    ...(earliestStartJdn !== undefined ? { earliestStartJdn } : {}),
+    ...(latestEndJdn !== undefined ? { latestEndJdn } : {}),
+  };
+}
+
+/**
+ * Возвращает расширенный JDN-конверт события с учётом EDTF-интервала или
+ * допустимого коридора неопределённости (±3 года по умолчанию для `circa`).
+ */
+export function getEventUncertaintyJdnWindow(
+  bounds: EventJdnBounds,
+  circaHalfSpanDays = 365 * 3,
+): { minJdn: number; maxJdn: number; isUncertain: boolean } {
+  const minJdn =
+    bounds.earliestStartJdn ??
+    (bounds.dateCertainty === 'circa' ? bounds.startJdn - circaHalfSpanDays : bounds.startJdn);
+  const maxJdn =
+    bounds.latestEndJdn ??
+    (bounds.dateCertainty === 'circa' ? bounds.endJdn + circaHalfSpanDays : bounds.endJdn);
+  return {
+    minJdn,
+    maxJdn,
+    isUncertain:
+      Boolean(bounds.dateCertainty && bounds.dateCertainty !== 'exact') ||
+      bounds.earliestStartJdn !== undefined ||
+      bounds.latestEndJdn !== undefined,
   };
 }
 

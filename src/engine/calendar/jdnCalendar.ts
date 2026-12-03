@@ -3,6 +3,7 @@ import type {
   BranchDefinition,
   CalendarStyle,
   DateCalendarParts,
+  DateCertainty,
   MacroEra,
   PreciseDateParts,
   ResolvedMacroEra,
@@ -168,26 +169,253 @@ export function parseEventYears(periodStr: string, _eventId?: string): { startYe
   return { startYear, endYear: Math.max(startYear, endYear) };
 }
 
+export interface EdtfParsedToken {
+  year?: number;
+  month?: number;
+  day?: number;
+  precision: AxisResolution;
+  certainty: DateCertainty;
+  isApproximate: boolean;
+  isUncertain: boolean;
+  hasEdtfMarker: boolean;
+  intervalStartYear?: number;
+  intervalEndYear?: number;
+  rawTrimmed: string;
+}
+
+export interface NodeDateUncertaintyInfo {
+  dateCertainty: DateCertainty;
+  isUncertain: boolean;
+  earliestStartYear: number;
+  latestEndYear: number;
+  badgeLabel: string | null;
+}
+
+/**
+ * Разбирает дату в классическом ISO или расширении ISO 8601-2 / EDTF:
+ *   YYYY | YYYY-MM | YYYY-MM-DD | ~YYYY | YYYY~ | YYYY? | YYYY% | YYYY-XX | [YYYY..YYYY]
+ */
+export function parseEdtfDateToken(rawDate: string | undefined, isEnd = false): EdtfParsedToken | null {
+  if (typeof rawDate !== 'string') return null;
+  const trimmed = rawDate.trim();
+  if (!trimmed) return null;
+
+  const intervalMatch = trimmed.match(/^\[?\s*(\d{3,4})\s*(?:\.\.|\/)\s*(\d{3,4})\s*\]?$/);
+  if (intervalMatch) {
+    const minY = Number(intervalMatch[1]);
+    const maxY = Number(intervalMatch[2]);
+    const low = Math.min(minY, maxY);
+    const high = Math.max(minY, maxY);
+    return {
+      year: isEnd ? high : low,
+      precision: 'year',
+      certainty: 'interval',
+      isApproximate: true,
+      isUncertain: true,
+      hasEdtfMarker: true,
+      intervalStartYear: low,
+      intervalEndYear: high,
+      rawTrimmed: trimmed,
+    };
+  }
+
+  let body = trimmed;
+  let isApproximate = false;
+  let isUncertain = false;
+  let hasEdtfMarker = false;
+
+  if (body.startsWith('~') || body.startsWith('?')) {
+    hasEdtfMarker = true;
+    isApproximate = true;
+    isUncertain = body.startsWith('?');
+    body = body.slice(1).trim();
+  }
+  while (body.endsWith('~') || body.endsWith('?') || body.endsWith('%')) {
+    const ch = body[body.length - 1];
+    hasEdtfMarker = true;
+    if (ch === '~') isApproximate = true;
+    if (ch === '?' || ch === '%') isUncertain = true;
+    body = body.slice(0, -1).trim();
+  }
+
+  const partsMatch = body.match(/^(\d{3,4})(?:-(\d{1,2}|[Xx]{2}))?(?:-(\d{1,2}|[Xx]{2}))?$/);
+  if (!partsMatch) return null;
+
+  const year = Number(partsMatch[1]);
+  const rawMonth = partsMatch[2];
+  const rawDay = partsMatch[3];
+
+  let month: number | undefined;
+  let day: number | undefined;
+
+  if (rawMonth) {
+    if (/^[Xx]{2}$/.test(rawMonth)) {
+      hasEdtfMarker = true;
+      isApproximate = true;
+      isUncertain = true;
+    } else {
+      month = Math.max(1, Math.min(12, Number(rawMonth)));
+    }
+  }
+  if (rawDay) {
+    if (/^[Xx]{2}$/.test(rawDay)) {
+      hasEdtfMarker = true;
+      isApproximate = true;
+      isUncertain = true;
+    } else if (month !== undefined) {
+      day = Math.max(1, Math.min(31, Number(rawDay)));
+    }
+  }
+
+  const precision: AxisResolution = day !== undefined ? 'day' : month !== undefined ? 'month' : 'year';
+  const certainty: DateCertainty = isApproximate || isUncertain ? 'circa' : 'exact';
+
+  return {
+    year,
+    month,
+    day,
+    precision,
+    certainty,
+    isApproximate,
+    isUncertain,
+    hasEdtfMarker,
+    rawTrimmed: trimmed,
+  };
+}
+
+/**
+ * Определяет каноническую неопределённость датировки события (ISO 8601-2 / EDTF):
+ * приоритет у явных полей `dateCertainty`, `earliestStartYear`, `latestEndYear`,
+ * далее проверяются маркеры EDTF в `startDate`/`endDate` и текстовый маркер «ок.» в `period`.
+ */
+export function resolveNodeDateUncertainty(input: {
+  dateCertainty?: DateCertainty;
+  earliestStartYear?: number;
+  latestEndYear?: number;
+  startYear: number;
+  endYear: number;
+  startDate?: string;
+  endDate?: string;
+  period?: string;
+}): NodeDateUncertaintyInfo {
+  const baseStart = Math.min(input.startYear, input.endYear);
+  const baseEnd = Math.max(input.startYear, input.endYear);
+
+  const startEdtf = parseEdtfDateToken(input.startDate, false);
+  const endEdtf = parseEdtfDateToken(input.endDate, true);
+
+  let earliestStartYear =
+    typeof input.earliestStartYear === 'number' && Number.isFinite(input.earliestStartYear)
+      ? Math.min(baseStart, Math.trunc(input.earliestStartYear))
+      : baseStart;
+  let latestEndYear =
+    typeof input.latestEndYear === 'number' && Number.isFinite(input.latestEndYear)
+      ? Math.max(baseEnd, Math.trunc(input.latestEndYear))
+      : baseEnd;
+
+  if (startEdtf?.intervalStartYear !== undefined) {
+    earliestStartYear = Math.min(earliestStartYear, startEdtf.intervalStartYear);
+  }
+  if (endEdtf?.intervalEndYear !== undefined) {
+    latestEndYear = Math.max(latestEndYear, endEdtf.intervalEndYear);
+  }
+
+  const hasExplicitBounds = earliestStartYear < baseStart || latestEndYear > baseEnd;
+  const hasEdtfInterval =
+    startEdtf?.certainty === 'interval' || endEdtf?.certainty === 'interval' || hasExplicitBounds;
+  const hasEdtfCirca =
+    startEdtf?.certainty === 'circa' ||
+    endEdtf?.certainty === 'circa' ||
+    (typeof input.period === 'string' && /(?:^|\s)(?:ок\.|около|~|\?)/i.test(input.period));
+
+  let dateCertainty: DateCertainty;
+  if (
+    input.dateCertainty === 'exact' ||
+    input.dateCertainty === 'circa' ||
+    input.dateCertainty === 'interval'
+  ) {
+    dateCertainty = input.dateCertainty;
+  } else if (hasEdtfInterval) {
+    dateCertainty = 'interval';
+  } else if (hasEdtfCirca) {
+    dateCertainty = 'circa';
+  } else {
+    dateCertainty = 'exact';
+  }
+
+  const isUncertain = dateCertainty !== 'exact';
+  const badgeLabel = formatEdtfCertaintyBadge(
+    dateCertainty,
+    earliestStartYear,
+    latestEndYear,
+    baseStart,
+    baseEnd,
+  );
+
+  return {
+    dateCertainty,
+    isUncertain,
+    earliestStartYear,
+    latestEndYear,
+    badgeLabel,
+  };
+}
+
+/**
+ * Короткая академическая пометка степени точности датировки для UI и постеров.
+ */
+export function formatEdtfCertaintyBadge(
+  certainty: DateCertainty | undefined,
+  earliestStartYear?: number,
+  latestEndYear?: number,
+  startYear?: number,
+  endYear?: number,
+): string | null {
+  if (!certainty || certainty === 'exact') return null;
+  if (certainty === 'circa') return 'ок.';
+  if (
+    typeof earliestStartYear === 'number' &&
+    typeof latestEndYear === 'number' &&
+    (earliestStartYear !== startYear || latestEndYear !== endYear)
+  ) {
+    return earliestStartYear === latestEndYear
+      ? `доп. ${earliestStartYear}`
+      : `доп. ${earliestStartYear}–${latestEndYear}`;
+  }
+  return 'интервал';
+}
+
 export function parsePreciseDate(
   rawDate: string | undefined,
   fallbackYear: number,
   isEnd = false,
-  options?: { calendarStyle?: CalendarStyle; task?: string },
+  options?: { calendarStyle?: CalendarStyle; task?: string; dateCertainty?: DateCertainty },
 ): PreciseDateParts {
   let year = fallbackYear;
   let month: number | undefined;
   let day: number | undefined;
   let precision: AxisResolution = 'year';
+  const edtfParsed = parseEdtfDateToken(rawDate, isEnd);
 
-  if (rawDate) {
-    const match = rawDate.trim().match(/^(\d{3,4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/);
-    if (match) {
-      year = Number(match[1]);
-      month = match[2] ? Math.max(1, Math.min(12, Number(match[2]))) : undefined;
-      day = match[3] ? Math.max(1, Math.min(31, Number(match[3]))) : undefined;
-      precision = day !== undefined ? 'day' : month !== undefined ? 'month' : 'year';
-    }
+  if (edtfParsed && typeof edtfParsed.year === 'number') {
+    year = edtfParsed.year;
+    month = edtfParsed.month;
+    day = edtfParsed.day;
+    precision = edtfParsed.precision;
   }
+
+  const edtfCertainty: DateCertainty | undefined =
+    options?.dateCertainty ?? (edtfParsed?.hasEdtfMarker ? edtfParsed.certainty : undefined);
+  const edtfExtras: Partial<PreciseDateParts> = edtfCertainty || edtfParsed?.hasEdtfMarker
+    ? {
+        certainty: edtfCertainty ?? edtfParsed?.certainty ?? 'exact',
+        isApproximate: Boolean(edtfParsed?.isApproximate || edtfCertainty === 'circa'),
+        isUncertain: Boolean(
+          edtfParsed?.isUncertain || (edtfCertainty && edtfCertainty !== 'exact'),
+        ),
+        ...(edtfParsed?.hasEdtfMarker ? { edtfRaw: edtfParsed.rawTrimmed } : {}),
+      }
+    : {};
 
   const origSortMonth = month ?? (isEnd ? 12 : 1);
   const origSortDay = day ?? (isEnd ? 28 : 1);
@@ -214,6 +442,7 @@ export function parsePreciseDate(
       unified: original,
       offsetDays: 0,
       hasStyleSplit: false,
+      ...edtfExtras,
     };
   }
 
@@ -234,6 +463,7 @@ export function parsePreciseDate(
       gregorianParts: original,
       offsetDays: 0,
       hasStyleSplit: false,
+      ...edtfExtras,
     };
   }
 
@@ -246,6 +476,7 @@ export function parsePreciseDate(
       julianParts: original,
       offsetDays: 0,
       hasStyleSplit: true,
+      ...edtfExtras,
     };
   }
 
@@ -270,6 +501,7 @@ export function parsePreciseDate(
         gregorianParts,
         offsetDays,
         hasStyleSplit: true,
+        ...edtfExtras,
       };
     }
 
@@ -292,6 +524,7 @@ export function parsePreciseDate(
       gregorianParts: original,
       offsetDays,
       hasStyleSplit: true,
+      ...edtfExtras,
     };
   }
 
@@ -341,6 +574,7 @@ export function parsePreciseDate(
     gregorianParts,
     offsetDays,
     hasStyleSplit: true,
+    ...edtfExtras,
   };
 }
 

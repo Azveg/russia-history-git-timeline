@@ -3,6 +3,7 @@ import {
   BookMarked,
   BookOpen,
   Check,
+  Compass,
   Eye,
   EyeOff,
   GitBranch,
@@ -11,17 +12,24 @@ import {
   Swords,
   X,
 } from 'lucide-react';
-import { memo } from 'react';
+import { Suspense, memo, useState } from 'react';
 import { getReadingRouteForCampaign } from '../../engine/reading/readingCollections';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import type {
   BranchDefinition,
   CampaignPackRegistryEntry,
+  EnrichedEvent,
   TracedChainFilter,
 } from '../../types/timeline';
+
+const LazyAtlasMapPanel = lazyWithRetry(() =>
+  import('../AtlasMapPanel').then((m) => ({ default: m.AtlasMapPanel })),
+);
 
 interface CampaignModeBarProps {
   pack: CampaignPackRegistryEntry;
   campaignBranches: BranchDefinition[];
+  campaignEvents?: EnrichedEvent[];
   activeBranches: Record<string, boolean>;
   isLoading: boolean;
   includeAtlasContext: boolean;
@@ -30,6 +38,7 @@ interface CampaignModeBarProps {
   onEnableAllCampaignBranches: () => void;
   onToggleAtlasContext: () => void;
   onOpenAnchorCard?: (eventId: string) => void;
+  onSelectEvent?: (eventId: string) => void;
   onOpenReadingCollection?: (collectionId: string) => void;
   onOpenCausalTracer?: () => void;
   onReopenTracedChain?: () => void;
@@ -40,6 +49,7 @@ interface CampaignModeBarProps {
 export const CampaignModeBar = memo(function CampaignModeBar({
   pack,
   campaignBranches,
+  campaignEvents = [],
   activeBranches,
   isLoading,
   includeAtlasContext,
@@ -48,12 +58,14 @@ export const CampaignModeBar = memo(function CampaignModeBar({
   onEnableAllCampaignBranches,
   onToggleAtlasContext,
   onOpenAnchorCard,
+  onSelectEvent,
   onOpenReadingCollection,
   onOpenCausalTracer,
   onReopenTracedChain,
   onClearTracedChain,
   onExitCampaign,
 }: CampaignModeBarProps) {
+  const [showTheaterMap, setShowTheaterMap] = useState(false);
   const readingRoute = getReadingRouteForCampaign(pack.id);
   const leafBranches = campaignBranches.filter((b) => !b.isGroup);
   const displayBranches =
@@ -156,6 +168,23 @@ export const CampaignModeBar = memo(function CampaignModeBar({
             >
               <BookMarked className="w-3.5 h-3.5 text-amber-400/85 shrink-0" />
               <span>Подборка книг ({readingRoute.steps.length})</span>
+            </button>
+          )}
+
+          {campaignEvents.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={showTheaterMap}
+              onClick={() => setShowTheaterMap((prev) => !prev)}
+              className={`h-8 px-2.5 rounded-lg border text-xs font-mono inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                showTheaterMap
+                  ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-200 font-semibold'
+                  : 'bg-slate-900 hover:bg-slate-800 border-slate-700/80 text-slate-200 hover:text-amber-200'
+              }`}
+              title="Открыть ленивую векторную карту театров военных действий и операций кампании"
+            >
+              <Compass className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>{showTheaterMap ? 'Скрыть карту ТВД' : 'Карта театров'}</span>
             </button>
           )}
 
@@ -262,6 +291,28 @@ export const CampaignModeBar = memo(function CampaignModeBar({
               </button>
             )}
           </div>
+        </div>
+      )}
+
+      {showTheaterMap && campaignEvents.length > 0 && (
+        <div className="p-3 border-t border-slate-800/85 bg-[#070d1b]/95">
+          <Suspense
+            fallback={
+              <div className="py-6 text-center text-xs font-mono text-slate-400">
+                Загрузка векторной карты театров военных действий…
+              </div>
+            }
+          >
+            <LazyAtlasMapPanel
+              variant="campaign"
+              title={`Театры и операции: ${pack.title}`}
+              events={campaignEvents}
+              branches={campaignBranches}
+              activeCampaignPack={pack}
+              focusYear={pack.yearFrom}
+              onSelectEvent={onSelectEvent ?? onOpenAnchorCard}
+            />
+          </Suspense>
         </div>
       )}
     </section>

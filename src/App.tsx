@@ -2151,6 +2151,7 @@ export default function App() {
           <CampaignModeBar
             pack={activeCampaignPack}
             campaignBranches={activeCampaignBranches}
+            campaignEvents={matchingEvents}
             activeBranches={effectiveActiveBranches}
             isLoading={loadingCampaignId === activeCampaignPack.id}
             includeAtlasContext={includeAtlasContext}
@@ -2159,6 +2160,7 @@ export default function App() {
             onEnableAllCampaignBranches={handleEnableAllCampaignBranches}
             onToggleAtlasContext={handleToggleAtlasContext}
             onOpenAnchorCard={handleOpenCardModal}
+            onSelectEvent={handleOpenCardModal}
             onOpenCausalTracer={handleOpenCampaignTracer}
             onReopenTracedChain={
               tracedChainFilter

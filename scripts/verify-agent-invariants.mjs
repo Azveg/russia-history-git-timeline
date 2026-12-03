@@ -76,6 +76,7 @@ if (geminiMd) {
 
 // 3. Standardized dossier modals & new timeline panels must not introduce inline style= attributes (ADR-002, ADR-007)
 const zeroInlineStyleModals = [
+  'src/components/AtlasMapPanel.tsx',
   'src/components/EraSummaryModal.tsx',
   'src/components/WindowSummaryModal.tsx',
   'src/components/CardDetailModal.tsx',

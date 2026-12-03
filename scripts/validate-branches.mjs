@@ -22,6 +22,7 @@ const VALID_LINK_TYPES = new Set([
   'consequence',
 ]);
 const VALID_CALENDAR_STYLES = new Set(['julian', 'gregorian', 'both']);
+const VALID_DATE_CERTAINTIES = new Set(['exact', 'circa', 'interval']);
 const VALID_LOAD_POLICIES = new Set(['eager', 'background', 'on_demand']);
 const VALID_DETAIL_SCOPES = new Set(['core', 'campaign']);
 const VALID_SOURCE_TYPES = new Set(['primary', 'document', 'historiography', 'reference']);
@@ -59,13 +60,16 @@ const WIKIDATA_QID_REGEX = /^Q[1-9]\d*$/;
 const PRIMARY_EXCERPT_MAX_CHARS = 280;
 const HTTPS_URL_REGEX = /^https:\/\/\S+$/i;
 const DATE_REGEX = /^\d{3,4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?$/;
+const EDTF_DATE_REGEX =
+  /^(?:\[?\d{3,4}(?:\.\.|\/)\d{3,4}\]?|[~?]?\d{3,4}(?:-(?:0[1-9]|1[0-2]|[Xx]{2})(?:-(?:0[1-9]|[12]\d|3[01]|[Xx]{2}))?)?[~?%]*)$/;
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 const SAFE_BADGE_CLASS_REGEX = /^[a-zA-Z0-9_\-\s/:.%]+$/;
 const TAG_FORMAT_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function parseRawDateParts(rawDate) {
   if (typeof rawDate !== 'string') return null;
-  const m = rawDate.trim().match(/^(\d{3,4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/);
+  const cleaned = rawDate.trim().replace(/^[~?]+|[~?%]+$/g, '');
+  const m = cleaned.match(/^(\d{3,4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/);
   if (!m) return null;
   const year = Number(m[1]);
   const month = m[2] ? Number(m[2]) : undefined;
@@ -1159,9 +1163,43 @@ function main() {
 
         for (const df of ['startDate', 'endDate']) {
           if (node[df] !== undefined) {
-            if (typeof node[df] !== 'string' || !DATE_REGEX.test(node[df].trim())) {
-              addError(relFromPublic, `Узел "${nId}": неверный формат ${df} ("${node[df]}"). Используйте YYYY, YYYY-MM или YYYY-MM-DD.`);
+            if (typeof node[df] !== 'string' || !EDTF_DATE_REGEX.test(node[df].trim())) {
+              addError(
+                relFromPublic,
+                `Узел "${nId}": неверный формат ${df} ("${node[df]}"). Используйте YYYY, YYYY-MM, YYYY-MM-DD или EDTF (~YYYY, [YYYY..YYYY]).`,
+              );
             }
+          }
+        }
+
+        if (node.dateCertainty !== undefined) {
+          if (typeof node.dateCertainty !== 'string' || !VALID_DATE_CERTAINTIES.has(node.dateCertainty)) {
+            addError(
+              relFromPublic,
+              `Узел "${nId}": недопустимое значение dateCertainty ("${node.dateCertainty}"). Ожидается exact, circa или interval.`,
+            );
+          }
+        }
+
+        if (node.earliestStartYear !== undefined) {
+          if (typeof node.earliestStartYear !== 'number' || !Number.isFinite(node.earliestStartYear)) {
+            addError(relFromPublic, `Узел "${nId}": поле earliestStartYear должно быть конечным числом.`);
+          } else if (typeof startYear === 'number' && node.earliestStartYear > startYear) {
+            addError(
+              relFromPublic,
+              `Узел "${nId}": earliestStartYear (${node.earliestStartYear}) больше startYear (${startYear}).`,
+            );
+          }
+        }
+
+        if (node.latestEndYear !== undefined) {
+          if (typeof node.latestEndYear !== 'number' || !Number.isFinite(node.latestEndYear)) {
+            addError(relFromPublic, `Узел "${nId}": поле latestEndYear должно быть конечным числом.`);
+          } else if (typeof endYear === 'number' && node.latestEndYear < endYear) {
+            addError(
+              relFromPublic,
+              `Узел "${nId}": latestEndYear (${node.latestEndYear}) меньше endYear (${endYear}).`,
+            );
           }
         }
 
