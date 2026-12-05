@@ -97,6 +97,8 @@ interface TopControlBarProps {
   onChangeTimeScaleMode: (mode: TimeScaleMode) => void;
   showEndNodes: boolean;
   onToggleShowEndNodes: () => void;
+  useLinePatterns?: boolean;
+  onToggleLinePatterns?: () => void;
   displayMode?: TimelineDisplayMode;
   includeUndatedYearEvents?: boolean;
   onToggleIncludeUndatedYearEvents?: () => void;
@@ -180,6 +182,8 @@ export const TopControlBar = memo(function TopControlBar({
   onChangeTimeScaleMode,
   showEndNodes,
   onToggleShowEndNodes,
+  useLinePatterns = false,
+  onToggleLinePatterns,
   displayMode = 'graph',
   includeUndatedYearEvents = false,
   onToggleIncludeUndatedYearEvents,
@@ -299,17 +303,22 @@ export const TopControlBar = memo(function TopControlBar({
 
   const hasCustomViewSettings =
     displayMode === 'graph'
-      ? cardDensity === 'compact' || !showEndNodes || timeScaleMode === 'proportional'
+      ? cardDensity === 'compact' ||
+        !showEndNodes ||
+        timeScaleMode === 'proportional' ||
+        useLinePatterns
       : displayMode === 'bands'
-        ? Boolean(exactDateRange && includeUndatedYearEvents)
+        ? Boolean(exactDateRange && includeUndatedYearEvents) || useLinePatterns
         : false;
   const viewSummaryParts: string[] = [];
   if (displayMode === 'graph') {
     if (cardDensity === 'compact') viewSummaryParts.push('Компактно');
     if (timeScaleMode === 'proportional') viewSummaryParts.push('Пропорц.');
     if (!showEndNodes) viewSummaryParts.push('Без вех');
-  } else if (displayMode === 'bands' && exactDateRange && includeUndatedYearEvents) {
-    viewSummaryParts.push('С годовыми записями');
+    if (useLinePatterns) viewSummaryParts.push('Паттерны линий');
+  } else if (displayMode === 'bands') {
+    if (exactDateRange && includeUndatedYearEvents) viewSummaryParts.push('С годовыми записями');
+    if (useLinePatterns) viewSummaryParts.push('Паттерны линий');
   }
   const viewModeSummary = viewSummaryParts.length > 0 ? viewSummaryParts.join(' · ') : null;
 
@@ -973,6 +982,39 @@ export const TopControlBar = memo(function TopControlBar({
                     <div className="px-1 text-[11px] leading-relaxed text-slate-300">
                       В режиме «Хроника» события сгруппированы по главам эпох и 5 сферам.
                       Плотность карточек, масштаб оси и вехи завершения применяются в «Графе связей».
+                    </div>
+                  )}
+
+                  {(displayMode === 'graph' || displayMode === 'bands') && onToggleLinePatterns && (
+                    <div className="border-t border-slate-800/80 pt-2">
+                      <button
+                        type="button"
+                        aria-pressed={useLinePatterns}
+                        onClick={onToggleLinePatterns}
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
+                          useLinePatterns
+                            ? 'bg-sky-500/12 border-sky-400/45 text-sky-200 hover:bg-sky-500/18'
+                            : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:bg-slate-900'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-white">
+                            Паттерны линий (WCAG)
+                          </div>
+                          <div className="text-[11px] text-slate-400 leading-snug">
+                            Штрихи и текстуры веток для протанопии и дейтеранопии
+                          </div>
+                        </div>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 ${
+                            useLinePatterns
+                              ? 'bg-sky-400 text-slate-950'
+                              : 'bg-slate-800 text-slate-400'
+                          }`}
+                        >
+                          {useLinePatterns ? 'ВКЛ' : 'ВЫКЛ'}
+                        </span>
+                      </button>
                     </div>
                   )}
 

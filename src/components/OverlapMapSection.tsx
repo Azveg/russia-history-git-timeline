@@ -16,16 +16,18 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   MIN_WINDOW_DAYS,
   buildAdaptiveOverlapScale,
   computeDensityBins,
   computeZoomedJdnWindow,
+  formatEdtfCertaintyBadge,
   formatWindowDurationLabel,
   formatWindowRangeLabel,
   getEventJdnBounds,
+  getEventUncertaintyJdnWindow,
   getInclusiveWindowDays,
   getLeafBranches,
   getRulerJdnBounds,
@@ -49,6 +51,7 @@ import type {
   SpanPreset,
   YearRangeStep,
 } from '../types/timeline';
+import { computePinchZoomFactor, getBandPatternOverlayClass } from '../utils/a11yTopology';
 import { usePopoverScrollContainment } from '../utils/scrollIsolation';
 
 interface OverlapMapSectionProps {
@@ -81,6 +84,7 @@ interface OverlapMapSectionProps {
   lastZoomStep: YearRangeStep | null;
   isExpanded: boolean;
   embeddedInWorkspace?: boolean;
+  useLinePatterns?: boolean;
   onStepBackZoom: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -136,6 +140,7 @@ export const OverlapMapSection = memo(function OverlapMapSection({
   lastZoomStep,
   isExpanded,
   embeddedInWorkspace = false,
+  useLinePatterns = false,
   onStepBackZoom,
   onZoomIn,
   onZoomOut,
@@ -832,6 +837,89 @@ export const OverlapMapSection = memo(function OverlapMapSection({
   }, [
     activeFromJdn,
     activeToJdn,
+    minYear,
+    maxYear,
+    isExpanded,
+    onRecordZoomCheckpoint,
+    onSelectYearRange,
+    onSelectExactDateRange,
+  ]);
+
+  // Мультитач pinch-to-zoom на полотне «Карты полос» (не блокирует обычный однопальцевый скролл)
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    let lastPinchDist: number | null = null;
+    let pinchCheckpointRecorded = false;
+
+    const getTouchDist = (touches: TouchList): number => {
+      const dx = touches[0].clientX - touches[1].clientX;
+      const dy = touches[0].clientY - touches[1].clientY;
+      return Math.hypot(dx, dy);
+    };
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        lastPinchDist = getTouchDist(e.touches);
+        pinchCheckpointRecorded = false;
+      } else {
+        lastPinchDist = null;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.touches.length !== 2 || lastPinchDist === null) return;
+      const nextDist = getTouchDist(e.touches);
+      const factor = computePinchZoomFactor(lastPinchDist, nextDist);
+      if (factor === null) return;
+
+      e.preventDefault();
+      if (!pinchCheckpointRecorded) {
+        onRecordZoomCheckpoint();
+        pinchCheckpointRecorded = true;
+      }
+      lastPinchDist = nextDist;
+
+      const base = lastEmittedJdnRef.current;
+      const next = computeZoomedJdnWindow(base.fromJdn, base.toJdn, factor, minYear, maxYear);
+      const nextFromJdn = next.exactDateRange ? next.exactDateRange.fromJdn : yearStartJdn(next.yearFrom);
+      const nextToJdn = next.exactDateRange ? next.exactDateRange.toJdn : yearEndJdn(next.yearTo);
+      if (nextFromJdn === base.fromJdn && nextToJdn === base.toJdn) return;
+
+      lastEmittedJdnRef.current = { fromJdn: nextFromJdn, toJdn: nextToJdn };
+      if (wheelRafRef.current !== null) {
+        window.cancelAnimationFrame(wheelRafRef.current);
+      }
+      wheelRafRef.current = window.requestAnimationFrame(() => {
+        wheelRafRef.current = null;
+        if (next.exactDateRange && onSelectExactDateRange) {
+          onSelectExactDateRange(next.exactDateRange.fromJdn, next.exactDateRange.toJdn, false);
+        } else {
+          onSelectYearRange(next.yearFrom, next.yearTo, false);
+        }
+      });
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) {
+        lastPinchDist = null;
+        pinchCheckpointRecorded = false;
+      }
+    };
+
+    container.addEventListener('touchstart', handleTouchStart, { passive: true });
+    container.addEventListener('touchmove', handleTouchMove, { passive: false });
+    container.addEventListener('touchend', handleTouchEnd, { passive: true });
+    container.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+
+    return () => {
+      container.removeEventListener('touchstart', handleTouchStart);
+      container.removeEventListener('touchmove', handleTouchMove);
+      container.removeEventListener('touchend', handleTouchEnd);
+      container.removeEventListener('touchcancel', handleTouchEnd);
+    };
+  }, [
     minYear,
     maxYear,
     isExpanded,
@@ -1815,7 +1903,7 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                 )}
 
                 {/* Полосы по каждой активной ветке событий с компактными подстроками */}
-                {branchLayouts.map((layout) => {
+                {branchLayouts.map((layout, branchIdx) => {
                   const {
                     branch,
                     parentBranch,
@@ -1828,6 +1916,9 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                     trackHeight,
                   } = layout;
                   const needsScrollCap = trackHeight > 168;
+                  const bandPatternClass = useLinePatterns
+                    ? getBandPatternOverlayClass(branchIdx)
+                    : '';
 
                   return (
                     <div
@@ -1915,73 +2006,126 @@ export const OverlapMapSection = memo(function OverlapMapSection({
                                     Math.abs(bounds.endJdn - activeScanJdn),
                                   ) <= pointHitDays));
 
+                            const isUncertainDate =
+                              bounds.dateCertainty === 'circa' || bounds.dateCertainty === 'interval';
+                            const certaintyBadge = formatEdtfCertaintyBadge(
+                              bounds.dateCertainty,
+                              ev.earliestStartYear,
+                              ev.latestEndYear,
+                              ev.startYear,
+                              ev.endYear,
+                            );
+                            const uncertaintyEnvelope =
+                              bounds.earliestStartJdn !== undefined ||
+                              bounds.latestEndJdn !== undefined
+                                ? getEventUncertaintyJdnWindow(bounds)
+                                : null;
+                            const envLeftPct = uncertaintyEnvelope
+                              ? Math.max(0, Math.min(100, adaptiveScale.jdnToPct(uncertaintyEnvelope.minJdn)))
+                              : null;
+                            const envRightPct = uncertaintyEnvelope
+                              ? Math.max(0, Math.min(100, adaptiveScale.jdnToPct(uncertaintyEnvelope.maxJdn)))
+                              : null;
+                            const envWidthPct =
+                              envLeftPct !== null && envRightPct !== null
+                                ? Math.max(0, envRightPct - envLeftPct)
+                                : 0;
+
+                            const baseFillColor = isHighlightedBar
+                              ? branch.color
+                              : isLinked
+                                ? '#10b981'
+                                : isAtScanDate
+                                  ? `${branch.color}80`
+                                  : `${branch.color}36`;
+
                             return (
-                              <button
-                                key={ev.id}
-                                type="button"
-                                aria-pressed={onSelectEvent ? isSelected : undefined}
-                                onMouseEnter={() => onHoverEvent(ev.id)}
-                                onMouseLeave={() => onHoverEvent(null)}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (onSelectEvent) {
-                                    onSelectEvent(ev.id);
-                                  } else {
-                                    onOpenCardModal(ev.id);
-                                  }
-                                }}
-                                onDoubleClick={(e) => {
-                                  e.stopPropagation();
-                                  onOpenCardModal(ev.id);
-                                }}
-                                title={
-                                  (isBio
-                                    ? `${ev.title} (годы жизни: ${ev.period}, активен: ${ev.activeFrom}–${ev.activeTo}) · связей: ${ev.explicitLinks.length}`
-                                    : `${ev.period}: ${ev.title} (правлений: ${ev.overlappingRulers.length}, связей: ${ev.explicitLinks.length})`) +
-                                  (onSelectEvent
-                                    ? ' · клик — в читалку, двойной клик — паспорт'
-                                    : '')
-                                }
-                                style={{
-                                  left: `${leftPct}%`,
-                                  width: `${widthPct}%`,
-                                  top: `${topPx}px`,
-                                  height: `${rowHeight}px`,
-                                  backgroundColor: isHighlightedBar
-                                    ? branch.color
-                                    : isLinked
-                                      ? '#10b981'
-                                      : isAtScanDate
-                                        ? `${branch.color}80`
-                                        : `${branch.color}36`,
-                                  borderColor: isSelected
-                                    ? '#fcd34d'
-                                    : isHovered
-                                      ? branch.color
-                                      : isLinked
-                                        ? '#34d399'
-                                        : `${branch.color}a6`,
-                                }}
-                                className={`absolute rounded border text-left px-1 overflow-hidden transition-all cursor-pointer hover:z-20 flex items-center ${
-                                  isSelected
-                                    ? 'z-30 ring-2 ring-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.45)]'
-                                    : isHovered
-                                      ? 'z-30 ring-2 ring-white'
-                                      : isLinked
-                                        ? 'z-20 ring-2 ring-emerald-300'
-                                        : isConcurrent
-                                          ? 'z-10 ring-1 ring-amber-300/70'
-                                          : isAtScanDate
-                                            ? 'z-10 ring-1 ring-amber-300/85'
-                                            : ''
-                                }`}
-                              >
-                                {widthPct > 4.2 && (
-                                  <span className="block text-[10px] font-mono font-semibold text-white truncate">
-                                    {ev.title}
-                                  </span>
+                              <Fragment key={ev.id}>
+                                {envLeftPct !== null && envWidthPct > widthPct + 0.2 && (
+                                  <div
+                                    aria-hidden="true"
+                                    style={{
+                                      left: `${envLeftPct}%`,
+                                      width: `${envWidthPct}%`,
+                                      top: `${topPx + 2}px`,
+                                      height: `${Math.max(4, rowHeight - 4)}px`,
+                                      backgroundImage: `linear-gradient(90deg, transparent 0%, ${branch.color}2e 18%, ${branch.color}2e 82%, transparent 100%)`,
+                                      borderColor: `${branch.color}70`,
+                                    }}
+                                    className="absolute rounded border border-dashed pointer-events-none"
+                                  />
                                 )}
-                              </button>
+                                <button
+                                  type="button"
+                                  aria-pressed={onSelectEvent ? isSelected : undefined}
+                                  data-date-certainty={bounds.dateCertainty ?? 'exact'}
+                                  onMouseEnter={() => onHoverEvent(ev.id)}
+                                  onMouseLeave={() => onHoverEvent(null)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (onSelectEvent) {
+                                      onSelectEvent(ev.id);
+                                    } else {
+                                      onOpenCardModal(ev.id);
+                                    }
+                                  }}
+                                  onDoubleClick={(e) => {
+                                    e.stopPropagation();
+                                    onOpenCardModal(ev.id);
+                                  }}
+                                  title={
+                                    (isBio
+                                      ? `${ev.title} (годы жизни: ${ev.period}, активен: ${ev.activeFrom}–${ev.activeTo}) · связей: ${ev.explicitLinks.length}`
+                                      : `${ev.period}${certaintyBadge ? ` [${certaintyBadge}]` : ''}: ${ev.title} (правлений: ${ev.overlappingRulers.length}, связей: ${ev.explicitLinks.length})`) +
+                                    (onSelectEvent
+                                      ? ' · клик — в читалку, двойной клик — паспорт'
+                                      : '')
+                                  }
+                                  style={{
+                                    left: `${leftPct}%`,
+                                    width: `${widthPct}%`,
+                                    top: `${topPx}px`,
+                                    height: `${rowHeight}px`,
+                                    ...(isUncertainDate
+                                      ? {
+                                          backgroundImage: `linear-gradient(90deg, transparent 0%, ${baseFillColor} 16%, ${baseFillColor} 84%, transparent 100%)`,
+                                        }
+                                      : {
+                                          backgroundColor: baseFillColor,
+                                        }),
+                                    borderColor: isSelected
+                                      ? '#fcd34d'
+                                      : isHovered
+                                        ? branch.color
+                                        : isLinked
+                                          ? '#34d399'
+                                          : `${branch.color}a6`,
+                                  }}
+                                  className={`absolute rounded border text-left px-1 overflow-hidden transition-all cursor-pointer hover:z-20 flex items-center ${
+                                    isUncertainDate ? 'border-dashed' : ''
+                                  } ${bandPatternClass} ${
+                                    isSelected
+                                      ? 'z-30 ring-2 ring-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.45)]'
+                                      : isHovered
+                                        ? 'z-30 ring-2 ring-white'
+                                        : isLinked
+                                          ? 'z-20 ring-2 ring-emerald-300'
+                                          : isConcurrent
+                                            ? 'z-10 ring-1 ring-amber-300/70'
+                                            : isAtScanDate
+                                              ? 'z-10 ring-1 ring-amber-300/85'
+                                              : ''
+                                  }`}
+                                >
+                                  {widthPct > 4.2 && (
+                                    <span className="block text-[10px] font-mono font-semibold text-white truncate">
+                                      {certaintyBadge && !ev.period.includes('ок.')
+                                        ? `~ ${ev.title}`
+                                        : ev.title}
+                                    </span>
+                                  )}
+                                </button>
+                              </Fragment>
                             );
                           })}
                         </div>

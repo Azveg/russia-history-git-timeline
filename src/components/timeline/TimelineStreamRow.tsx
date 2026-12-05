@@ -30,6 +30,10 @@ import type {
   StreamRow,
 } from '../../types/timeline';
 import type { PrecomputedEventMeta, PrecomputedRowRails } from './timelineLayoutPrecompute';
+import {
+  buildNodeTopologyDescription,
+  getBranchRailPatternDash,
+} from '../../utils/a11yTopology';
 import { getLinkVisualGrammar } from '../../utils/linkGrammar';
 
 export type NodeVisualKind = 'milestone' | 'process' | 'biography';
@@ -176,6 +180,7 @@ export interface TimelineStreamRowProps {
   dimOtherPassingRails: boolean;
   hoveredPassingRailId: string | null;
   linkedPassingRailIdsKey: string;
+  useLinePatterns?: boolean;
   // Stable callbacks
   onActivateHoverEvent: (eventId: string) => void;
   onScheduleClearHoverEvent: () => void;
@@ -219,6 +224,7 @@ function renderPrecomputedDesktopRails(params: {
   dimOtherPassingRails: boolean;
   hoveredPassingRailId: string | null;
   linkedPassingRailSet: Set<string> | null;
+  useLinePatterns?: boolean;
 }) {
   const {
     rowRails,
@@ -234,6 +240,7 @@ function renderPrecomputedDesktopRails(params: {
     dimOtherPassingRails,
     hoveredPassingRailId,
     linkedPassingRailSet,
+    useLinePatterns = false,
   } = params;
 
   return (
@@ -299,7 +306,8 @@ function renderPrecomputedDesktopRails(params: {
       )}
 
       {/* Тематические ветки и их динамические под-нити справа от оси времени */}
-      {thematicLanes.map((lane) => {
+      {thematicLanes.map((lane, laneIdx) => {
+        const lanePatternDash = useLinePatterns ? getBranchRailPatternDash(laneIdx) : undefined;
         const laneInfo = subLaneLayout.branchLayouts.get(lane.id);
         const baseX = laneInfo?.baseX ?? timeSpineX + 28;
         const laneBucket = rowRails.passingByLane.get(lane.id);
@@ -384,7 +392,7 @@ function renderPrecomputedDesktopRails(params: {
                       strokeDasharray={
                         rail.isBioRail && !isRailSelfHovered && !isRailLinkedHovered
                           ? '6 3'
-                          : undefined
+                          : lanePatternDash
                       }
                       strokeOpacity={
                         isRailSelfHovered || isRailLinkedHovered
@@ -691,6 +699,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
   onOpenEraInBands,
   onSelectYearRange,
   onSelectMacroRegion,
+  useLinePatterns = false,
 }: TimelineStreamRowProps) {
   const linkedPassingRailSet = linkedPassingRailIdsKey
     ? new Set(linkedPassingRailIdsKey.split(','))
@@ -755,6 +764,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                 dimOtherPassingRails,
                 hoveredPassingRailId,
                 linkedPassingRailSet,
+                useLinePatterns,
               })}
             </svg>
           </div>
@@ -814,6 +824,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                 dimOtherPassingRails,
                 hoveredPassingRailId,
                 linkedPassingRailSet,
+                useLinePatterns,
               })}
               <line
                 x1={timeSpineX + 8}
@@ -915,6 +926,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                 dimOtherPassingRails,
                 hoveredPassingRailId,
                 linkedPassingRailSet,
+                useLinePatterns,
               })}
               <line
                 x1={timeSpineX + 4}
@@ -1009,6 +1021,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                 dimOtherPassingRails,
                 hoveredPassingRailId,
                 linkedPassingRailSet,
+                useLinePatterns,
               })}
 
               {hasRulersLane && (
@@ -1206,6 +1219,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                 dimOtherPassingRails,
                 hoveredPassingRailId,
                 linkedPassingRailSet,
+                useLinePatterns,
               })}
 
               {hasRulersLane && (
@@ -1431,6 +1445,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                 dimOtherPassingRails,
                 hoveredPassingRailId,
                 linkedPassingRailSet,
+                useLinePatterns,
               })}
 
               {isConnectedToBus && (() => {
@@ -1580,6 +1595,14 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
           </div>
         )}
 
+        <span id={`node-topology-${ev.id}`} className="sr-only">
+          {buildNodeTopologyDescription({
+            event: ev,
+            branchLabel: origBranchObj.label,
+            durationLabel: durationOverlineLabel || undefined,
+          })}
+        </span>
+
         {isCompact ? (
           <div className="flex-1 min-w-0 overflow-hidden py-1 pr-2.5 sm:pr-6">
             <div
@@ -1633,6 +1656,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                   type="button"
                   onClick={openFromTitle}
                   aria-label={`${ev.title} (${ev.period})`}
+                  aria-describedby={`node-topology-${ev.id}`}
                   className="text-sm font-bold text-white group-hover:text-amber-200 leading-snug line-clamp-2 sm:truncate min-w-0 flex-1 text-left cursor-pointer focus-visible:outline-none focus-visible:underline"
                 >
                   {ev.title}
@@ -1811,6 +1835,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
               <h4 className="font-sans text-[15px] sm:text-[16px] leading-snug font-bold text-white group-hover:text-amber-200 transition-colors line-clamp-2 text-balance">
                 <button
                   type="button"
+                  aria-describedby={`node-topology-${ev.id}`}
                   className="text-left cursor-pointer focus-visible:outline-none focus-visible:underline"
                   onClick={openFromTitle}
                   aria-label={`${ev.title} (${ev.period})`}
@@ -1930,6 +1955,7 @@ export const TimelineStreamRow = memo(function TimelineStreamRow({
                 dimOtherPassingRails,
                 hoveredPassingRailId,
                 linkedPassingRailSet,
+                useLinePatterns,
               })}
               <line
                 x1={commitX}

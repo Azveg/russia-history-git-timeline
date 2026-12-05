@@ -145,6 +145,7 @@ interface GitTimelineProps {
   onOpenCausalTracer?: (eventId: string) => void;
   displayMode?: TimelineDisplayMode;
   onChangeDisplayMode?: (mode: TimelineDisplayMode) => void;
+  useLinePatterns?: boolean;
   isEmbedMode?: boolean;
   renderBandsCanvas?: (ctx: BandsCanvasRenderContext) => ReactNode;
   bandsLanesCount?: number;
@@ -269,6 +270,7 @@ export const GitTimeline = memo(function GitTimeline({
   hoveredEventId,
   cardDensity,
   timeScaleMode = 'compact',
+  useLinePatterns = false,
   selectedMacroRegion = 'all',
   onSelectMacroRegion,
   focusedEvent,
@@ -1950,6 +1952,7 @@ export const GitTimeline = memo(function GitTimeline({
                 showSpacerBus={showSpacerBus}
                 axisResolution={axisResolution}
                 cardDensity={cardDensity}
+                useLinePatterns={useLinePatterns}
                 selectedMacroRegion={selectedMacroRegion}
                 hasFocusedEvent={Boolean(focusedEvent)}
                 focusDepth={focusDepth}

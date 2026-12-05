@@ -588,7 +588,8 @@
           "type": "historiography",
           "citation": "Кудрявцев П. С. Курс истории физики. — 2-е изд. — М. : Просвещение, 1982."
         }
-      ]
+      ],
+      "startDate": "1800-03-20"
     },
     {
       "id": "1837-world-telegraph-photography",
@@ -793,7 +794,9 @@
           "type": "historiography",
           "citation": "Энгельгардт М. А. Луи Пастер : его жизнь и научная деятельность ; Карцев В. П. Максвелл. — М. : Молодая гвардия, 1974."
         }
-      ]
+      ],
+      "startDate": "1859-11-24",
+      "calendarStyle": "gregorian"
     },
     {
       "id": "1865-world-mendel-genetics",
@@ -1120,7 +1123,8 @@
           "type": "historiography",
           "citation": "Малиновский Б. Н. История вычислительной техники в лицах. — Киев : КИТ, 1995. — 384 с."
         }
-      ]
+      ],
+      "startDate": "1936-05-28"
     },
     {
       "id": "1938-world-nuclear-fission",

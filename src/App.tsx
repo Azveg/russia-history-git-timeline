@@ -245,6 +245,24 @@ export default function App() {
 
   const [highlightedJumpId, setHighlightedJumpId] = useState<string | null>(null);
   const [showEndNodes, setShowEndNodes] = useState(true);
+  const [useLinePatterns, setUseLinePatterns] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('atlas-line-patterns-v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const stableToggleLinePatterns = useCallback(() => {
+    setUseLinePatterns((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('atlas-line-patterns-v1', next ? '1' : '0');
+      } catch {
+        // ignore storage restrictions
+      }
+      return next;
+    });
+  }, []);
   const [isFiltersCollapsed, setIsFiltersCollapsed] = useState(true);
   const showOverlapMatrix = displayMode === 'bands';
   const [forceShowHiddenLinks, setForceShowHiddenLinks] = useState(false);
@@ -1954,6 +1972,7 @@ export default function App() {
           lastZoomStep={lastZoomStep}
           isExpanded
           embeddedInWorkspace
+          useLinePatterns={useLinePatterns}
           onStepBackZoom={stableStepBackZoom}
           onZoomIn={stableZoomIn}
           onZoomOut={stableZoomOut}
@@ -1973,6 +1992,7 @@ export default function App() {
       effectiveYearTo,
       exactDateRange,
       omittedYearOnlyCount,
+      useLinePatterns,
       includeUndatedYearEvents,
       stableToggleIncludeUndatedYearEvents,
       effectiveNavBounds.minYear,
@@ -2099,6 +2119,8 @@ export default function App() {
             onChangeTimeScaleMode={stableChangeTimeScaleMode}
             showEndNodes={showEndNodes}
             onToggleShowEndNodes={stableToggleShowEndNodes}
+            useLinePatterns={useLinePatterns}
+            onToggleLinePatterns={stableToggleLinePatterns}
             displayMode={displayMode}
             includeUndatedYearEvents={includeUndatedYearEvents}
             onToggleIncludeUndatedYearEvents={stableToggleIncludeUndatedYearEvents}
@@ -2348,6 +2370,7 @@ export default function App() {
             hoveredEventId={hoveredEventId}
             cardDensity={cardDensity}
             timeScaleMode={timeScaleMode}
+            useLinePatterns={useLinePatterns}
             selectedMacroRegion={selectedMacroRegion}
             onSelectMacroRegion={stableSelectMacroRegionTimeline}
             focusedEvent={focusedEvent}

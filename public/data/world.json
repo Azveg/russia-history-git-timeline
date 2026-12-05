@@ -229,7 +229,9 @@
           "citation": "Острогорский Г. А. История Византийского государства / пер. с нем. — М.: Сибирская Благозвонница, 2011.",
           "note": "Классический очерк Македонской эпохи и отношений Византии с Оттонами и Киевской Русью."
         }
-      ]
+      ],
+      "startDate": "962-02-02",
+      "calendarStyle": "julian"
     },
     {
       "id": "1066-world-norman-conquest-england",
@@ -604,7 +606,8 @@
           "type": "historiography",
           "citation": "Почекаев Р. Ю. Цари ордынские : биографии ханов и правителей Золотой Орды. — СПб. : Евразия, 2010."
         }
-      ]
+      ],
+      "startDate": "1258-02-10"
     },
     {
       "id": "1299-world-ottoman-empire",
@@ -738,7 +741,8 @@
           "type": "historiography",
           "citation": "Фавье Ж. Столетняя война / пер. с фр. — СПб. : Евразия, 2009. — 656 с."
         }
-      ]
+      ],
+      "startDate": "1337-05-24"
     },
     {
       "id": "1368-world-ming-china",
@@ -805,7 +809,9 @@
           "type": "primary",
           "citation": "Русско-китайские отношения в XVII веке : материалы и документы. Т. 1 : 1608–1683 / сост. Н. Ф. Демидова, В. С. Мясников. — М. : Наука, 1969."
         }
-      ]
+      ],
+      "startDate": "1368-01-23",
+      "calendarStyle": "julian"
     },
     {
       "id": "1370-world-timur-empire",
@@ -936,7 +942,9 @@
       "outcomesByScope": {
         "russia": "Утверждение автокефалии Русской православной церкви (с 1448 года) и оформление политико-религиозной концепции преемственности от Византии; династический брак Ивана III с Софьей Палеолог.",
         "world": "Окончательная гибель Византийской империи и превращение Османской державы в ведущую силу Восточного Средиземноморья; миграция греческих учёных в Италию и поиск европейцами обходных морских путей в Азию."
-      }
+      },
+      "startDate": "1439-07-06",
+      "calendarStyle": "julian"
     },
     {
       "id": "1469-world-spain-unification-reconquista",
@@ -996,7 +1004,8 @@
           "type": "historiography",
           "citation": "Ведюшкин В. А. Испания на пороге Нового времени // История Испании. Т. 1. — М. : Индрик, 2012."
         }
-      ]
+      ],
+      "startDate": "1469-10-19"
     },
     {
       "id": "1501-world-safavid-iran",
@@ -1128,7 +1137,9 @@
           "type": "historiography",
           "citation": "Richards J. F. The Mughal Empire. — Cambridge : Cambridge University Press, 1993. — (The New Cambridge History of India)."
         }
-      ]
+      ],
+      "startDate": "1526-04-21",
+      "calendarStyle": "julian"
     },
     {
       "id": "1568-world-dutch-revolt-lepanto",
@@ -1201,7 +1212,9 @@
           "type": "historiography",
           "citation": "Чистозвонов А. Н. Нидерландская буржуазная революция XVI века. — М. : Изд-во АН СССР, 1958."
         }
-      ]
+      ],
+      "startDate": "1568-05-23",
+      "calendarStyle": "julian"
     },
     {
       "id": "1571-world-lepanto-mediterranean",
@@ -1381,7 +1394,9 @@
           "type": "historiography",
           "citation": "Файнберг Э. Я. Русско-японские отношения в 1697–1875 гг. — М. : Изд-во вост. лит., 1960."
         }
-      ]
+      ],
+      "startDate": "1603-03-24",
+      "calendarStyle": "gregorian"
     },
     {
       "id": "1644-world-qing-rise",
@@ -1455,7 +1470,9 @@
           "type": "historiography",
           "citation": "Мясников В. С. Империя Цин и Русское государство в XVII веке. — 2-е изд. — Хабаровск : Кн. изд-во, 1987."
         }
-      ]
+      ],
+      "startDate": "1644-06-06",
+      "calendarStyle": "gregorian"
     },
     {
       "id": "1688-world-glorious",
@@ -1587,7 +1604,8 @@
           "type": "historiography",
           "citation": "Тарле Е. В. Северная война и шведское нашествие на Россию // Сочинения. Т. 10. — М. : Изд-во АН СССР, 1959."
         }
-      ]
+      ],
+      "startDate": "1701-07-09"
     },
     {
       "id": "1740-world-austrian",
@@ -1646,7 +1664,9 @@
           "type": "historiography",
           "citation": "Коробков Н. М. Семилетняя война (действия России в 1756–1762 гг.). — М. : Воениздат, 1940."
         }
-      ]
+      ],
+      "startDate": "1740-12-16",
+      "calendarStyle": "gregorian"
     },
     {
       "id": "1776-world-usa-france",
@@ -1780,7 +1800,8 @@
           "type": "historiography",
           "citation": "Чандлер Д. Военные кампании Наполеона : триумф и трагедия полководца / пер. с англ. — М. : Центрполиграф, 1999."
         }
-      ]
+      ],
+      "startDate": "1792-04-20"
     },
     {
       "id": "1810-world-latin-america-independence",
@@ -1840,7 +1861,9 @@
           "type": "document",
           "citation": "Россия и Латинская Америка в начале XIX века // Внешняя политика России XIX и начала XX века. Сер. 2. Т. 5 (13). — М. : Наука, 1982."
         }
-      ]
+      ],
+      "startDate": "1810-05-25",
+      "calendarStyle": "gregorian"
     },
     {
       "id": "1839-world-opium-wars-china",
@@ -1910,7 +1933,8 @@
           "type": "historiography",
           "citation": "Сладковский М. И. История торгово-экономических отношений народов России с Китаем (до 1917 г.). — М. : Наука, 1974."
         }
-      ]
+      ],
+      "startDate": "1839-09-04"
     },
     {
       "id": "1848-world-spring",
@@ -2184,7 +2208,8 @@
           "type": "historiography",
           "citation": "Хобсбаум Э. Век империи, 1875–1914 / пер. с англ. — Ростов н/Д : Феникс, 1999."
         }
-      ]
+      ],
+      "startDate": "1884-11-15"
     },
     {
       "id": "1933-world-axis",
@@ -2255,7 +2280,9 @@
           "type": "historiography",
           "citation": "Сиполс В. Я. Дипломатическая борьба накануне Второй мировой войны. — 2-е изд. — М. : Международные отношения, 1989."
         }
-      ]
+      ],
+      "startDate": "1933-01-30",
+      "calendarStyle": "gregorian"
     },
     {
       "id": "1939-world-ww2-global",
@@ -2558,7 +2585,9 @@
           "type": "historiography",
           "citation": "Вестад О. А. Глобальная холодная война : интервенции стран третьего мира и становление нашего времени / пер. с англ. — М., 2019 (ориг.: Westad O. A. The Global Cold War, 2005)."
         }
-      ]
+      ],
+      "startDate": "1955-04-18",
+      "calendarStyle": "gregorian"
     },
     {
       "id": "1956-world-suez-hungary-crisis",
@@ -2744,7 +2773,9 @@
           "type": "historiography",
           "citation": "Гуськова Е. Ю. История югославского кризиса (1990–2000). — М. : Русское право, 2001."
         }
-      ]
+      ],
+      "startDate": "1989-11-09",
+      "calendarStyle": "gregorian"
     }
   ]
 }

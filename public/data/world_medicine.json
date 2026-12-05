@@ -403,7 +403,8 @@
           "type": "historiography",
           "citation": "Портер Р. Кровь и кишки : краткая история медицины / пер. с англ. — М. : Альпина нон-фикшн, 2021."
         }
-      ]
+      ],
+      "startDate": "1747-05-20"
     },
     {
       "id": "1796-world-jenner-vaccination",
@@ -796,7 +797,8 @@
           "type": "historiography",
           "citation": "Скороходов Л. Я. Материалы по истории медицинской микробиологии в дореволюционной России. — М. : Медгиз, 1948. — 355 с."
         }
-      ]
+      ],
+      "startDate": "1882-03-24"
     },
     {
       "id": "1901-world-landsteiner-blood-groups",
@@ -918,7 +920,8 @@
           "type": "reference",
           "citation": "Ehrlich P., Hata S. Die experimentelle Chemotherapie der Spirillosen. — Berlin : Julius Springer, 1910."
         }
-      ]
+      ],
+      "startDate": "1908-12-10"
     },
     {
       "id": "1918-world-spanish-flu-pandemic",
@@ -1109,7 +1112,8 @@
           "type": "historiography",
           "citation": "Моруа А. Жизнь Александра Флеминга / пер. с фр. — М. : Молодая гвардия, 1964. — 336 с."
         }
-      ]
+      ],
+      "startDate": "1928-09-28"
     },
     {
       "id": "1948-world-who-founding-salk",
